@@ -156,23 +156,31 @@
   .quick-pill{font-family:monospace;font-size:10.5px;padding:4px 9px;border-radius:6px;background:rgba(6,13,26,.85);border:1px solid var(--fc-gold-dim);color:var(--fc-gold);cursor:pointer;white-space:nowrap}
   .quick-pill:hover{background:var(--fc-gold);color:var(--fc-ebony);font-weight:700}.mobile-thumb-bar{display:none}
   @media(max-width:1023px){
-    .sovereign-frame{grid-template-rows:auto auto minmax(0,1fr) 64px;grid-template-columns:minmax(0,1fr);grid-template-areas:"topbar" "banner" "stage" "thumb";width:100vw;max-width:100vw}
+    .sovereign-frame{grid-template-rows:auto auto minmax(0,1fr) 54px;grid-template-columns:minmax(0,1fr);grid-template-areas:"topbar" "banner" "stage" "thumb";width:100vw;max-width:100vw}
     .fc-spine,.fc-telemetry,.fc-banner-pills{display:none!important}
-    .fc-topbar{flex-wrap:wrap;justify-content:center;padding:8px 10px;gap:6px}
+    .fc-topbar{flex-wrap:wrap;justify-content:center;padding:5px 8px;gap:4px}
     .fc-brand{width:100%;justify-content:center;padding-left:0}
-    .fc-banner{padding:7px 12px;text-align:center;justify-content:center}
-    .fc-stage{padding:10px 8px 8px;width:100%;max-width:100vw}
-    .dossier{left:8px;right:8px;bottom:6px;top:14px;width:auto;max-width:calc(100vw - 16px);margin:0 auto;border-radius:14px}
-    .dossier-head{padding:8px 12px;justify-content:center;text-align:center}
-    .subfile-bar{flex-wrap:nowrap;overflow-x:auto;padding:7px 10px;-webkit-overflow-scrolling:touch}
-    .dossier-body{padding:12px 12px 28px;width:100%;max-width:100%}
-    .dossier-body h1{font-size:1.35rem!important;line-height:1.25!important;word-break:break-word}
-    .dossier-body h2{font-size:1.15rem!important;line-height:1.28!important;word-break:break-word}
+    .fc-banner{padding:4px 10px;min-height:0;text-align:center;justify-content:center}
+    #bannerKicker{font-size:9.5px!important;line-height:1.25!important}
+    #bannerDesc{display:none!important}
+    .fc-stage{padding:4px 4px 4px;width:100%;max-width:100vw}
+    .dossier{left:4px;right:4px;bottom:4px;top:8px;width:auto;max-width:calc(100vw - 8px);margin:0 auto;border-radius:12px}
+    .dossier[data-depth="1"]{transform:translateY(-4px) scale(.99)}
+    .dossier[data-depth="2"]{transform:translateY(-7px) scale(.98)}
+    .dossier[data-depth="3"]{transform:translateY(-9px) scale(.97)}
+    .dossier-head{padding:6px 10px;flex-wrap:nowrap;justify-content:center;text-align:center}
+    .dossier-head>span:last-child{display:none!important}
+    .dossier-head>div{font-size:12px!important;justify-content:center}
+    .subfile-bar{flex-wrap:nowrap;overflow-x:auto;padding:5px 8px;gap:5px;-webkit-overflow-scrolling:touch}
+    .subfile-tab{padding:4px 9px;font-size:11px}
+    .dossier-body{padding:10px 10px 26px;width:100%;max-width:100%}
+    .dossier-body h1{font-size:1.3rem!important;line-height:1.25!important;word-break:break-word}
+    .dossier-body h2{font-size:1.1rem!important;line-height:1.28!important;word-break:break-word}
     .dossier-body p,.dossier-body li,.dossier-body span,.dossier-body div{max-width:100%;overflow-wrap:break-word}
     .dossier-body .grid{grid-template-columns:minmax(0,1fr)!important}
     .dossier-body #sectorsGrid{grid-template-columns:minmax(0,1fr)!important}
-    .mobile-thumb-bar{grid-area:thumb;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;max-width:100vw;background:rgba(6,13,26,.98);border-top:1px solid var(--fc-gold-dim);padding:4px 4px env(safe-area-inset-bottom,4px);gap:3px;z-index:45}
-    .thumb-btn{min-width:0;width:100%;background:transparent;border:1px solid transparent;border-radius:8px;color:#94a3b8;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:3px 2px;font-size:10px;font-weight:700;line-height:1.15;text-align:center;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .mobile-thumb-bar{grid-area:thumb;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:100%;max-width:100vw;height:54px;background:rgba(6,13,26,.98);border-top:1px solid var(--fc-gold-dim);padding:3px 4px env(safe-area-inset-bottom,3px);gap:3px;z-index:45}
+    .thumb-btn{min-width:0;width:100%;background:transparent;border:1px solid transparent;border-radius:8px;color:#94a3b8;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:2px;font-size:10px;font-weight:700;line-height:1.15;text-align:center;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     .thumb-btn span{font-family:monospace;color:var(--fc-gold);font-size:11px}
     .thumb-btn.active{background:rgba(212,175,55,.14);border-color:var(--fc-gold);color:#fff}
   }
@@ -1046,19 +1054,29 @@ function applyFolioI18n(){
 const INTERNAL_ROUTES = { "app.html":[0,0], "index.html":[0,0], "tracker.html":[1,1], "expert.html":[2,1], "mentions-legales.html":[3,1], "cgv.html":[3,2], "confidentialite.html":[3,3], "remboursement.html":[3,4], "protocole-apport-affaires.html":[3,5] };
 function navigateFolioRoute(href){ if(!href) return false; const clean=href.split("#")[0].split("?")[0].replace(/^\.\//,""); if(INTERNAL_ROUTES[clean]){ const [f,s]=INTERNAL_ROUTES[clean]; openFolder(f); openSubfile(null,f,s); return true; } return false; }
 function styleEmbeddedFrame(ifr){
-  try {
-    const doc = ifr.contentDocument || ifr.contentWindow.document;
-    if (!doc) return;
-    if (!doc.getElementById("folio-embed-override")) {
-      const st = doc.createElement("style"); st.id = "folio-embed-override";
-      st.textContent = "header, nav.sticky, .top-bar, body > div:first-child:has(a[href*='app.html']), body > div:first-child:has(a[href*='index.html']) { display:none!important; } body { padding:14px 12px 24px!important; background:#0a192f!important; overflow-x:hidden!important; max-width:100vw!important; box-sizing:border-box!important; } main, section, article, div { max-width:100%!important; overflow-wrap:break-word!important; }";
+  try{
+    const doc=ifr.contentDocument||ifr.contentWindow.document;
+    if(!doc)return;
+    if(!doc.getElementById("folio-embed-override")){
+      const st=doc.createElement("style");
+      st.id="folio-embed-override";
+      st.textContent="header,nav,.top-bar{display:none!important}body{padding:10px 12px 32px!important;background:#0a192f!important;overflow-x:hidden!important;max-width:100vw!important;box-sizing:border-box!important}main,section,article,div{max-width:100%!important;overflow-wrap:break-word!important}@media(max-width:640px){body{padding:8px 10px 28px!important}h1{font-size:1.32rem!important;line-height:1.25!important;word-break:break-word!important;margin-bottom:.55rem!important}h2{font-size:1.05rem!important;line-height:1.3!important}.p-8,.p-10,.p-12{padding:.85rem!important}.py-12,.py-16,.py-20{padding-top:.5rem!important;padding-bottom:.75rem!important}.mb-10,.mb-12{margin-bottom:.65rem!important}}";
       doc.head.appendChild(st);
     }
-    if (doc.body && !doc.body.dataset.folioHooked) {
-      doc.body.dataset.folioHooked = "1";
-      doc.addEventListener("click", function(e){ const a = e.target.closest("a[href]"); if(!a) return; const h = (a.getAttribute("href") || "").trim(); if (navigateFolioRoute(h)) e.preventDefault(); });
+    if(doc.body){
+      doc.querySelectorAll("div").forEach(el=>{
+        if(el.id==="folio-legal-governing-banner")return;
+        if(el.querySelector("h1,h2,form,input"))return;
+        const hasN=el.querySelector("a[href*='mentions-legales.html'],a[href*='cgv.html'],a[href*='confidentialite.html'],a[href*='remboursement.html'],a[href*='protocole-apport-affaires.html'],a[href*='app.html'],a[href*='index.html']");
+        if(hasN && el.querySelectorAll("*").length<=18){el.style.setProperty("display","none","important")}
+      });
+      if(ifr.closest(".embed-pane")?.dataset.legalDoc==="1")updateLegalNoticeInFrame(ifr);
+      if(!doc.body.dataset.folioHooked){
+        doc.body.dataset.folioHooked="1";
+        doc.addEventListener("click",e=>{const a=e.target.closest("a[href]");if(!a)return;const h=(a.getAttribute("href")||"").trim();if(navigateFolioRoute(h))e.preventDefault()});
+      }
     }
-  } catch (e) {}
+  }catch(e){}
 }
 function updateBanner(i){ const m=FOLIO_I18N[getFolioLang()].meta[i]; if(!m) return; document.getElementById("bannerKicker").textContent=m.kicker; document.getElementById("bannerDesc").textContent=m.desc; document.getElementById("bannerPills").innerHTML=m.pills.map(p=>`<button type="button" class="quick-pill" onclick="openFolder(${i});openSubfile(event,${i},${p.sub})">${p.label}</button>`).join(""); }
 function previewFolder(i){ updateBanner(i); } function resetBanner(){ updateBanner(activeFolder); }
@@ -2155,10 +2173,34 @@ const FOLIO_I18N = {
 const CTX_I18N = {fr:{hSec:"SECTEUR CIBLE",hFric:"POINTS DE FRICTION IDENTIFI\u00c9S",hGoal:"OBJECTIF DE L'AUDIT",defaultGoal:"Identifier les leviers d'optimisation financi\u00e8re et op\u00e9rationnelle, mod\u00e9liser les sc\u00e9narios de stress-test et b\u00e2tir un plan d'action prioris\u00e9."},en:{hSec:"TARGET SECTOR",hFric:"IDENTIFIED FRICTIONS",hGoal:"AUDIT OBJECTIVE",defaultGoal:"Identify financial and operational optimization levers, model stress-test scenarios, and build a prioritized action plan."},es:{hSec:"SECTOR OBJETIVO",hFric:"FRICCIONES IDENTIFICADAS",hGoal:"OBJETIVO DE LA AUDITOR\u00cdA",defaultGoal:"Identificar palancas de optimizaci\u00f3n financiera y operativa, modelar escenarios de pruebas de estr\u00e9s y construir un plan de acci\u00f3n priorizado."},ar:{hSec:"\u0627\u0644\u0642\u0637\u0627\u0639 \u0627\u0644\u0645\u0633\u062a\u0647\u062f\u0641",hFric:"\u0646\u0642\u0627\u0637 \u0627\u0644\u0627\u062d\u062a\u0643\u0627\u0643 \u0627\u0644\u0645\u0631\u0635\u0648\u062f\u0629",hGoal:"\u0647\u062f\u0641 \u0627\u0644\u062a\u062f\u0642\u064a\u0642",defaultGoal:"\u062a\u062d\u062f\u064a\u062f \u0631\u0648\u0627\u0641\u0639 \u0627\u0644\u062a\u062d\u0633\u064a\u0646 \u0627\u0644\u0645\u0627\u0644\u064a \u0648\u0627\u0644\u062a\u0634\u063a\u064a\u0644\u064a\u060c \u0648\u0646\u0645\u0630\u062c\u0629 \u0633\u064a\u0646\u0627\u0631\u064a\u0648\u0647\u0627\u062a \u0627\u062e\u062a\u0628\u0627\u0631 \u0627\u0644\u0636\u063a\u0637\u060c \u0648\u0628\u0646\u0627\u0621 \u062e\u0637\u0629 \u0639\u0645\u0644 \u0630\u0627\u062a \u0623\u0648\u0644\u0648\u064a\u0629."}};
 let activeFolder=0;function getFolioLang(){const l=(document.documentElement.lang||"fr").toLowerCase().slice(0,2);return FOLIO_I18N[l]?l:"fr"}
 function localizeGeneratedContext(){const ta=document.getElementById("mission_contexte");if(!ta||!ta.value)return;const c=CTX_I18N[getFolioLang()];let v=ta.value;const aS=Object.values(CTX_I18N).map(x=>x.hSec.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|"),aF=Object.values(CTX_I18N).map(x=>x.hFric.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|"),aG=Object.values(CTX_I18N).map(x=>x.hGoal.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|");const btn=document.querySelector(".sector-badge.is-active"),lbl=btn?btn.textContent.trim().toUpperCase():"";v=v.replace(new RegExp("\\[("+aS+")\\s*:\\s*([^\\]]+)\\]","g"),(_,__,s)=>"["+c.hSec+" : "+(lbl||s.trim())+"]").replace(new RegExp("\\[("+aF+")\\]","g"),"["+c.hFric+"]").replace(new RegExp("\\[("+aG+")\\]","g"),"["+c.hGoal+"]");Object.values(CTX_I18N).forEach(x=>{if(x.defaultGoal!==c.defaultGoal)v=v.replace(x.defaultGoal,c.defaultGoal)});if(v!==ta.value){ta.value=v;ta.dispatchEvent(new Event("input",{bubbles:true}))}}
-function updateLegalNoticeInFrame(ifr){try{const doc=ifr.contentDocument||ifr.contentWindow.document;if(!doc||!doc.body)return;const lang=getFolioLang();let b=doc.getElementById("folio-legal-governing-banner");if(!b){b=doc.createElement("div");b.id="folio-legal-governing-banner";b.style.cssText="max-width:920px;margin:0 auto 14px;padding:10px 14px;border-radius:10px;border:1px solid rgba(212,175,55,0.45);background:rgba(212,175,55,0.09);color:#f8fafc;font-family:monospace;font-size:11.5px;display:flex;align-items:center;gap:8px;";doc.body.insertBefore(b,doc.body.firstChild)}b.dir=(lang==="ar")?"rtl":"ltr";b.innerHTML="<span style=\"color:#d4af37;font-weight:bold;\">&#9878;</span><span>"+FOLIO_I18N[lang].legalNotice+"</span>"}catch(e){}}
+function updateLegalNoticeInFrame(ifr){try{const doc=ifr.contentDocument||ifr.contentWindow.document;if(!doc||!doc.body)return;const lang=getFolioLang();let b=doc.getElementById("folio-legal-governing-banner");if(!b){b=doc.createElement("div");b.id="folio-legal-governing-banner";b.style.cssText="max-width:920px;margin:0 auto 14px;padding:6px 10px;border-radius:8px;border:1px solid rgba(212,175,55,0.45);background:rgba(212,175,55,0.09);color:#f8fafc;font-family:monospace;font-size:10.5px;margin:0 auto 10px;display:flex;align-items:center;gap:8px;";doc.body.insertBefore(b,doc.body.firstChild)}b.dir=(lang==="ar")?"rtl":"ltr";b.innerHTML="<span style=\"color:#d4af37;font-weight:bold;\">&#9878;</span><span>"+FOLIO_I18N[lang].legalNotice+"</span>"}catch(e){}}
 function applyFolioI18n(){const lang=getFolioLang(),d=FOLIO_I18N[lang],s=(id,v)=>{const el=document.getElementById(id);if(el&&v!==undefined)el.textContent=v};s("ui-banner-ots",d.otsStatus);s("fc-spine-title",d.spineTitle);s("fc-btn-saisine",d.saisine);s("fc-btn-classic",d.classic);for(let i=0;i<4;i++){s("fc-nav-t"+i,d.navT[i]);s("fc-nav-s"+i,d.navS[i]);s("fc-mb-"+i,d.mb[i]);s("fc-dh-t"+i,d.dh[i]);s("fc-dh-b"+i,d.dossierWord+" 0"+(i+1));d.subs[i].forEach((lbl,k)=>s("fc-sub-"+i+"-"+k,lbl))}const g=d.gov;s("fc-gov-k1",g.k1);s("fc-gov-p1",g.p1);s("fc-gov-l1",g.l1);s("fc-gov-v1",g.v1);s("fc-gov-l2",g.l2);s("fc-gov-v2",g.v2);s("fc-gov-l3",g.l3);s("fc-gov-k2",g.k2);s("fc-gov-h2",g.h2);s("fc-gov-c1",g.c1);s("fc-gov-c2",g.c2);s("fc-gov-p2",g.p2);s("fc-gov-acts",g.acts);s("fc-act-1",g.a1);s("fc-act-2",g.a2);s("fc-act-3",g.a3);s("fc-act-4",g.a4);s("fc-act-5",g.a5);document.querySelectorAll("iframe.folio-embed[src]").forEach(ifr=>{const base=ifr.dataset.src||"",isL=ifr.closest(".embed-pane")?.dataset.legalDoc==="1";if(isL)updateLegalNoticeInFrame(ifr);else if(base){const nx=base+"?lang="+lang;if(ifr.getAttribute("src")!==nx)ifr.setAttribute("src",nx)}});updateBanner(activeFolder);setTimeout(localizeGeneratedContext,40)}
 const INTERNAL_ROUTES={"app.html":[0,0],"index.html":[0,0],"tracker.html":[1,1],"expert.html":[2,1],"mentions-legales.html":[3,1],"cgv.html":[3,2],"confidentialite.html":[3,3],"remboursement.html":[3,4],"protocole-apport-affaires.html":[3,5]};function navigateFolioRoute(h){if(!h)return false;const cl=h.split("#")[0].split("?")[0].replace(/^\.\//,"");if(INTERNAL_ROUTES[cl]){const[f,s]=INTERNAL_ROUTES[cl];openFolder(f);openSubfile(null,f,s);return true}return false}
-function styleEmbeddedFrame(ifr){try{const doc=ifr.contentDocument||ifr.contentWindow.document;if(!doc)return;if(!doc.getElementById("folio-embed-override")){const st=doc.createElement("style");st.id="folio-embed-override";st.textContent="header,nav,.top-bar{display:none!important}body{padding-top:14px!important;background:#0a192f!important;overflow-x:hidden!important}";doc.head.appendChild(st)}if(doc.body){Array.from(doc.body.children).forEach(el=>{if(el.id==="folio-legal-governing-banner")return;const hasN=el.querySelector("a[href*='mentions-legales.html'],a[href*='cgv.html'],a[href*='app.html'],a[href*='index.html']");if(hasN&&!el.querySelector("h1,h2,form,input"))el.style.setProperty("display","none","important")});if(ifr.closest(".embed-pane")?.dataset.legalDoc==="1")updateLegalNoticeInFrame(ifr);if(!doc.body.dataset.folioHooked){doc.body.dataset.folioHooked="1";doc.addEventListener("click",e=>{const a=e.target.closest("a[href]");if(!a)return;const h=(a.getAttribute("href")||"").trim();if(navigateFolioRoute(h))e.preventDefault()})}}}catch(e){}}
+function styleEmbeddedFrame(ifr){
+  try{
+    const doc=ifr.contentDocument||ifr.contentWindow.document;
+    if(!doc)return;
+    if(!doc.getElementById("folio-embed-override")){
+      const st=doc.createElement("style");
+      st.id="folio-embed-override";
+      st.textContent="header,nav,.top-bar{display:none!important}body{padding:10px 12px 32px!important;background:#0a192f!important;overflow-x:hidden!important;max-width:100vw!important;box-sizing:border-box!important}main,section,article,div{max-width:100%!important;overflow-wrap:break-word!important}@media(max-width:640px){body{padding:8px 10px 28px!important}h1{font-size:1.32rem!important;line-height:1.25!important;word-break:break-word!important;margin-bottom:.55rem!important}h2{font-size:1.05rem!important;line-height:1.3!important}.p-8,.p-10,.p-12{padding:.85rem!important}.py-12,.py-16,.py-20{padding-top:.5rem!important;padding-bottom:.75rem!important}.mb-10,.mb-12{margin-bottom:.65rem!important}}";
+      doc.head.appendChild(st);
+    }
+    if(doc.body){
+      doc.querySelectorAll("div").forEach(el=>{
+        if(el.id==="folio-legal-governing-banner")return;
+        if(el.querySelector("h1,h2,form,input"))return;
+        const hasN=el.querySelector("a[href*='mentions-legales.html'],a[href*='cgv.html'],a[href*='confidentialite.html'],a[href*='remboursement.html'],a[href*='protocole-apport-affaires.html'],a[href*='app.html'],a[href*='index.html']");
+        if(hasN && el.querySelectorAll("*").length<=18){el.style.setProperty("display","none","important")}
+      });
+      if(ifr.closest(".embed-pane")?.dataset.legalDoc==="1")updateLegalNoticeInFrame(ifr);
+      if(!doc.body.dataset.folioHooked){
+        doc.body.dataset.folioHooked="1";
+        doc.addEventListener("click",e=>{const a=e.target.closest("a[href]");if(!a)return;const h=(a.getAttribute("href")||"").trim();if(navigateFolioRoute(h))e.preventDefault()});
+      }
+    }
+  }catch(e){}
+}
 function updateBanner(i){const m=FOLIO_I18N[getFolioLang()].meta[i];if(!m)return;document.getElementById("bannerKicker").textContent=m.kicker;document.getElementById("bannerDesc").textContent=m.desc;document.getElementById("bannerPills").innerHTML=m.pills.map(p=>`<button type="button" class="quick-pill" onclick="openFolder(${i});openSubfile(event,${i},${p.sub})">${p.label}</button>`).join("")}function previewFolder(i){updateBanner(i)}function resetBanner(){updateBanner(activeFolder)}
 function openFolder(i){activeFolder=i;const o=[i];for(let k=0;k<4;k++)if(k!==i)o.push(k);document.querySelectorAll(".dossier").forEach(el=>el.dataset.depth=String(o.indexOf(Number(el.dataset.folder))));document.querySelectorAll(".folder-tab,.thumb-btn").forEach(b=>b.classList.toggle("active",Number(b.dataset.folder)===i));updateBanner(i)}
 function openSubfile(e,f,s){if(e)e.stopPropagation();const d=document.querySelector(`.dossier[data-folder="${f}"]`);if(!d)return;const b=d.querySelector(".dossier-body");d.querySelectorAll(".subfile-tab").forEach((t,i)=>t.classList.toggle("active",i===s));d.querySelectorAll(".subfile-pane").forEach((p,i)=>{const act=(i===s);p.classList.toggle("active",act);if(act){const ifr=p.querySelector("iframe[data-src]");if(ifr&&!ifr.getAttribute("src")){const isL=p.dataset.legalDoc==="1";ifr.setAttribute("src",isL?ifr.dataset.src:(ifr.dataset.src+"?lang="+getFolioLang()))}if(b){b.classList.toggle("has-embed",p.classList.contains("embed-pane"));b.scrollTop=0}}})}
