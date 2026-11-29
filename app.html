@@ -684,9 +684,14 @@
                                 <span data-i18n="terminal.matrix.link">Matrice des 10 secteurs et grilles d'audit ↗</span>
                             </a>
 
-                            <button class="button button-submit w-full sm:w-auto px-8 py-4 rounded-xl bg-gradient-to-r from-goldDark via-gold to-goldLight text-ebony font-bold text-xs uppercase tracking-wider shadow-lg disabled:opacity-40 disabled:cursor-not-allowed font-mono transition" id="ui-btn-analyse" type="submit" disabled data-i18n="terminal.submit">
-                                INITIALISER LE SCELLEMENT CRYPTOGRAPHIQUE &amp; L'ANALYSE
-                            </button>
+                            <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
+                                <button type="button" id="ui-btn-reset" onclick="resetTerminalWorkspace()" data-i18n="terminal.reset" class="w-full sm:w-auto px-5 py-4 rounded-xl bg-ebony border border-ebonyBorder hover:border-gold/60 text-slate-300 hover:text-gold font-bold text-xs uppercase tracking-wider font-mono transition cursor-pointer">
+                                    R&#201;INITIALISER
+                                </button>
+                                <button class="button button-submit w-full sm:w-auto px-8 py-4 rounded-xl bg-gradient-to-r from-goldDark via-gold to-goldLight text-ebony font-bold text-xs uppercase tracking-wider shadow-lg disabled:opacity-40 disabled:cursor-not-allowed font-mono transition" id="ui-btn-analyse" type="submit" disabled data-i18n="terminal.submit">
+                                    INITIALISER LE SCELLEMENT CRYPTOGRAPHIQUE &amp; L'ANALYSE
+                                </button>
+                            </div>
                         </div>
                     </form>
 
@@ -2161,6 +2166,47 @@ function selectSector(sectorKey) {
     </script>
     <script src="i18n.js"></script>
     <script src="script.js"></script>
+<script id="emeta-reset-workspace">
+window.resetTerminalWorkspace = function () {
+  const ta = document.getElementById('mission_contexte');
+  const form = ta ? ta.closest('form') : null;
+  if (form) form.reset();
+
+  ['mission_nom', 'entreprise', 'mission_contexte', 'email', 'telephone', 'whatsapp', 'mission_pack_code', 'user-file'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+
+  const optB = document.getElementById('auto-option-b');
+  if (optB) optB.checked = false;
+
+  if (ta && typeof updateCharCounter === 'function') {
+    updateCharCounter(ta);
+  } else {
+    const btn = document.getElementById('ui-btn-analyse');
+    if (btn) btn.setAttribute('disabled', 'true');
+  }
+
+  const termStatus = document.getElementById('terminal-status');
+  if (termStatus) {
+    termStatus.textContent = '';
+    termStatus.removeAttribute('data-i18n');
+  }
+
+  const refEl = document.getElementById('mandate-reference');
+  if (refEl) refEl.textContent = '\u2014';
+
+  const missionInput = document.getElementById('missionInput');
+  if (missionInput) missionInput.value = '';
+
+  const simRes = document.getElementById('simulationResult');
+  if (simRes) simRes.classList.add('hidden');
+
+  if (typeof pendingSaisine !== 'undefined') {
+    pendingSaisine = null;
+  }
+};
+</script>
 </body>
 </html>
 
@@ -2174,7 +2220,7 @@ const CTX_I18N = {fr:{hSec:"SECTEUR CIBLE",hFric:"POINTS DE FRICTION IDENTIFI\u0
 let activeFolder=0;function getFolioLang(){const l=(document.documentElement.lang||"fr").toLowerCase().slice(0,2);return FOLIO_I18N[l]?l:"fr"}
 function localizeGeneratedContext(){const ta=document.getElementById("mission_contexte");if(!ta||!ta.value)return;const c=CTX_I18N[getFolioLang()];let v=ta.value;const aS=Object.values(CTX_I18N).map(x=>x.hSec.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|"),aF=Object.values(CTX_I18N).map(x=>x.hFric.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|"),aG=Object.values(CTX_I18N).map(x=>x.hGoal.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")).join("|");const btn=document.querySelector(".sector-badge.is-active"),lbl=btn?btn.textContent.trim().toUpperCase():"";v=v.replace(new RegExp("\\[("+aS+")\\s*:\\s*([^\\]]+)\\]","g"),(_,__,s)=>"["+c.hSec+" : "+(lbl||s.trim())+"]").replace(new RegExp("\\[("+aF+")\\]","g"),"["+c.hFric+"]").replace(new RegExp("\\[("+aG+")\\]","g"),"["+c.hGoal+"]");Object.values(CTX_I18N).forEach(x=>{if(x.defaultGoal!==c.defaultGoal)v=v.replace(x.defaultGoal,c.defaultGoal)});if(v!==ta.value){ta.value=v;ta.dispatchEvent(new Event("input",{bubbles:true}))}}
 function updateLegalNoticeInFrame(ifr){try{const doc=ifr.contentDocument||ifr.contentWindow.document;if(!doc||!doc.body)return;const lang=getFolioLang();let b=doc.getElementById("folio-legal-governing-banner");if(!b){b=doc.createElement("div");b.id="folio-legal-governing-banner";b.style.cssText="max-width:920px;margin:0 auto 14px;padding:6px 10px;border-radius:8px;border:1px solid rgba(212,175,55,0.45);background:rgba(212,175,55,0.09);color:#f8fafc;font-family:monospace;font-size:10.5px;margin:0 auto 10px;display:flex;align-items:center;gap:8px;";doc.body.insertBefore(b,doc.body.firstChild)}b.dir=(lang==="ar")?"rtl":"ltr";b.innerHTML="<span style=\"color:#d4af37;font-weight:bold;\">&#9878;</span><span>"+FOLIO_I18N[lang].legalNotice+"</span>"}catch(e){}}
-function applyFolioI18n(){const lang=getFolioLang(),d=FOLIO_I18N[lang],s=(id,v)=>{const el=document.getElementById(id);if(el&&v!==undefined)el.textContent=v};s("ui-banner-ots",d.otsStatus);s("fc-spine-title",d.spineTitle);s("fc-btn-saisine",d.saisine);s("fc-btn-classic",d.classic);for(let i=0;i<4;i++){s("fc-nav-t"+i,d.navT[i]);s("fc-nav-s"+i,d.navS[i]);s("fc-mb-"+i,d.mb[i]);s("fc-dh-t"+i,d.dh[i]);s("fc-dh-b"+i,d.dossierWord+" 0"+(i+1));d.subs[i].forEach((lbl,k)=>s("fc-sub-"+i+"-"+k,lbl))}const g=d.gov;s("fc-gov-k1",g.k1);s("fc-gov-p1",g.p1);s("fc-gov-l1",g.l1);s("fc-gov-v1",g.v1);s("fc-gov-l2",g.l2);s("fc-gov-v2",g.v2);s("fc-gov-l3",g.l3);s("fc-gov-k2",g.k2);s("fc-gov-h2",g.h2);s("fc-gov-c1",g.c1);s("fc-gov-c2",g.c2);s("fc-gov-p2",g.p2);s("fc-gov-acts",g.acts);s("fc-act-1",g.a1);s("fc-act-2",g.a2);s("fc-act-3",g.a3);s("fc-act-4",g.a4);s("fc-act-5",g.a5);document.querySelectorAll("iframe.folio-embed[src]").forEach(ifr=>{const base=ifr.dataset.src||"",isL=ifr.closest(".embed-pane")?.dataset.legalDoc==="1";if(isL)updateLegalNoticeInFrame(ifr);else if(base){const nx=base+"?lang="+lang;if(ifr.getAttribute("src")!==nx)ifr.setAttribute("src",nx)}});updateBanner(activeFolder);setTimeout(localizeGeneratedContext,40)}
+function applyFolioI18n(){const lang=getFolioLang(),d=FOLIO_I18N[lang],s=(id,v)=>{const el=document.getElementById(id);if(el&&v!==undefined)el.textContent=v};s("ui-banner-ots",d.otsStatus);const rstMap={fr:"R\u00c9INITIALISER",en:"RESET",es:"REINICIAR",ar:"\u0625\u0639\u0627\u062f\u0629 \u062a\u0639\u064a\u064a\u0646"};s("ui-btn-reset",rstMap[lang]||rstMap.fr);s("fc-spine-title",d.spineTitle);s("fc-btn-saisine",d.saisine);s("fc-btn-classic",d.classic);for(let i=0;i<4;i++){s("fc-nav-t"+i,d.navT[i]);s("fc-nav-s"+i,d.navS[i]);s("fc-mb-"+i,d.mb[i]);s("fc-dh-t"+i,d.dh[i]);s("fc-dh-b"+i,d.dossierWord+" 0"+(i+1));d.subs[i].forEach((lbl,k)=>s("fc-sub-"+i+"-"+k,lbl))}const g=d.gov;s("fc-gov-k1",g.k1);s("fc-gov-p1",g.p1);s("fc-gov-l1",g.l1);s("fc-gov-v1",g.v1);s("fc-gov-l2",g.l2);s("fc-gov-v2",g.v2);s("fc-gov-l3",g.l3);s("fc-gov-k2",g.k2);s("fc-gov-h2",g.h2);s("fc-gov-c1",g.c1);s("fc-gov-c2",g.c2);s("fc-gov-p2",g.p2);s("fc-gov-acts",g.acts);s("fc-act-1",g.a1);s("fc-act-2",g.a2);s("fc-act-3",g.a3);s("fc-act-4",g.a4);s("fc-act-5",g.a5);document.querySelectorAll("iframe.folio-embed[src]").forEach(ifr=>{const base=ifr.dataset.src||"",isL=ifr.closest(".embed-pane")?.dataset.legalDoc==="1";if(isL)updateLegalNoticeInFrame(ifr);else if(base){const nx=base+"?lang="+lang;if(ifr.getAttribute("src")!==nx)ifr.setAttribute("src",nx)}});updateBanner(activeFolder);setTimeout(()=>{localizeGeneratedContext();s("ui-banner-ots",d.otsStatus);},45)}
 const INTERNAL_ROUTES={"app.html":[0,0],"index.html":[0,0],"tracker.html":[1,1],"expert.html":[2,1],"mentions-legales.html":[3,1],"cgv.html":[3,2],"confidentialite.html":[3,3],"remboursement.html":[3,4],"protocole-apport-affaires.html":[3,5]};function navigateFolioRoute(h){if(!h)return false;const cl=h.split("#")[0].split("?")[0].replace(/^\.\//,"");if(INTERNAL_ROUTES[cl]){const[f,s]=INTERNAL_ROUTES[cl];openFolder(f);openSubfile(null,f,s);return true}return false}
 function styleEmbeddedFrame(ifr){
   try{
@@ -3280,5 +3326,46 @@ function selectSector(sectorKey) {
     </script>
     <script src="i18n.js"></script>
     <script src="script.js"></script>
+<script id="emeta-reset-workspace">
+window.resetTerminalWorkspace = function () {
+  const ta = document.getElementById('mission_contexte');
+  const form = ta ? ta.closest('form') : null;
+  if (form) form.reset();
+
+  ['mission_nom', 'entreprise', 'mission_contexte', 'email', 'telephone', 'whatsapp', 'mission_pack_code', 'user-file'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+
+  const optB = document.getElementById('auto-option-b');
+  if (optB) optB.checked = false;
+
+  if (ta && typeof updateCharCounter === 'function') {
+    updateCharCounter(ta);
+  } else {
+    const btn = document.getElementById('ui-btn-analyse');
+    if (btn) btn.setAttribute('disabled', 'true');
+  }
+
+  const termStatus = document.getElementById('terminal-status');
+  if (termStatus) {
+    termStatus.textContent = '';
+    termStatus.removeAttribute('data-i18n');
+  }
+
+  const refEl = document.getElementById('mandate-reference');
+  if (refEl) refEl.textContent = '\u2014';
+
+  const missionInput = document.getElementById('missionInput');
+  if (missionInput) missionInput.value = '';
+
+  const simRes = document.getElementById('simulationResult');
+  if (simRes) simRes.classList.add('hidden');
+
+  if (typeof pendingSaisine !== 'undefined') {
+    pendingSaisine = null;
+  }
+};
+</script>
 </body>
 </html>

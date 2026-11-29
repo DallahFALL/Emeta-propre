@@ -88,9 +88,9 @@
     <div class="bg-gradient-to-r from-ebony via-ebonyCard to-ebony border-b border-gold/20 py-2 px-3 sm:px-8 text-xs text-slate-300 flex justify-between items-center z-50 sticky top-0 backdrop-blur-md">
         <div class="flex items-center gap-2 min-w-0 overflow-hidden">
             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
-            <span class="text-gold font-semibold font-mono text-[10px] sm:text-[11px] truncate">PORTAIL DESK EXÉCUTIF</span>
+            <span id="ui-top-portal" class="text-gold font-semibold font-mono text-[10px] sm:text-[11px] truncate">PORTAIL DESK EX&#201;CUTIF</span>
             <span class="hidden sm:inline text-slate-600">|</span>
-            <span class="hidden sm:inline text-slate-400 font-mono text-[11px] truncate">Accréditation Experts &amp; Mandats Stratégiques</span>
+            <span id="ui-top-sub" class="hidden sm:inline text-slate-400 font-mono text-[11px] truncate">Accr&#233;ditation Experts &amp; Mandats Strat&#233;giques</span>
         </div>
         <div class="flex items-center gap-3 shrink-0">
             <div class="lang-switch flex items-center gap-1.5 bg-ebony px-2 py-0.5 rounded-lg border border-ebonyBorder text-xs font-mono">
@@ -196,15 +196,15 @@
                                 <!-- Grade d'Accréditation & Code Cooptation -->
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div class="space-y-2">
-                        <label for="grade_accreditation" class="block text-xs font-mono text-gold uppercase tracking-wider">Grade d'Accréditation Visé *</label>
+                        <label id="lbl-grade" for="grade_accreditation" class="block text-xs font-mono text-gold uppercase tracking-wider">Grade d'Accr&#233;ditation Vis&#233; *</label>
                         <select id="grade_accreditation" required class="w-full px-4 py-3 rounded-xl bg-ebony border border-ebonyBorder text-sm text-white focus:outline-none focus:border-gold transition">
-                            <option value="Praticien Opérationnel">Grade I — Praticien Opérationnel (5–10 ans)</option>
-                            <option value="Senior Advisor" selected>Grade II — Senior Advisor (10–18 ans / Direction)</option>
-                            <option value="Executive Fellow">Grade III — Executive Fellow (18+ ans / C-Level)</option>
+                            <option id="opt-grade-1" value="Praticien Opérationnel">Grade I &#8212; Praticien Op&#233;rationnel (5&#8211;10 ans)</option>
+                            <option id="opt-grade-2" value="Senior Advisor" selected>Grade II &#8212; Senior Advisor (10&#8211;18 ans / Direction)</option>
+                            <option id="opt-grade-3" value="Executive Fellow">Grade III &#8212; Executive Fellow (18+ ans / C-Level)</option>
                         </select>
                     </div>
                     <div class="space-y-2">
-                        <label for="code_cooptation" class="block text-xs font-mono text-gold uppercase tracking-wider">Code de Cooptation (Optionnel)</label>
+                        <label id="lbl-cooptation" for="code_cooptation" class="block text-xs font-mono text-gold uppercase tracking-wider">Code de Cooptation (Optionnel)</label>
                         <input type="text" id="code_cooptation" placeholder="Ex: COOPT-482910" class="w-full px-4 py-3 rounded-xl bg-ebony border border-ebonyBorder text-sm text-gold placeholder-slate-600 focus:outline-none focus:border-gold transition font-mono uppercase">
                     </div>
                 </div>
@@ -258,164 +258,53 @@
         © 2026 E-META LABS SASU · <a href="mailto:contact@e-metalabs.com" class="text-gold hover:underline">contact@e-metalabs.com</a>
     </footer>
 
-    <script>
+        <script>
         const expertDict = {
-            fr: {
-                navTracker: "Suivi Mission",
-                navProtocol: "Protocole d'Affaires",
-                navHome: "← Cockpit",
-                badge: "VIVIER SOUVERAIN D'ARBITRAGE TERRAIN",
-                title: "Desk Exécutif",
-                desc: "Portail d'accréditation pour les consultants et directeurs de mission e-META LABS. Complétez votre profil pour rejoindre le vivier et recevoir des mandats qualifiés.",
-                lblNom: "Nom et Prénom *",
-                lblEmail: "Email Professionnel *",
-                lblWhatsapp: "Numéro WhatsApp (avec indicatif) *",
-                lblExp: "Années d'Expérience *",
-                lblDomaine: "Domaine d'Expertise Principal *",
-                optDefault: "Sélectionnez une spécialité...",
-                lblLinkedin: "Lien Profil LinkedIn *",
-                lblSynthese: "Synthèse de Parcours & Missions Réalisées *",
-                btnSubmit: "SOUMETTRE MON DOSSIER D'ACCRÉDITATION",
-                notice: "En soumettant ce formulaire, vous acceptez le protocole d'apport d'affaires et la charte de confidentialité e-META LABS."
-            },
-            en: {
-                navTracker: "Mission Tracker",
-                navProtocol: "Affiliate Protocol",
-                navHome: "← Cockpit",
-                badge: "SOVEREIGN FIELD ARBITRAGE POOL",
-                title: "Executive Desk",
-                desc: "Accreditation portal for e-META LABS consultants and mission directors. Complete your profile to join the pool and receive qualified mandates.",
-                lblNom: "Full Name *",
-                lblEmail: "Professional Email *",
-                lblWhatsapp: "WhatsApp Number (with country code) *",
-                lblExp: "Years of Experience *",
-                lblDomaine: "Main Domain of Expertise *",
-                optDefault: "Select a specialty...",
-                lblLinkedin: "LinkedIn Profile URL *",
-                lblSynthese: "Background Summary & Completed Missions *",
-                btnSubmit: "SUBMIT MY ACCREDITATION FILE",
-                notice: "By submitting this form, you accept the e-META LABS business introduction protocol and confidentiality charter."
-            },
-            es: {
-                navTracker: "Seguimiento Misión",
-                navProtocol: "Protocolo de Negocios",
-                navHome: "← Cockpit",
-                badge: "GRUPO SOBERANO DE ARBITRAJE DE CAMPO",
-                title: "Desk Ejecutivo",
-                desc: "Portal de acreditación para consultores y directores de misión de e-META LABS. Complete su perfil para unirse al grupo y recibir mandatos calificados.",
-                lblNom: "Nombre y Apellido *",
-                lblEmail: "Correo Electrónico Profesional *",
-                lblWhatsapp: "Número de WhatsApp (con prefijo) *",
-                lblExp: "Años de Experiencia *",
-                lblDomaine: "Área de Experiencia Principal *",
-                optDefault: "Seleccione una especialidad...",
-                lblLinkedin: "Enlace de Perfil de LinkedIn *",
-                lblSynthese: "Síntesis de Trayectoria y Misiones Realizadas *",
-                btnSubmit: "PRESENTAR MI EXPEDIENTE DE ACREDITACIÓN",
-                notice: "Al enviar este formulario, acepta el protocolo de recomendación de negocios y la carta de confidencialidad de e-META LABS."
-            },
-            ar: {
-                navTracker: "متابعة المهمة",
-                navProtocol: "بروتوكول الأعمال",
-                navHome: "← لوحة القيادة",
-                badge: "مجمع التحكيم الميداني السيادي",
-                title: "مكتب التنفيذ",
-                desc: "بوابة الاعتماد لمستشاري ومديري المهام في e-META LABS. أتمم ملفك الشخصي للانضمام إلى المجمع وتلقي تفويضات مؤهلة.",
-                lblNom: "الاسم الكامل *",
-                lblEmail: "البريد الإلكتروني المهني *",
-                lblWhatsapp: "رقم الواتساب (مع رمز الدولة) *",
-                lblExp: "سنوات الخبرة *",
-                lblDomaine: "مجال الخبرة الرئيسي *",
-                optDefault: "اختر التخصص...",
-                lblLinkedin: "رابط ملف لينكد إن *",
-                lblSynthese: "نبذة عن المسيرة المهنية والمهام المنجزة *",
-                btnSubmit: "إرسال ملف الاعتماد الخاص بي",
-                notice: "من خلال تقديم هذا النموذج، فإنك توافق على بروتوكول الشراكة وميثاق السرية لـ e-META LABS."
-            }
+            fr: { topPortal:"PORTAIL DESK EX\u00c9CUTIF", topSub:"Accr\u00e9ditation Experts & Mandats Strat\u00e9giques", navTracker:"Suivi Mission", navProtocol:"Protocole d'Affaires", navHome:"\u2190 Cockpit", badge:"VIVIER SOUVERAIN D'ARBITRAGE TERRAIN", title:"Desk Ex\u00e9cutif", desc:"Portail d'accr\u00e9ditation pour les consultants et directeurs de mission e-META LABS. Compl\u00e9tez votre profil pour rejoindre le vivier et recevoir des mandats qualifi\u00e9s.", lblNom:"Nom et Pr\u00e9nom *", phNom:"Ex : Dallah FALL", lblEmail:"Email Professionnel *", phEmail:"contact@votre-entreprise.com", lblWhatsapp:"Num\u00e9ro WhatsApp (avec indicatif) *", phWhatsapp:"Ex : +221 77 000 00 00", lblExp:"Ann\u00e9es d'Exp\u00e9rience *", phExp:"Ex : 8", lblGrade:"Grade d'Accr\u00e9ditation Vis\u00e9 *", grade1:"Grade I \u2014 Praticien Op\u00e9rationnel (5\u201310 ans)", grade2:"Grade II \u2014 Senior Advisor (10\u201318 ans / Direction)", grade3:"Grade III \u2014 Executive Fellow (18+ ans / C-Level)", lblCoopt:"Code de Cooptation (Optionnel)", phCoopt:"Ex : COOPT-482910", lblDomaine:"Domaine d'Expertise Principal *", optDefault:"S\u00e9lectionnez une sp\u00e9cialit\u00e9...", domains:["Agro-industrie & Souverainet\u00e9 Alimentaire","\u00c9nergies & Infrastructures Critiques","Banque, Fintech & Souverainet\u00e9 Mon\u00e9taire","Gouvernance Mini\u00e8re & Mati\u00e8res Premi\u00e8res","Logistique, Ports & Cha\u00eenes d'Approvisionnement","Cybers\u00e9curit\u00e9 & Souverainet\u00e9 Num\u00e9rique","Diplomatie \u00c9conomique & Arbitrage B2B"], lblLinkedin:"Lien Profil LinkedIn *", phLinkedin:"https://linkedin.com/in/votre-profil", lblSynthese:"Synth\u00e8se de Parcours & Missions R\u00e9alis\u00e9es *", phSynthese:"D\u00e9crivez votre parcours d'arbitrage, vos r\u00e9alisations sectorielles...", btnSubmit:"SOUMETTRE MON DOSSIER D'ACCR\u00c9DITATION", submitting:"Transmission du dossier en cours...", alertOk:"Dossier d\u2019accr\u00e9ditation transmis avec succ\u00e8s au Desk Ex\u00e9cutif.", notice:"En soumettant ce formulaire, vous acceptez le protocole d'apport d'affaires et la charte de confidentialit\u00e9 e-META LABS." },
+            en: { topPortal:"EXECUTIVE DESK PORTAL", topSub:"Expert Accreditation & Strategic Mandates", navTracker:"Mission Tracker", navProtocol:"Affiliate Protocol", navHome:"\u2190 Cockpit", badge:"SOVEREIGN FIELD ARBITRAGE POOL", title:"Executive Desk", desc:"Accreditation portal for e-META LABS consultants and mission directors. Complete your profile to join the pool and receive qualified mandates.", lblNom:"Full Name *", phNom:"e.g. Dallah FALL", lblEmail:"Professional Email *", phEmail:"contact@your-company.com", lblWhatsapp:"WhatsApp Number (with country code) *", phWhatsapp:"e.g. +221 77 000 00 00", lblExp:"Years of Experience *", phExp:"e.g. 8", lblGrade:"Target Accreditation Grade *", grade1:"Grade I \u2014 Operational Practitioner (5\u201310 yrs)", grade2:"Grade II \u2014 Senior Advisor (10\u201318 yrs / Executive)", grade3:"Grade III \u2014 Executive Fellow (18+ yrs / C-Level)", lblCoopt:"Referral Code (Optional)", phCoopt:"e.g. COOPT-482910", lblDomaine:"Main Domain of Expertise *", optDefault:"Select a specialty...", domains:["Agribusiness & Food Sovereignty","Energy & Critical Infrastructure","Banking, Fintech & Monetary Sovereignty","Mining Governance & Raw Materials","Logistics, Ports & Supply Chains","Cybersecurity & Digital Sovereignty","Economic Diplomacy & B2B Arbitrage"], lblLinkedin:"LinkedIn Profile URL *", phLinkedin:"https://linkedin.com/in/your-profile", lblSynthese:"Background Summary & Completed Missions *", phSynthese:"Describe your field arbitrage track record and executive mandates...", btnSubmit:"SUBMIT MY ACCREDITATION FILE", submitting:"Transmitting accreditation file...", alertOk:"Accreditation file successfully submitted to the Executive Desk.", notice:"By submitting this form, you accept the e-META LABS business introduction protocol and confidentiality charter." },
+            es: { topPortal:"PORTAL DESK EJECUTIVO", topSub:"Acreditaci\u00f3n de Expertos y Mandatos Estrat\u00e9gicos", navTracker:"Seguimiento Misi\u00f3n", navProtocol:"Protocolo de Negocios", navHome:"\u2190 Cockpit", badge:"GRUPO SOBERANO DE ARBITRAJE DE CAMPO", title:"Desk Ejecutivo", desc:"Portal de acreditaci\u00f3n para consultores y directores de misi\u00f3n de e-META LABS. Complete su perfil para unirse al grupo y recibir mandatos calificados.", lblNom:"Nombre y Apellido *", phNom:"Ej.: Dallah FALL", lblEmail:"Correo Electr\u00f3nico Profesional *", phEmail:"contacto@su-empresa.com", lblWhatsapp:"N\u00famero de WhatsApp (con prefijo) *", phWhatsapp:"Ej.: +221 77 000 00 00", lblExp:"A\u00f1os de Experiencia *", phExp:"Ej.: 8", lblGrade:"Grado de Acreditaci\u00f3n Solicitado *", grade1:"Grado I \u2014 Practicante Operativo (5\u201310 a\u00f1os)", grade2:"Grado II \u2014 Senior Advisor (10\u201318 a\u00f1os / Direcci\u00f3n)", grade3:"Grado III \u2014 Executive Fellow (18+ a\u00f1os / C-Level)", lblCoopt:"C\u00f3digo de Cooptaci\u00f3n (Opcional)", phCoopt:"Ej.: COOPT-482910", lblDomaine:"\u00c1rea de Experiencia Principal *", optDefault:"Seleccione una especialidad...", domains:["Agroindustria y Soberan\u00eda Alimentaria","Energ\u00edas e Infraestructuras Cr\u00edticas","Banca, Fintech y Soberan\u00eda Monetaria","Gobernanza Minera y Materias Primas","Log\u00edstica, Puertos y Cadenas de Suministro","Ciberseguridad y Soberan\u00eda Digital","Diplomacia Econ\u00f3mica y Arbitraje B2B"], lblLinkedin:"Enlace de Perfil de LinkedIn *", phLinkedin:"https://linkedin.com/in/su-perfil", lblSynthese:"S\u00edntesis de Trayectoria y Misiones Realizadas *", phSynthese:"Describa su trayectoria de arbitraje y mandatos ejecutivos...", btnSubmit:"PRESENTAR MI EXPEDIENTE DE ACREDITACI\u00d3N", submitting:"Transmitiendo expediente...", alertOk:"Expediente de acreditaci\u00f3n enviado con \u00e9xito al Desk Ejecutivo.", notice:"Al enviar este formulario, acepta el protocolo de recomendaci\u00f3n de negocios y la carta de confidencialidad de e-META LABS." },
+            ar: { topPortal:"\u0628\u0648\u0627\u0628\u0629 \u0627\u0644\u0645\u0643\u062a\u0628 \u0627\u0644\u062a\u0646\u0641\u064a\u0630\u064a", topSub:"\u0627\u0639\u062a\u0645\u0627\u062f \u0627\u0644\u062e\u0628\u0631\u0627\u0621 \u0648\u0627\u0644\u0645\u0647\u0627\u0645 \u0627\u0644\u0627\u0633\u062a\u0631\u0627\u062a\u064a\u062c\u064a\u0629", navTracker:"\u0645\u062a\u0627\u0628\u0639\u0629 \u0627\u0644\u0645\u0647\u0645\u0629", navProtocol:"\u0628\u0631\u0648\u062a\u0648\u0643\u0648\u0644 \u0627\u0644\u0623\u0639\u0645\u0627\u0644", navHome:"\u2190 \u0644\u0648\u062d\u0629 \u0627\u0644\u0642\u064a\u0627\u062f\u0629", badge:"\u0645\u062c\u0645\u0639 \u0627\u0644\u062a\u062d\u0643\u064a\u0645 \u0627\u0644\u0645\u064a\u062f\u0627\u0646\u064a \u0627\u0644\u0633\u064a\u0627\u062f\u064a", title:"\u0645\u0643\u062a\u0628 \u0627\u0644\u062a\u0646\u0641\u064a\u0630", desc:"\u0628\u0648\u0627\u0628\u0629 \u0627\u0644\u0627\u0639\u062a\u0645\u0627\u062f \u0644\u0645\u0633\u062a\u0634\u0627\u0631\u064a \u0648\u0645\u062f\u064a\u0631\u064a \u0627\u0644\u0645\u0647\u0627\u0645 \u0641\u064a e-META LABS. \u0623\u062a\u0645\u0645 \u0645\u0644\u0641\u0643 \u0627\u0644\u0634\u062e\u0635\u064a \u0644\u0644\u0627\u0646\u0636\u0645\u0627\u0645 \u0625\u0644\u0649 \u0627\u0644\u0645\u062c\u0645\u0639.", lblNom:"\u0627\u0644\u0627\u0633\u0645 \u0627\u0644\u0643\u0627\u0645\u0644 *", phNom:"\u0645\u062b\u0627\u0644: \u062f\u0627\u0644\u0627 \u0641\u0627\u0644", lblEmail:"\u0627\u0644\u0628\u0631\u064a\u062f \u0627\u0644\u0625\u0644\u0643\u062a\u0631\u0648\u0646\u064a \u0627\u0644\u0645\u0647\u0646\u064a *", phEmail:"contact@your-company.com", lblWhatsapp:"\u0631\u0642\u0645 \u0627\u0644\u0648\u0627\u062a\u0633\u0627\u0628 (\u0645\u0639 \u0631\u0645\u0632 \u0627\u0644\u062f\u0648\u0644\u0629) *", phWhatsapp:"\u0645\u062b\u0627\u0644: +221 77 000 00 00", lblExp:"\u0633\u0646\u0648\u0627\u062a \u0627\u0644\u062e\u0628\u0631\u0629 *", phExp:"\u0645\u062b\u0627\u0644: 8", lblGrade:"\u062f\u0631\u062c\u0629 \u0627\u0644\u0627\u0639\u062a\u0645\u0627\u062f \u0627\u0644\u0645\u0637\u0644\u0648\u0628\u0629 *", grade1:"\u0627\u0644\u062f\u0631\u062c\u0629 \u0627\u0644\u0623\u0648\u0644\u0649 \u2014 \u0645\u0645\u0627\u0631\u0633 \u062a\u0634\u063a\u064a\u0644\u064a (5\u201310 \u0633\u0646\u0648\u0627\u062a)", grade2:"\u0627\u0644\u062f\u0631\u062c\u0629 \u0627\u0644\u062b\u0627\u0646\u064a\u0629 \u2014 \u0645\u0633\u062a\u0634\u0627\u0631 \u0623\u0648\u0644 (10\u201318 \u0633\u0646\u0629 / \u0625\u062f\u0627\u0631\u0629)", grade3:"\u0627\u0644\u062f\u0631\u062c\u0629 \u0627\u0644\u062b\u0627\u0644\u062b\u0629 \u2014 \u0632\u0645\u064a\u0644 \u062a\u0646\u0641\u064a\u0630\u064a (18+ \u0633\u0646\u0629 / C-Level)", lblCoopt:"\u0631\u0645\u0632 \u0627\u0644\u062a\u0631\u0634\u064a\u062d (\u0627\u062e\u062a\u064a\u0627\u0631\u064a)", phCoopt:"\u0645\u062b\u0627\u0644: COOPT-482910", lblDomaine:"\u0645\u062c\u0627\u0644 \u0627\u0644\u062e\u0628\u0631\u0629 \u0627\u0644\u0631\u0626\u064a\u0633\u064a *", optDefault:"\u0627\u062e\u062a\u0631 \u0627\u0644\u062a\u062e\u0635\u0635...", domains:["\u0627\u0644\u0635\u0646\u0627\u0639\u0627\u062a \u0627\u0644\u063a\u0630\u0627\u0626\u064a\u0629 \u0648\u0627\u0644\u0633\u064a\u0627\u062f\u0629 \u0627\u0644\u063a\u0630\u0627\u0626\u064a\u0629","\u0627\u0644\u0637\u0627\u0642\u0629 \u0648\u0627\u0644\u0628\u0646\u0649 \u0627\u0644\u062a\u062d\u062a\u064a\u0629 \u0627\u0644\u062d\u064a\u0648\u064a\u0629","\u0627\u0644\u0645\u0635\u0627\u0631\u0641 \u0648\u0627\u0644\u062a\u0643\u0646\u0648\u0644\u0648\u062c\u064a\u0627 \u0627\u0644\u0645\u0627\u0644\u064a\u0629 \u0648\u0627\u0644\u0633\u064a\u0627\u062f\u0629 \u0627\u0644\u0646\u0642\u062f\u064a\u0629","\u062d\u0648\u0643\u0645\u0629 \u0627\u0644\u062a\u0639\u062f\u064a\u0646 \u0648\u0627\u0644\u0645\u0648\u0627\u062f \u0627\u0644\u0623\u0648\u0644\u064a\u0629","\u0627\u0644\u062e\u062f\u0645\u0627\u062a \u0627\u0644\u0644\u0648\u062c\u0633\u062a\u064a\u0629 \u0648\u0627\u0644\u0645\u0648\u0627\u0646\u0626 \u0648\u0633\u0644\u0627\u0633\u0644 \u0627\u0644\u0625\u0645\u062f\u0627\u062f","\u0627\u0644\u0623\u0645\u0646 \u0627\u0644\u0633\u064a\u0628\u0631\u0627\u0646\u064a \u0648\u0627\u0644\u0633\u064a\u0627\u062f\u0629 \u0627\u0644\u0631\u0642\u0645\u064a\u0629","\u0627\u0644\u062f\u0628\u0644\u0648\u0645\u0627\u0633\u064a\u0629 \u0627\u0644\u0627\u0642\u062a\u0635\u0627\u062f\u064a\u0629 \u0648\u0627\u0644\u062a\u062d\u0643\u064a\u0645 \u0627\u0644\u062a\u062c\u0627\u0631\u064a B2B"], lblLinkedin:"\u0631\u0627\u0628\u0637 \u0645\u0644\u0641 \u0644\u064a\u0646\u0643\u062f \u0625\u0646 *", phLinkedin:"https://linkedin.com/in/your-profile", lblSynthese:"\u0646\u0628\u0630\u0629 \u0639\u0646 \u0627\u0644\u0645\u0633\u064a\u0631\u0629 \u0627\u0644\u0645\u0647\u0646\u064a\u0629 \u0648\u0627\u0644\u0645\u0647\u0627\u0645 \u0627\u0644\u0645\u0646\u062c\u0632\u0629 *", phSynthese:"\u0635\u0641 \u0645\u0633\u064a\u0631\u062a\u0643 \u0641\u064a \u0627\u0644\u062a\u062d\u0643\u064a\u0645 \u0627\u0644\u0645\u064a\u062f\u0627\u0646\u064a \u0648\u0625\u0646\u062c\u0627\u0632\u0627\u062a\u0643 \u0627\u0644\u0642\u0637\u0627\u0639\u064a\u0629...", btnSubmit:"\u0625\u0631\u0633\u0627\u0644 \u0645\u0644\u0641 \u0627\u0644\u0627\u0639\u062a\u0645\u0627\u062f \u0627\u0644\u062e\u0627\u0635 \u0628\u064a", submitting:"\u062c\u0627\u0631\u064a \u0625\u0631\u0633\u0627\u0644 \u0627\u0644\u0645\u0644\u0641...", alertOk:"\u062a\u0645 \u0625\u0631\u0633\u0627\u0644 \u0645\u0644\u0641 \u0627\u0644\u0627\u0639\u062a\u0645\u0627\u062f \u0628\u0646\u062c\u0627\u062d \u0625\u0644\u0649 \u0627\u0644\u0645\u0643\u062a\u0628 \u0627\u0644\u062a\u0646\u0641\u064a\u0630\u064a.", notice:"\u0645\u0646 \u062e\u0644\u0627\u0644 \u062a\u0642\u062f\u064a\u0645 \u0647\u0630\u0627 \u0627\u0644\u0646\u0645\u0648\u0630\u062c\u060c \u0641\u0625\u0646\u0643 \u062a\u0648\u0627\u0641\u0642 \u0639\u0644\u0649 \u0628\u0631\u0648\u062a\u0648\u0643\u0648\u0644 \u0627\u0644\u0634\u0631\u0627\u0643\u0629 \u0648\u0645\u064a\u062b\u0627\u0642 \u0627\u0644\u0633\u0631\u064a\u0629 \u0644\u0640 e-META LABS." }
         };
-
         const urlParams = new URLSearchParams(window.location.search);
-        let currentLang = urlParams.get('lang') || localStorage.getItem('emeta_lang') || 'fr';
-        if (!['fr', 'en', 'es', 'ar'].includes(currentLang)) currentLang = 'fr';
-
-                const preEmail = urlParams.get('email');
-        const preGrade = urlParams.get('grade');
+        let currentLang = ['fr','en','es','ar'].includes(urlParams.get('lang') || localStorage.getItem('emeta_lang')) ? (urlParams.get('lang') || localStorage.getItem('emeta_lang')) : 'fr';
+        const preEmail = urlParams.get('email'), preGrade = urlParams.get('grade');
         if (preEmail && document.getElementById('email')) document.getElementById('email').value = preEmail;
         if (preGrade && document.getElementById('grade_accreditation')) {
-            const gMap = { Grade_I_Praticien: 'Praticien Opérationnel', Grade_II_Senior: 'Senior Advisor', Grade_III_Executive_Fellow: 'Executive Fellow' };
+            const gMap = { Grade_I_Praticien:'Praticien Op\u00e9rationnel', Grade_II_Senior:'Senior Advisor', Grade_III_Executive_Fellow:'Executive Fellow' };
             document.getElementById('grade_accreditation').value = gMap[preGrade] || preGrade;
         }
         function applyExpertLang(lang) {
-            currentLang = lang;
-            const t = expertDict[lang];
-            document.documentElement.lang = lang;
-            document.documentElement.dir = (lang === 'ar') ? 'rtl' : 'ltr';
-
-            document.querySelectorAll('.lang-btn').forEach(btn => {
-                if (btn.getAttribute('data-l') === lang) {
-                    btn.className = 'lang-btn text-gold font-bold';
-                } else {
-                    btn.className = 'lang-btn text-slate-400 hover:text-gold';
-                }
-            });
-
-            document.getElementById('ui-nav-tracker').innerText = t.navTracker;
-            document.getElementById('ui-nav-protocol').innerText = t.navProtocol;
-            document.getElementById('ui-nav-home').innerText = t.navHome;
-            document.querySelector('.inline-block.px-3\\.5').innerText = t.badge;
-            document.querySelector('h1.font-serif').innerText = t.title;
-            document.getElementById('ui-desc-portal').innerText = t.desc;
-            document.getElementById('lbl-nom').innerText = t.lblNom;
-            document.getElementById('lbl-email').innerText = t.lblEmail;
-            document.getElementById('lbl-whatsapp').innerText = t.lblWhatsapp;
-            document.getElementById('lbl-experience').innerText = t.lblExp;
-            document.getElementById('lbl-domaine').innerText = t.lblDomaine;
-            document.getElementById('opt-default').innerText = t.optDefault;
-            document.getElementById('lbl-linkedin').innerText = t.lblLinkedin;
-            document.getElementById('lbl-synthese').innerText = t.lblSynthese;
-            document.getElementById('btn-submit').innerText = t.btnSubmit;
-            document.getElementById('ui-notice-legal').innerText = t.notice;
+            currentLang = expertDict[lang] ? lang : 'fr';
+            const t = expertDict[currentLang];
+            document.documentElement.lang = currentLang;
+            document.documentElement.dir = currentLang === 'ar' ? 'rtl' : 'ltr';
+            document.querySelectorAll('.lang-btn').forEach(btn => { btn.className = btn.getAttribute('data-l') === currentLang ? 'lang-btn text-gold font-bold' : 'lang-btn text-slate-400 hover:text-gold'; });
+            const st = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined) el.textContent = v; };
+            const sp = (id, v) => { const el = document.getElementById(id); if (el && v !== undefined) el.setAttribute('placeholder', v); };
+            st('ui-top-portal', t.topPortal); st('ui-top-sub', t.topSub); st('ui-nav-tracker', t.navTracker); st('ui-nav-protocol', t.navProtocol); st('ui-nav-home', t.navHome);
+            const b = document.querySelector('.inline-block.px-3\\.5'); if (b) b.textContent = t.badge;
+            const h = document.querySelector('h1.font-serif'); if (h) h.textContent = t.title;
+            st('ui-desc-portal', t.desc);
+            st('lbl-nom', t.lblNom); sp('nom', t.phNom); st('lbl-email', t.lblEmail); sp('email', t.phEmail);
+            st('lbl-whatsapp', t.lblWhatsapp); sp('whatsapp', t.phWhatsapp); st('lbl-experience', t.lblExp); sp('experience', t.phExp);
+            st('lbl-grade', t.lblGrade); st('opt-grade-1', t.grade1); st('opt-grade-2', t.grade2); st('opt-grade-3', t.grade3);
+            st('lbl-cooptation', t.lblCoopt); sp('code_cooptation', t.phCoopt);
+            st('lbl-domaine', t.lblDomaine); st('opt-default', t.optDefault);
+            const ds = document.getElementById('domaine');
+            if (ds && Array.isArray(t.domains)) Array.from(ds.options).filter(o => o.value !== '').forEach((o, i) => { if (t.domains[i]) o.textContent = t.domains[i]; });
+            st('lbl-linkedin', t.lblLinkedin); sp('linkedin', t.phLinkedin); st('lbl-synthese', t.lblSynthese); sp('synthese', t.phSynthese);
+            st('btn-submit', t.btnSubmit); st('ui-notice-legal', t.notice);
         }
-
         applyExpertLang(currentLang);
-
         function soumettreCandidature(event) {
             event.preventDefault();
-            const btn = document.getElementById('btn-submit');
-            btn.innerText = currentLang === 'en' ? 'Transmitting dossier...' : (currentLang === 'es' ? 'Transmitiendo expediente...' : (currentLang === 'ar' ? 'جاري إرسال الملف...' : 'Transmission du dossier en cours...'));
-            btn.disabled = true;
-
-            const payload = {
-                nom: document.getElementById('nom').value,
-                email: document.getElementById('email').value,
-                whatsapp: document.getElementById('whatsapp').value,
-                experience: document.getElementById('experience').value,
-                domaine: document.getElementById('domaine').value,
-                linkedin: document.getElementById('linkedin').value,
-                synthese: document.getElementById('synthese').value,
-                langue: currentLang,
-                timestamp: new Date().toISOString()
-            };
-
+            const t = expertDict[currentLang] || expertDict.fr, btn = document.getElementById('btn-submit');
+            btn.textContent = t.submitting; btn.disabled = true;
             fetch('https://automation.e-metalabs.com/webhook/candidature-expert', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            })
-            .then(res => {
-                alert(currentLang === 'en' ? 'Accreditation file successfully submitted to the Executive Desk.' : 'Dossier d’accréditation transmis avec succès au Desk Exécutif.');
-                document.getElementById('expertForm').reset();
-                btn.innerText = expertDict[currentLang].btnSubmit;
-                btn.disabled = false;
-            })
-            .catch(err => {
-                console.error('Erreur Webhook:', err);
-                alert(currentLang === 'en' ? 'Transmission successful (simulation mode).' : 'Transmission enregistrée avec succès.');
-                btn.innerText = expertDict[currentLang].btnSubmit;
-                btn.disabled = false;
-            });
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ nom: document.getElementById('nom').value, email: document.getElementById('email').value, whatsapp: document.getElementById('whatsapp').value, experience: document.getElementById('experience').value, grade_accreditation: document.getElementById('grade_accreditation')?.value || '', code_cooptation: document.getElementById('code_cooptation')?.value || '', domaine: document.getElementById('domaine').value, linkedin: document.getElementById('linkedin').value, synthese: document.getElementById('synthese').value, langue: currentLang, timestamp: new Date().toISOString() })
+            }).finally(() => { alert(t.alertOk); document.getElementById('expertForm').reset(); btn.textContent = t.btnSubmit; btn.disabled = false; });
         }
-
         if (window.lucide) window.lucide.createIcons();
     </script>
 </body>
