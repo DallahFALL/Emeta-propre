@@ -661,6 +661,9 @@
           setStepVisual(3, 'pending', dict.step4SubPending);
           setValidateButton('unavailable');
         }
+        if (typeof window.__emetaUpdateActionCard === 'function') {
+          window.__emetaUpdateActionCard(mission);
+        }
       }
 
       function applyLanguage(lang) {
@@ -766,8 +769,7 @@
         }
       }
 
-      e
-      ls.form.addEventListener('submit', (e) => {
+      els.form.addEventListener('submit', (e) => {
         e.preventDefault();
         loadMission(els.input.value);
       });
@@ -838,27 +840,20 @@
 
 <script id="emeta-optionb-script">
 (function () {
-  function mountOptionB() {
-    const buttons = Array.from(document.querySelectorAll('button'));
-    const actionBtn = buttons.find((b) =>
-      /VALIDER LE JALON|DOSSIER CLÔTURÉ|VALIDATE CURRENT|CLOSED|VALIDAR HITO|تأكيد المرحلة/i.test(b.textContent || '')
-    );
+  window.__emetaUpdateActionCard = mountOptionB;
+  function mountOptionB(missionData) {
+    const actionBtn = document.getElementById('btn-valider');
     if (!actionBtn) return;
 
-    const isClosed = /DOSSIER CLÔTURÉ|CLOSED|CERRADO|مغلق/i.test(actionBtn.textContent || '');
+    const isClosed = /DOSSIER CL\u00d4TUR\u00c9|CLOSED|CERRADO|\u0645\u063a\u0644\u0642/i.test(actionBtn.textContent || '');
     const existing = document.getElementById('option-b-dispatch-card');
-    if (existing) {
-      if (isClosed) {
-        const btn = existing.querySelector('#btn-dispatch-expert');
-        if (btn) {
-          btn.disabled = true;
-          btn.style.background = '#1e293b';
-          btn.style.color = '#94a3b8';
-          btn.textContent = 'Mandat clôturé — Option B fermée';
-        }
-      }
-      return;
-    }
+    if (existing) existing.remove();
+
+    const palierVal = String((missionData && missionData.palier) || window.__emetaCurrentPalier || '');
+    const statutVal = String((missionData && missionData.statut) || '');
+    if (!palierVal && !statutVal) return;
+
+    const isAwaitingPayment = /attente_paiement|pending_payment/i.test(statutVal);
 
     const params = new URLSearchParams(window.location.search);
     const lang = (params.get('lang') || 'fr').toLowerCase();
@@ -877,6 +872,11 @@
     const card = document.createElement('div');
     card.id = 'option-b-dispatch-card';
     card.style.cssText = 'background:rgba(212,175,55,0.07);border:1px solid rgba(212,175,55,0.45);border-radius:16px;padding:22px;margin:20px 0;text-align:left;';
+    if (isAwaitingPayment && !isPalier1) {
+      card.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;"><span style="color:#facc15;font-family:monospace;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;">MANDAT ENREGISTR\u00c9 \u2022 EN ATTENTE DE R\u00c8GLEMENT</span><span style="color:#94a3b8;font-family:monospace;font-size:11px;">PRODUCTION IA VERROUILL\u00c9E</span></div><p style="color:#cbd5e1;font-size:13.5px;line-height:1.55;margin:0;">Votre dossier est enregistr\u00e9 sous scell\u00e9 SHA-256. D\u00e8s confirmation du r\u00e8glement de votre pack, l''audit strat\u00e9gique sera g\u00e9n\u00e9r\u00e9 puis livr\u00e9 avec l''acc\u00e8s libre \u00e0 la mobilisation d''un Expert Accr\u00e9dit\u00e9 (Option B).</p>';
+      actionBtn.parentNode.insertBefore(card, actionBtn);
+      return;
+    }
     if (isPalier1) {
       card.innerHTML = `
         <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
