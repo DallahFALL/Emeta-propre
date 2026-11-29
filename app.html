@@ -261,6 +261,7 @@
       <button type="button" data-lang="es" onclick="switchLang('es')" class="lang-btn text-slate-400 hover:text-gold" id="langES">ES</button><span class="text-slate-600">|</span>
       <button type="button" data-lang="ar" onclick="switchLang('ar')" class="lang-btn text-slate-400 hover:text-gold" id="langAR">AR</button>
     </div>
+    <button type="button" id="fc-btn-guide" onclick="openCopilotGuide()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-ebonyCard border border-gold/40 text-gold hover:bg-gold/10 font-bold text-[11px] uppercase cursor-pointer transition">&#10022; <span id="fc-lbl-guide">Guide</span></button>
     <button type="button" id="fc-btn-saisine" onclick="openSaisineModal()" class="hidden md:inline-flex items-center px-3 py-1.5 rounded-lg bg-gold text-ebony font-bold text-[11px] uppercase">&#9889; Saisine</button>
     
   </div>
@@ -603,6 +604,26 @@
                 </div>
 
                 <div class="terminal-content p-6 sm:p-10 space-y-6">
+                    <div id="emeta-synergy-notice" class="rounded-2xl border border-gold/35 bg-gradient-to-r from-ebony via-ebonyCard to-ebony p-4 sm:p-5 space-y-3">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <span id="syn-kicker" class="text-[10px] font-mono uppercase tracking-widest text-gold font-bold">PROTOCOLE HYBRIDE • SYNERGIE IA &times; EXPERT ACCR&Eacute;DIT&Eacute;</span>
+    <span id="syn-badge" class="px-2.5 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-[10px] font-mono">RESTITUTION SOUVERAINE + OPTION B</span>
+  </div>
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+    <div class="rounded-xl bg-ebony/80 border border-ebonyBorder p-3">
+      <strong id="syn-s1-t" class="block text-gold font-mono text-[11px] mb-1">01 &bull; Diagnostic IA (T+45s)</strong>
+      <span id="syn-s1-d" class="text-slate-300 leading-relaxed">Analyse CORTEX imm&eacute;diate. Scellement probatoire SHA-256 &amp; OpenTimestamps activ&eacute; d&egrave;s le Palier 02.</span>
+    </div>
+    <div class="rounded-xl bg-ebony/80 border border-ebonyBorder p-3">
+      <strong id="syn-s2-t" class="block text-gold font-mono text-[11px] mb-1">02 &bull; Autonomie ou Option B</strong>
+      <span id="syn-s2-d" class="text-slate-300 leading-relaxed">Exploitez votre rapport librement ou mobilisez un Expert Accr&eacute;dit&eacute; depuis votre Cockpit Tracker.</span>
+    </div>
+    <div class="rounded-xl bg-ebony/80 border border-ebonyBorder p-3">
+      <strong id="syn-s3-t" class="block text-gold font-mono text-[11px] mb-1">03 &bull; S&eacute;questre Prot&eacute;g&eacute; (85/15)</strong>
+      <span id="syn-s3-d" class="text-slate-300 leading-relaxed">Accord pr&eacute;alable sur devis et consignation s&eacute;curis&eacute;e avant toute ex&eacute;cution terrain.</span>
+    </div>
+  </div>
+</div>
                     <div class="reference-row bg-ebony p-4 rounded-2xl border border-ebonyBorder flex flex-wrap justify-between items-center gap-4 text-xs font-mono">
                         <div>
                             <span class="text-slate-400 block text-[10px]" data-i18n="terminal.reference.label">RÉFÉRENCE DE MISSION</span>
@@ -2207,6 +2228,135 @@ window.resetTerminalWorkspace = function () {
   }
 };
 </script>
+<div id="emeta-copilot-modal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4" onclick="if(event.target===this)closeCopilotGuide()">
+  <div id="emeta-copilot-card" class="w-full max-w-3xl rounded-2xl border border-gold/40 bg-ebonyCard text-slate-100 shadow-2xl overflow-hidden">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-ebonyBorder bg-ebony">
+      <div>
+        <span id="cop-kicker" class="text-[10px] font-mono uppercase tracking-widest text-gold block">COPILOTE EX&Eacute;CUTIF &bull; NAVIGATION &amp; ORIENTATION</span>
+        <h3 id="cop-title" class="font-serif text-lg sm:text-xl font-bold text-white">Architecture du Classeur Souverain e-META LABS</h3>
+      </div>
+      <button type="button" onclick="closeCopilotGuide()" class="px-3 py-1.5 rounded-lg bg-ebonyCard border border-ebonyBorder text-slate-300 hover:text-gold font-mono text-xs cursor-pointer">&#10005;</button>
+    </div>
+    <div class="p-6 space-y-5 max-h-[80vh] overflow-y-auto custom-scrollbar">
+      <p id="cop-intro" class="text-xs sm:text-sm text-slate-300 leading-relaxed">Naviguez directement vers l'espace adapt&eacute; &agrave; votre d&eacute;cision ou s&eacute;lectionnez un parcours guid&eacute; ci-dessous.</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <button type="button" onclick="copilotGo(0,2)" class="text-left rounded-xl border border-ebonyBorder hover:border-gold/60 bg-ebony p-4 transition cursor-pointer">
+          <span class="text-gold font-mono text-[10px] uppercase block mb-1">DOSSIER 01 &bull; 1C</span>
+          <strong id="cop-f1-t" class="text-white block text-sm mb-1">Comparer les 3 Paliers d'Audit</strong>
+          <span id="cop-f1-d" class="text-slate-400">Palier 01 D&eacute;couverte (0 XOF), Palier 02 Certifi&eacute; (Pack 3) et Palier 03 Chambre (Pack 10).</span>
+        </button>
+        <button type="button" onclick="copilotGo(0,3)" class="text-left rounded-xl border border-ebonyBorder hover:border-gold/60 bg-ebony p-4 transition cursor-pointer">
+          <span class="text-gold font-mono text-[10px] uppercase block mb-1">DOSSIER 01 &bull; 1D</span>
+          <strong id="cop-f2-t" class="text-white block text-sm mb-1">Lancer une Saisine IA CORTEX</strong>
+          <span id="cop-f2-d" class="text-slate-400">Soumettre votre contexte strat&eacute;gique et recevoir un diagnostic structur&eacute; en 45 secondes.</span>
+        </button>
+        <button type="button" onclick="copilotGo(1,1)" class="text-left rounded-xl border border-ebonyBorder hover:border-gold/60 bg-ebony p-4 transition cursor-pointer">
+          <span class="text-gold font-mono text-[10px] uppercase block mb-1">DOSSIER 02 &bull; 2B</span>
+          <strong id="cop-f3-t" class="text-white block text-sm mb-1">Cockpit Tracker &amp; Option B</strong>
+          <span id="cop-f3-d" class="text-slate-400">Suivre un mandat (MIS-2026-XXXX), v&eacute;rifier l'ancrage SHA-256 ou mobiliser un Expert.</span>
+        </button>
+        <button type="button" onclick="copilotGo(2,1)" class="text-left rounded-xl border border-ebonyBorder hover:border-gold/60 bg-ebony p-4 transition cursor-pointer">
+          <span class="text-gold font-mono text-[10px] uppercase block mb-1">DOSSIER 03 &bull; 3B</span>
+          <strong id="cop-f4-t" class="text-white block text-sm mb-1">Desk Ex&eacute;cutif &amp; Vivier Experts (85/15)</strong>
+          <span id="cop-f4-d" class="text-slate-400">Rejoindre le coll&egrave;ge des consultants accr&eacute;dit&eacute;s pour ex&eacute;cuter les mandats terrain.</span>
+        </button>
+      </div>
+      <div class="rounded-xl border border-gold/25 bg-gold/5 p-3.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+        <span id="cop-foot" class="text-slate-300">Besoin de v&eacute;rifier les clauses de s&eacute;questre ou le protocole 85/15 ?</span>
+        <button type="button" onclick="copilotGo(3,0)" id="cop-foot-btn" class="text-gold hover:underline font-bold cursor-pointer">Ouvrir le Coffre Juridique (Dossier 04) &rarr;</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script id="emeta-copilot-script">
+(function(){
+  const D = {
+    fr: {
+      guide:"Guide", badgeP1:"DIAGNOSTIC D\u00c9COUVERTE (PALIER 01)",
+      synK:"PROTOCOLE HYBRIDE \u2022 SYNERGIE IA \u00d7 EXPERT ACCR\u00c9DIT\u00c9", synB:"RESTITUTION SOUVERAINE + OPTION B",
+      s1t:"01 \u2022 Diagnostic IA (T+45s)", s1d:"Analyse CORTEX imm\u00e9diate. Scellement probatoire SHA-256 & OpenTimestamps activ\u00e9 d\u00e8s le Palier 02.",
+      s2t:"02 \u2022 Autonomie ou Option B", s2d:"Exploitez votre rapport librement ou mobilisez un Expert Accr\u00e9dit\u00e9 depuis votre Cockpit Tracker.",
+      s3t:"03 \u2022 S\u00e9questre Prot\u00e9g\u00e9 (85/15)", s3d:"Accord pr\u00e9alable sur devis et consignation s\u00e9curis\u00e9e avant toute ex\u00e9cution terrain.",
+      ck:"COPILOTE EX\u00c9CUTIF \u2022 NAVIGATION & ORIENTATION", ct:"Architecture du Classeur Souverain e-META LABS",
+      ci:"Naviguez directement vers l'espace adapt\u00e9 \u00e0 votre d\u00e9cision ou s\u00e9lectionnez un parcours guid\u00e9 ci-dessous.",
+      f1t:"Comparer les 3 Paliers d'Audit", f1d:"Palier 01 D\u00e9couverte (0 XOF), Palier 02 Certifi\u00e9 (Pack 3) et Palier 03 Chambre (Pack 10).",
+      f2t:"Lancer une Saisine IA CORTEX", f2d:"Soumettre votre contexte strat\u00e9gique et recevoir un diagnostic structur\u00e9 en 45 secondes.",
+      f3t:"Cockpit Tracker & Option B", f3d:"Suivre un mandat (MIS-2026-XXXX), v\u00e9rifier l'ancrage SHA-256 ou mobiliser un Expert.",
+      f4t:"Desk Ex\u00e9cutif & Vivier Experts (85/15)", f4d:"Rejoindre le coll\u00e8ge des consultants accr\u00e9dit\u00e9s pour ex\u00e9cuter les mandats terrain.",
+      cf:"Besoin de v\u00e9rifier les clauses de s\u00e9questre ou le protocole 85/15 ?", cfb:"Ouvrir le Coffre Juridique (Dossier 04) \u2192"
+    },
+    en: {
+      guide:"Guide", badgeP1:"DISCOVERY DIAGNOSTIC (TIER 01)",
+      synK:"HYBRID PROTOCOL \u2022 AI \u00d7 ACCREDITED EXPERT SYNERGY", synB:"SOVEREIGN DELIVERY + OPTION B",
+      s1t:"01 \u2022 AI Diagnostic (T+45s)", s1d:"Instant CORTEX analysis. SHA-256 & OpenTimestamps cryptographic sealing enabled from Tier 02.",
+      s2t:"02 \u2022 Autonomy or Option B", s2d:"Use your report independently or mobilize an Accredited Expert directly from your Cockpit Tracker.",
+      s3t:"03 \u2022 Protected Escrow (85/15)", s3d:"Prior quote approval and secure escrow deposit before any field deployment begins.",
+      ck:"EXECUTIVE COPILOT \u2022 NAVIGATION & GUIDANCE", ct:"e-META LABS Sovereign Binder Architecture",
+      ci:"Jump directly to the workspace matching your objective or choose a guided path below.",
+      f1t:"Compare the 3 Audit Tiers", f1d:"Tier 01 Discovery (Free), Tier 02 Certified (3-Pack) and Tier 03 Executive Chamber (10-Pack).",
+      f2t:"Launch a CORTEX AI Intake", f2d:"Submit your strategic brief and receive a structured diagnostic within 45 seconds.",
+      f3t:"Cockpit Tracker & Option B", f3d:"Track a mandate (MIS-2026-XXXX), verify SHA-256 proof or mobilize an Accredited Expert.",
+      f4t:"Executive Desk & Expert Pool (85/15)", f4d:"Apply to join the accredited consultant college for field implementation mandates.",
+      cf:"Need to review escrow terms or the 85/15 referral protocol?", cfb:"Open Legal Vault (Folder 04) \u2192"
+    },
+    es: {
+      guide:"Gu\u00eda", badgeP1:"DIAGN\u00d3STICO DESCUBRIMIENTO (NIVEL 01)",
+      synK:"PROTOCOLO H\u00cdBRIDO \u2022 SINERGIA IA \u00d7 EXPERTO ACREDITADO", synB:"RESTITUCI\u00d3N SOBERANA + OPCI\u00d3N B",
+      s1t:"01 \u2022 Diagn\u00f3stico IA (T+45s)", s1d:"An\u00e1lisis CORTEX inmediato. Sellado probatorio SHA-256 y OpenTimestamps activo desde el Nivel 02.",
+      s2t:"02 \u2022 Autonom\u00eda u Opci\u00f3n B", s2d:"Utilice su informe libremente o movilice un Experto Acreditado desde su Cockpit Tracker.",
+      s3t:"03 \u2022 Dep\u00f3sito Protegido (85/15)", s3d:"Aprobaci\u00f3n previa del presupuesto y custodia segura antes de cualquier ejecuci\u00f3n en campo.",
+      ck:"COPILOTO EJECUTIVO \u2022 NAVEGACI\u00d3N Y ORIENTACI\u00d3N", ct:"Arquitectura del Archivador Soberano e-META LABS",
+      ci:"Acceda directamente al m\u00f3dulo adecuado para su decisi\u00f3n o elija una ruta guiada.",
+      f1t:"Comparar los 3 Niveles de Auditor\u00eda", f1d:"Nivel 01 Descubrimiento (Gratis), Nivel 02 Certificado (Pack 3) y Nivel 03 C\u00e1mara (Pack 10).",
+      f2t:"Iniciar Solicitud IA CORTEX", f2d:"Env\u00ede su contexto estrat\u00e9gico y reciba un diagn\u00f3stico estructurado en 45 segundos.",
+      f3t:"Cockpit Tracker y Opci\u00f3n B", f3d:"Seguir un mandato (MIS-2026-XXXX), verificar huella SHA-256 o movilizar un Experto.",
+      f4t:"Desk Ejecutivo y Red de Expertos (85/15)", f4d:"Unirse al colegio de consultores acreditados para ejecutar mandatos en terreno.",
+      cf:"\u00bfDesea revisar las cl\u00e1usulas de custodia o el protocolo 85/15?", cfb:"Abrir B\u00f3veda Jur\u00eddica (Dossier 04) \u2192"
+    },
+    ar: {
+      guide:"\u062f\u0644\u064a\u0644", badgeP1:"\u062a\u0634\u062e\u064a\u0635 \u0627\u0633\u062a\u0643\u0634\u0627\u0641\u064a (\u0627\u0644\u0628\u0627\u0642\u0629 01)",
+      synK:"\u0627\u0644\u0628\u0631\u0648\u062a\u0648\u0643\u0648\u0644 \u0627\u0644\u0647\u062c\u064a\u0646 \u2022 \u062a\u0643\u0627\u0645\u0644 \u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064a \u00d7 \u0627\u0644\u062e\u0628\u064a\u0631 \u0627\u0644\u0645\u0639\u062a\u0645\u062f", synB:"\u062a\u0642\u0631\u064a\u0631 \u0633\u064a\u0627\u062f\u064a + \u0627\u0644\u062e\u064a\u0627\u0631 B",
+      s1t:"01 \u2022 \u062a\u0634\u062e\u064a\u0635 \u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064a (45 \u062b\u0627\u0646\u064a\u0629)", s1d:"\u062a\u062d\u0644\u064a\u0644 CORTEX \u0641\u0648\u0631\u064a. \u0627\u0644\u062a\u0648\u062b\u064a\u0642 \u0627\u0644\u0631\u0642\u0645\u064a SHA-256 \u0648 OpenTimestamps \u0645\u0641\u0639\u0651\u0644 \u0627\u0628\u062a\u062f\u0627\u0621\u064b \u0645\u0646 \u0627\u0644\u0628\u0627\u0642\u0629 02.",
+      s2t:"02 \u2022 \u0627\u0633\u062a\u0642\u0644\u0627\u0644\u064a\u0629 \u0623\u0648 \u0627\u0644\u062e\u064a\u0627\u0631 B", s2d:"\u0627\u0633\u062a\u062b\u0645\u0631 \u062a\u0642\u0631\u064a\u0631\u0643 \u0628\u062d\u0631\u064a\u0629 \u0623\u0648 \u0627\u0637\u0644\u0628 \u062e\u0628\u064a\u0631\u0627\u064b \u0645\u0639\u062a\u0645\u062f\u0627\u064b \u0645\u0646 \u0644\u0648\u062d\u0629 \u0627\u0644\u062a\u062a\u0628\u0639.",
+      s3t:"03 \u2022 \u0636\u0645\u0627\u0646 \u0645\u0627\u0644\u064a \u0645\u062d\u0645\u064a (85/15)", s3d:"\u0645\u0648\u0627\u0641\u0642\u0629 \u0645\u0633\u0628\u0642\u0629 \u0639\u0644\u0649 \u0639\u0631\u0636 \u0627\u0644\u0623\u0633\u0639\u0627\u0631 \u0648\u0625\u064a\u062f\u0627\u0639 \u0622\u0645\u0646 \u0642\u0628\u0644 \u0627\u0644\u062a\u0646\u0641\u064a\u0630 \u0627\u0644\u0645\u064a\u062f\u0627\u0646\u064a.",
+      ck:"\u0627\u0644\u0645\u0631\u0634\u062f \u0627\u0644\u062a\u0646\u0641\u064a\u0630\u064a \u2022 \u0627\u0644\u062a\u0646\u0642\u0644 \u0648\u0627\u0644\u062a\u0648\u062c\u064a\u0647", ct:"\u0647\u064a\u0643\u0644\u0629 \u0627\u0644\u0645\u0644\u0641 \u0627\u0644\u0633\u064a\u0627\u062f\u064a e-META LABS",
+      ci:"\u0627\u0646\u062a\u0642\u0644 \u0645\u0628\u0627\u0634\u0631\u0629 \u0625\u0644\u0649 \u0627\u0644\u0642\u0633\u0645 \u0627\u0644\u0645\u0646\u0627\u0633\u0628 \u0644\u0642\u0631\u0627\u0631\u0643 \u0623\u0648 \u0627\u062e\u062a\u0631 \u0645\u0633\u0627\u0631\u0627\u064b \u0645\u0648\u062c\u0647\u0627\u064b.",
+      f1t:"\u0645\u0642\u0627\u0631\u0646\u0629 \u0628\u0627\u0642\u0627\u062a \u0627\u0644\u062a\u062f\u0642\u064a\u0642 \u0627\u0644\u062b\u0644\u0627\u062b", f1d:"\u0627\u0644\u0628\u0627\u0642\u0629 01 \u0627\u0633\u062a\u0643\u0634\u0627\u0641\u064a (\u0645\u062c\u0627\u0646\u064a)\u060c \u0627\u0644\u0628\u0627\u0642\u0629 02 \u0645\u0639\u062a\u0645\u062f (3 \u0645\u0647\u0627\u0645) \u0648\u0627\u0644\u0628\u0627\u0642\u0629 03 (10 \u0645\u0647\u0627\u0645).",
+      f2t:"\u0625\u0637\u0644\u0627\u0642 \u0637\u0644\u0628 \u062a\u0634\u062e\u064a\u0635 CORTEX", f2d:"\u0623\u062f\u062e\u0644 \u0633\u064a\u0627\u0642\u0643 \u0627\u0644\u0627\u0633\u062a\u0631\u0627\u062a\u064a\u062c\u064a \u0648\u0627\u062d\u0635\u0644 \u0639\u0644\u0649 \u062a\u0634\u062e\u064a\u0635 \u0645\u0647\u064a\u0643\u0644 \u062e\u0644\u0627\u0644 45 \u062b\u0627\u0646\u064a\u0629.",
+      f3t:"\u0644\u0648\u062d\u0629 \u0627\u0644\u062a\u062a\u0628\u0639 \u0648\u0627\u0644\u062e\u064a\u0627\u0631 B", f3d:"\u062a\u062a\u0628\u0639 \u0627\u0644\u0645\u0647\u0645\u0629 (MIS-2026-XXXX) \u0623\u0648 \u0627\u0633\u062a\u062f\u0639\u0627\u0621 \u062e\u0628\u064a\u0631 \u0645\u0639\u062a\u0645\u062f \u0644\u0644\u062a\u0646\u0641\u064a\u0630.",
+      f4t:"\u0645\u0643\u062a\u0628 \u0627\u0644\u062e\u0628\u0631\u0627\u0621 \u0648\u0627\u0644\u0634\u0628\u0643\u0629 (85/15)", f4d:"\u0627\u0644\u0627\u0646\u0636\u0645\u0627\u0645 \u0625\u0644\u0649 \u0645\u062c\u0645\u0639 \u0627\u0644\u0645\u0633\u062a\u0634\u0627\u0631\u064a\u0646 \u0627\u0644\u0645\u0639\u062a\u0645\u062f\u064a\u0646 \u0644\u062a\u0646\u0641\u064a\u0630 \u0627\u0644\u0645\u0647\u0627\u0645 \u0627\u0644\u0645\u064a\u062f\u0627\u0646\u064a\u0629.",
+      cf:"\u0647\u0644 \u062a\u0631\u063a\u0628 \u0641\u064a \u0645\u0631\u0627\u062c\u0639\u0629 \u0634\u0631\u0648\u0637 \u0627\u0644\u0636\u0645\u0627\u0646 \u0623\u0648 \u0628\u0631\u0648\u062a\u0648\u0643\u0648\u0644 85/15\u061f", cfb:"\u0641\u062a\u062d \u0627\u0644\u062e\u0632\u064a\u0646\u0629 \u0627\u0644\u0642\u0627\u0646\u0648\u0646\u064a\u0629 (\u0645\u0644\u0641 04) \u2192"
+    }
+  };
+  function syncCopilotI18n(){
+    const lang = (document.documentElement.lang || new URLSearchParams(location.search).get('lang') || 'fr').slice(0,2).toLowerCase();
+    const t = D[lang] || D.fr;
+    const s = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    s('fc-lbl-guide', t.guide); s('syn-kicker', t.synK); s('syn-badge', t.synB);
+    s('syn-s1-t', t.s1t); s('syn-s1-d', t.s1d); s('syn-s2-t', t.s2t); s('syn-s2-d', t.s2d); s('syn-s3-t', t.s3t); s('syn-s3-d', t.s3d);
+    s('cop-kicker', t.ck); s('cop-title', t.ct); s('cop-intro', t.ci);
+    s('cop-f1-t', t.f1t); s('cop-f1-d', t.f1d); s('cop-f2-t', t.f2t); s('cop-f2-d', t.f2d);
+    s('cop-f3-t', t.f3t); s('cop-f3-d', t.f3d); s('cop-f4-t', t.f4t); s('cop-f4-d', t.f4d);
+    s('cop-foot', t.cf); s('cop-foot-btn', t.cfb);
+    const card = document.getElementById('emeta-copilot-card');
+    if (card) card.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    const bdg = document.getElementById('badge-plan-selected');
+    if (bdg && typeof selectedPlanKey !== 'undefined' && selectedPlanKey === 'tier1_name') bdg.textContent = t.badgeP1;
+  }
+  window.openCopilotGuide = function(){ syncCopilotI18n(); const m = document.getElementById('emeta-copilot-modal'); if(m){ m.classList.remove('hidden'); m.classList.add('flex'); } };
+  window.closeCopilotGuide = function(){ const m = document.getElementById('emeta-copilot-modal'); if(m){ m.classList.add('hidden'); m.classList.remove('flex'); } };
+  window.copilotGo = function(folderIdx, subIdx){
+    closeCopilotGuide();
+    if (typeof openFolder === 'function') openFolder(folderIdx);
+    if (typeof openSubfile === 'function') openSubfile(null, folderIdx, subIdx);
+  };
+  document.addEventListener('DOMContentLoaded', () => {
+    if (typeof selectPlan === 'function') selectPlan('tier1_name');
+    syncCopilotI18n();
+    document.querySelectorAll('.lang-btn').forEach(b => b.addEventListener('click', () => setTimeout(syncCopilotI18n, 50)));
+  });
+})();
+</script>
 </body>
 </html>
 
@@ -3366,6 +3516,135 @@ window.resetTerminalWorkspace = function () {
     pendingSaisine = null;
   }
 };
+</script>
+<div id="emeta-copilot-modal" class="fixed inset-0 z-[90] hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4" onclick="if(event.target===this)closeCopilotGuide()">
+  <div id="emeta-copilot-card" class="w-full max-w-3xl rounded-2xl border border-gold/40 bg-ebonyCard text-slate-100 shadow-2xl overflow-hidden">
+    <div class="flex items-center justify-between px-6 py-4 border-b border-ebonyBorder bg-ebony">
+      <div>
+        <span id="cop-kicker" class="text-[10px] font-mono uppercase tracking-widest text-gold block">COPILOTE EX&Eacute;CUTIF &bull; NAVIGATION &amp; ORIENTATION</span>
+        <h3 id="cop-title" class="font-serif text-lg sm:text-xl font-bold text-white">Architecture du Classeur Souverain e-META LABS</h3>
+      </div>
+      <button type="button" onclick="closeCopilotGuide()" class="px-3 py-1.5 rounded-lg bg-ebonyCard border border-ebonyBorder text-slate-300 hover:text-gold font-mono text-xs cursor-pointer">&#10005;</button>
+    </div>
+    <div class="p-6 space-y-5 max-h-[80vh] overflow-y-auto custom-scrollbar">
+      <p id="cop-intro" class="text-xs sm:text-sm text-slate-300 leading-relaxed">Naviguez directement vers l'espace adapt&eacute; &agrave; votre d&eacute;cision ou s&eacute;lectionnez un parcours guid&eacute; ci-dessous.</p>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+        <button type="button" onclick="copilotGo(0,2)" class="text-left rounded-xl border border-ebonyBorder hover:border-gold/60 bg-ebony p-4 transition cursor-pointer">
+          <span class="text-gold font-mono text-[10px] uppercase block mb-1">DOSSIER 01 &bull; 1C</span>
+          <strong id="cop-f1-t" class="text-white block text-sm mb-1">Comparer les 3 Paliers d'Audit</strong>
+          <span id="cop-f1-d" class="text-slate-400">Palier 01 D&eacute;couverte (0 XOF), Palier 02 Certifi&eacute; (Pack 3) et Palier 03 Chambre (Pack 10).</span>
+        </button>
+        <button type="button" onclick="copilotGo(0,3)" class="text-left rounded-xl border border-ebonyBorder hover:border-gold/60 bg-ebony p-4 transition cursor-pointer">
+          <span class="text-gold font-mono text-[10px] uppercase block mb-1">DOSSIER 01 &bull; 1D</span>
+          <strong id="cop-f2-t" class="text-white block text-sm mb-1">Lancer une Saisine IA CORTEX</strong>
+          <span id="cop-f2-d" class="text-slate-400">Soumettre votre contexte strat&eacute;gique et recevoir un diagnostic structur&eacute; en 45 secondes.</span>
+        </button>
+        <button type="button" onclick="copilotGo(1,1)" class="text-left rounded-xl border border-ebonyBorder hover:border-gold/60 bg-ebony p-4 transition cursor-pointer">
+          <span class="text-gold font-mono text-[10px] uppercase block mb-1">DOSSIER 02 &bull; 2B</span>
+          <strong id="cop-f3-t" class="text-white block text-sm mb-1">Cockpit Tracker &amp; Option B</strong>
+          <span id="cop-f3-d" class="text-slate-400">Suivre un mandat (MIS-2026-XXXX), v&eacute;rifier l'ancrage SHA-256 ou mobiliser un Expert.</span>
+        </button>
+        <button type="button" onclick="copilotGo(2,1)" class="text-left rounded-xl border border-ebonyBorder hover:border-gold/60 bg-ebony p-4 transition cursor-pointer">
+          <span class="text-gold font-mono text-[10px] uppercase block mb-1">DOSSIER 03 &bull; 3B</span>
+          <strong id="cop-f4-t" class="text-white block text-sm mb-1">Desk Ex&eacute;cutif &amp; Vivier Experts (85/15)</strong>
+          <span id="cop-f4-d" class="text-slate-400">Rejoindre le coll&egrave;ge des consultants accr&eacute;dit&eacute;s pour ex&eacute;cuter les mandats terrain.</span>
+        </button>
+      </div>
+      <div class="rounded-xl border border-gold/25 bg-gold/5 p-3.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono">
+        <span id="cop-foot" class="text-slate-300">Besoin de v&eacute;rifier les clauses de s&eacute;questre ou le protocole 85/15 ?</span>
+        <button type="button" onclick="copilotGo(3,0)" id="cop-foot-btn" class="text-gold hover:underline font-bold cursor-pointer">Ouvrir le Coffre Juridique (Dossier 04) &rarr;</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script id="emeta-copilot-script">
+(function(){
+  const D = {
+    fr: {
+      guide:"Guide", badgeP1:"DIAGNOSTIC D\u00c9COUVERTE (PALIER 01)",
+      synK:"PROTOCOLE HYBRIDE \u2022 SYNERGIE IA \u00d7 EXPERT ACCR\u00c9DIT\u00c9", synB:"RESTITUTION SOUVERAINE + OPTION B",
+      s1t:"01 \u2022 Diagnostic IA (T+45s)", s1d:"Analyse CORTEX imm\u00e9diate. Scellement probatoire SHA-256 & OpenTimestamps activ\u00e9 d\u00e8s le Palier 02.",
+      s2t:"02 \u2022 Autonomie ou Option B", s2d:"Exploitez votre rapport librement ou mobilisez un Expert Accr\u00e9dit\u00e9 depuis votre Cockpit Tracker.",
+      s3t:"03 \u2022 S\u00e9questre Prot\u00e9g\u00e9 (85/15)", s3d:"Accord pr\u00e9alable sur devis et consignation s\u00e9curis\u00e9e avant toute ex\u00e9cution terrain.",
+      ck:"COPILOTE EX\u00c9CUTIF \u2022 NAVIGATION & ORIENTATION", ct:"Architecture du Classeur Souverain e-META LABS",
+      ci:"Naviguez directement vers l'espace adapt\u00e9 \u00e0 votre d\u00e9cision ou s\u00e9lectionnez un parcours guid\u00e9 ci-dessous.",
+      f1t:"Comparer les 3 Paliers d'Audit", f1d:"Palier 01 D\u00e9couverte (0 XOF), Palier 02 Certifi\u00e9 (Pack 3) et Palier 03 Chambre (Pack 10).",
+      f2t:"Lancer une Saisine IA CORTEX", f2d:"Soumettre votre contexte strat\u00e9gique et recevoir un diagnostic structur\u00e9 en 45 secondes.",
+      f3t:"Cockpit Tracker & Option B", f3d:"Suivre un mandat (MIS-2026-XXXX), v\u00e9rifier l'ancrage SHA-256 ou mobiliser un Expert.",
+      f4t:"Desk Ex\u00e9cutif & Vivier Experts (85/15)", f4d:"Rejoindre le coll\u00e8ge des consultants accr\u00e9dit\u00e9s pour ex\u00e9cuter les mandats terrain.",
+      cf:"Besoin de v\u00e9rifier les clauses de s\u00e9questre ou le protocole 85/15 ?", cfb:"Ouvrir le Coffre Juridique (Dossier 04) \u2192"
+    },
+    en: {
+      guide:"Guide", badgeP1:"DISCOVERY DIAGNOSTIC (TIER 01)",
+      synK:"HYBRID PROTOCOL \u2022 AI \u00d7 ACCREDITED EXPERT SYNERGY", synB:"SOVEREIGN DELIVERY + OPTION B",
+      s1t:"01 \u2022 AI Diagnostic (T+45s)", s1d:"Instant CORTEX analysis. SHA-256 & OpenTimestamps cryptographic sealing enabled from Tier 02.",
+      s2t:"02 \u2022 Autonomy or Option B", s2d:"Use your report independently or mobilize an Accredited Expert directly from your Cockpit Tracker.",
+      s3t:"03 \u2022 Protected Escrow (85/15)", s3d:"Prior quote approval and secure escrow deposit before any field deployment begins.",
+      ck:"EXECUTIVE COPILOT \u2022 NAVIGATION & GUIDANCE", ct:"e-META LABS Sovereign Binder Architecture",
+      ci:"Jump directly to the workspace matching your objective or choose a guided path below.",
+      f1t:"Compare the 3 Audit Tiers", f1d:"Tier 01 Discovery (Free), Tier 02 Certified (3-Pack) and Tier 03 Executive Chamber (10-Pack).",
+      f2t:"Launch a CORTEX AI Intake", f2d:"Submit your strategic brief and receive a structured diagnostic within 45 seconds.",
+      f3t:"Cockpit Tracker & Option B", f3d:"Track a mandate (MIS-2026-XXXX), verify SHA-256 proof or mobilize an Accredited Expert.",
+      f4t:"Executive Desk & Expert Pool (85/15)", f4d:"Apply to join the accredited consultant college for field implementation mandates.",
+      cf:"Need to review escrow terms or the 85/15 referral protocol?", cfb:"Open Legal Vault (Folder 04) \u2192"
+    },
+    es: {
+      guide:"Gu\u00eda", badgeP1:"DIAGN\u00d3STICO DESCUBRIMIENTO (NIVEL 01)",
+      synK:"PROTOCOLO H\u00cdBRIDO \u2022 SINERGIA IA \u00d7 EXPERTO ACREDITADO", synB:"RESTITUCI\u00d3N SOBERANA + OPCI\u00d3N B",
+      s1t:"01 \u2022 Diagn\u00f3stico IA (T+45s)", s1d:"An\u00e1lisis CORTEX inmediato. Sellado probatorio SHA-256 y OpenTimestamps activo desde el Nivel 02.",
+      s2t:"02 \u2022 Autonom\u00eda u Opci\u00f3n B", s2d:"Utilice su informe libremente o movilice un Experto Acreditado desde su Cockpit Tracker.",
+      s3t:"03 \u2022 Dep\u00f3sito Protegido (85/15)", s3d:"Aprobaci\u00f3n previa del presupuesto y custodia segura antes de cualquier ejecuci\u00f3n en campo.",
+      ck:"COPILOTO EJECUTIVO \u2022 NAVEGACI\u00d3N Y ORIENTACI\u00d3N", ct:"Arquitectura del Archivador Soberano e-META LABS",
+      ci:"Acceda directamente al m\u00f3dulo adecuado para su decisi\u00f3n o elija una ruta guiada.",
+      f1t:"Comparar los 3 Niveles de Auditor\u00eda", f1d:"Nivel 01 Descubrimiento (Gratis), Nivel 02 Certificado (Pack 3) y Nivel 03 C\u00e1mara (Pack 10).",
+      f2t:"Iniciar Solicitud IA CORTEX", f2d:"Env\u00ede su contexto estrat\u00e9gico y reciba un diagn\u00f3stico estructurado en 45 segundos.",
+      f3t:"Cockpit Tracker y Opci\u00f3n B", f3d:"Seguir un mandato (MIS-2026-XXXX), verificar huella SHA-256 o movilizar un Experto.",
+      f4t:"Desk Ejecutivo y Red de Expertos (85/15)", f4d:"Unirse al colegio de consultores acreditados para ejecutar mandatos en terreno.",
+      cf:"\u00bfDesea revisar las cl\u00e1usulas de custodia o el protocolo 85/15?", cfb:"Abrir B\u00f3veda Jur\u00eddica (Dossier 04) \u2192"
+    },
+    ar: {
+      guide:"\u062f\u0644\u064a\u0644", badgeP1:"\u062a\u0634\u062e\u064a\u0635 \u0627\u0633\u062a\u0643\u0634\u0627\u0641\u064a (\u0627\u0644\u0628\u0627\u0642\u0629 01)",
+      synK:"\u0627\u0644\u0628\u0631\u0648\u062a\u0648\u0643\u0648\u0644 \u0627\u0644\u0647\u062c\u064a\u0646 \u2022 \u062a\u0643\u0627\u0645\u0644 \u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064a \u00d7 \u0627\u0644\u062e\u0628\u064a\u0631 \u0627\u0644\u0645\u0639\u062a\u0645\u062f", synB:"\u062a\u0642\u0631\u064a\u0631 \u0633\u064a\u0627\u062f\u064a + \u0627\u0644\u062e\u064a\u0627\u0631 B",
+      s1t:"01 \u2022 \u062a\u0634\u062e\u064a\u0635 \u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064a (45 \u062b\u0627\u0646\u064a\u0629)", s1d:"\u062a\u062d\u0644\u064a\u0644 CORTEX \u0641\u0648\u0631\u064a. \u0627\u0644\u062a\u0648\u062b\u064a\u0642 \u0627\u0644\u0631\u0642\u0645\u064a SHA-256 \u0648 OpenTimestamps \u0645\u0641\u0639\u0651\u0644 \u0627\u0628\u062a\u062f\u0627\u0621\u064b \u0645\u0646 \u0627\u0644\u0628\u0627\u0642\u0629 02.",
+      s2t:"02 \u2022 \u0627\u0633\u062a\u0642\u0644\u0627\u0644\u064a\u0629 \u0623\u0648 \u0627\u0644\u062e\u064a\u0627\u0631 B", s2d:"\u0627\u0633\u062a\u062b\u0645\u0631 \u062a\u0642\u0631\u064a\u0631\u0643 \u0628\u062d\u0631\u064a\u0629 \u0623\u0648 \u0627\u0637\u0644\u0628 \u062e\u0628\u064a\u0631\u0627\u064b \u0645\u0639\u062a\u0645\u062f\u0627\u064b \u0645\u0646 \u0644\u0648\u062d\u0629 \u0627\u0644\u062a\u062a\u0628\u0639.",
+      s3t:"03 \u2022 \u0636\u0645\u0627\u0646 \u0645\u0627\u0644\u064a \u0645\u062d\u0645\u064a (85/15)", s3d:"\u0645\u0648\u0627\u0641\u0642\u0629 \u0645\u0633\u0628\u0642\u0629 \u0639\u0644\u0649 \u0639\u0631\u0636 \u0627\u0644\u0623\u0633\u0639\u0627\u0631 \u0648\u0625\u064a\u062f\u0627\u0639 \u0622\u0645\u0646 \u0642\u0628\u0644 \u0627\u0644\u062a\u0646\u0641\u064a\u0630 \u0627\u0644\u0645\u064a\u062f\u0627\u0646\u064a.",
+      ck:"\u0627\u0644\u0645\u0631\u0634\u062f \u0627\u0644\u062a\u0646\u0641\u064a\u0630\u064a \u2022 \u0627\u0644\u062a\u0646\u0642\u0644 \u0648\u0627\u0644\u062a\u0648\u062c\u064a\u0647", ct:"\u0647\u064a\u0643\u0644\u0629 \u0627\u0644\u0645\u0644\u0641 \u0627\u0644\u0633\u064a\u0627\u062f\u064a e-META LABS",
+      ci:"\u0627\u0646\u062a\u0642\u0644 \u0645\u0628\u0627\u0634\u0631\u0629 \u0625\u0644\u0649 \u0627\u0644\u0642\u0633\u0645 \u0627\u0644\u0645\u0646\u0627\u0633\u0628 \u0644\u0642\u0631\u0627\u0631\u0643 \u0623\u0648 \u0627\u062e\u062a\u0631 \u0645\u0633\u0627\u0631\u0627\u064b \u0645\u0648\u062c\u0647\u0627\u064b.",
+      f1t:"\u0645\u0642\u0627\u0631\u0646\u0629 \u0628\u0627\u0642\u0627\u062a \u0627\u0644\u062a\u062f\u0642\u064a\u0642 \u0627\u0644\u062b\u0644\u0627\u062b", f1d:"\u0627\u0644\u0628\u0627\u0642\u0629 01 \u0627\u0633\u062a\u0643\u0634\u0627\u0641\u064a (\u0645\u062c\u0627\u0646\u064a)\u060c \u0627\u0644\u0628\u0627\u0642\u0629 02 \u0645\u0639\u062a\u0645\u062f (3 \u0645\u0647\u0627\u0645) \u0648\u0627\u0644\u0628\u0627\u0642\u0629 03 (10 \u0645\u0647\u0627\u0645).",
+      f2t:"\u0625\u0637\u0644\u0627\u0642 \u0637\u0644\u0628 \u062a\u0634\u062e\u064a\u0635 CORTEX", f2d:"\u0623\u062f\u062e\u0644 \u0633\u064a\u0627\u0642\u0643 \u0627\u0644\u0627\u0633\u062a\u0631\u0627\u062a\u064a\u062c\u064a \u0648\u0627\u062d\u0635\u0644 \u0639\u0644\u0649 \u062a\u0634\u062e\u064a\u0635 \u0645\u0647\u064a\u0643\u0644 \u062e\u0644\u0627\u0644 45 \u062b\u0627\u0646\u064a\u0629.",
+      f3t:"\u0644\u0648\u062d\u0629 \u0627\u0644\u062a\u062a\u0628\u0639 \u0648\u0627\u0644\u062e\u064a\u0627\u0631 B", f3d:"\u062a\u062a\u0628\u0639 \u0627\u0644\u0645\u0647\u0645\u0629 (MIS-2026-XXXX) \u0623\u0648 \u0627\u0633\u062a\u062f\u0639\u0627\u0621 \u062e\u0628\u064a\u0631 \u0645\u0639\u062a\u0645\u062f \u0644\u0644\u062a\u0646\u0641\u064a\u0630.",
+      f4t:"\u0645\u0643\u062a\u0628 \u0627\u0644\u062e\u0628\u0631\u0627\u0621 \u0648\u0627\u0644\u0634\u0628\u0643\u0629 (85/15)", f4d:"\u0627\u0644\u0627\u0646\u0636\u0645\u0627\u0645 \u0625\u0644\u0649 \u0645\u062c\u0645\u0639 \u0627\u0644\u0645\u0633\u062a\u0634\u0627\u0631\u064a\u0646 \u0627\u0644\u0645\u0639\u062a\u0645\u062f\u064a\u0646 \u0644\u062a\u0646\u0641\u064a\u0630 \u0627\u0644\u0645\u0647\u0627\u0645 \u0627\u0644\u0645\u064a\u062f\u0627\u0646\u064a\u0629.",
+      cf:"\u0647\u0644 \u062a\u0631\u063a\u0628 \u0641\u064a \u0645\u0631\u0627\u062c\u0639\u0629 \u0634\u0631\u0648\u0637 \u0627\u0644\u0636\u0645\u0627\u0646 \u0623\u0648 \u0628\u0631\u0648\u062a\u0648\u0643\u0648\u0644 85/15\u061f", cfb:"\u0641\u062a\u062d \u0627\u0644\u062e\u0632\u064a\u0646\u0629 \u0627\u0644\u0642\u0627\u0646\u0648\u0646\u064a\u0629 (\u0645\u0644\u0641 04) \u2192"
+    }
+  };
+  function syncCopilotI18n(){
+    const lang = (document.documentElement.lang || new URLSearchParams(location.search).get('lang') || 'fr').slice(0,2).toLowerCase();
+    const t = D[lang] || D.fr;
+    const s = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    s('fc-lbl-guide', t.guide); s('syn-kicker', t.synK); s('syn-badge', t.synB);
+    s('syn-s1-t', t.s1t); s('syn-s1-d', t.s1d); s('syn-s2-t', t.s2t); s('syn-s2-d', t.s2d); s('syn-s3-t', t.s3t); s('syn-s3-d', t.s3d);
+    s('cop-kicker', t.ck); s('cop-title', t.ct); s('cop-intro', t.ci);
+    s('cop-f1-t', t.f1t); s('cop-f1-d', t.f1d); s('cop-f2-t', t.f2t); s('cop-f2-d', t.f2d);
+    s('cop-f3-t', t.f3t); s('cop-f3-d', t.f3d); s('cop-f4-t', t.f4t); s('cop-f4-d', t.f4d);
+    s('cop-foot', t.cf); s('cop-foot-btn', t.cfb);
+    const card = document.getElementById('emeta-copilot-card');
+    if (card) card.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    const bdg = document.getElementById('badge-plan-selected');
+    if (bdg && typeof selectedPlanKey !== 'undefined' && selectedPlanKey === 'tier1_name') bdg.textContent = t.badgeP1;
+  }
+  window.openCopilotGuide = function(){ syncCopilotI18n(); const m = document.getElementById('emeta-copilot-modal'); if(m){ m.classList.remove('hidden'); m.classList.add('flex'); } };
+  window.closeCopilotGuide = function(){ const m = document.getElementById('emeta-copilot-modal'); if(m){ m.classList.add('hidden'); m.classList.remove('flex'); } };
+  window.copilotGo = function(folderIdx, subIdx){
+    closeCopilotGuide();
+    if (typeof openFolder === 'function') openFolder(folderIdx);
+    if (typeof openSubfile === 'function') openSubfile(null, folderIdx, subIdx);
+  };
+  document.addEventListener('DOMContentLoaded', () => {
+    if (typeof selectPlan === 'function') selectPlan('tier1_name');
+    syncCopilotI18n();
+    document.querySelectorAll('.lang-btn').forEach(b => b.addEventListener('click', () => setTimeout(syncCopilotI18n, 50)));
+  });
+})();
 </script>
 </body>
 </html>
