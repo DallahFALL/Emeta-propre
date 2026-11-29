@@ -565,7 +565,7 @@
           ref: String(ref).trim(),
           statut: String(f.Statut_Mandat || f.statut || f.statut_brut || f.status || 'En cours').trim(),
           secteur: String(f.Secteur_Code || f.secteur || f.sector || '').trim(),
-          palier: String(f.Palier_Mandat || f.palier || '').trim(),
+          palier: (window.__emetaCurrentPalier = String(f.Palier_Mandat || f.palier || '').trim()),
           hash: cleanHash,
           link: String(f.webViewLink || f.Rapport_URL || f.Lien_Livrable || f.rapport_url || f.url || f.link || '').trim(),
           etape: Number(f.etape_courante || 0),
@@ -766,7 +766,8 @@
         }
       }
 
-      els.form.addEventListener('submit', (e) => {
+      e
+      ls.form.addEventListener('submit', (e) => {
         e.preventDefault();
         loadMission(els.input.value);
       });
