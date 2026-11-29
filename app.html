@@ -1387,7 +1387,7 @@ applyFolioI18n();
         let pendingSaisine = null;
         let selectedSectorKey = 'agro';
         let activeSectorModalKey = null;
-        let selectedPlanKey = null;
+        let selectedPlanKey = 'tier1_name';
         let selectedPlanPriceId = null;
             const optBCheckbox = document.getElementById('auto-option-b');
             if (optBCheckbox) optBCheckbox.checked = false;
@@ -2050,7 +2050,7 @@ function selectSector(sectorKey) {
             updateTerminalReference();
             selectSector('agro');
             setIndexCurrency('EUR');
-            selectedPlanKey = null;
+            selectedPlanKey = 'tier1_name';
             selectedPlanPriceId = null;
             const optBCheckbox = document.getElementById('auto-option-b');
             if (optBCheckbox) optBCheckbox.checked = false;
@@ -2547,7 +2547,7 @@ new MutationObserver(()=>applyFolioI18n()).observe(document.documentElement,{att
         let pendingSaisine = null;
         let selectedSectorKey = 'agro';
         let activeSectorModalKey = null;
-        let selectedPlanKey = null;
+        let selectedPlanKey = 'tier1_name';
         let selectedPlanPriceId = null;
             const optBCheckbox = document.getElementById('auto-option-b');
             if (optBCheckbox) optBCheckbox.checked = false;
@@ -3210,7 +3210,7 @@ function selectSector(sectorKey) {
             updateTerminalReference();
             selectSector('agro');
             setIndexCurrency('EUR');
-            selectedPlanKey = null;
+            selectedPlanKey = 'tier1_name';
             selectedPlanPriceId = null;
             const optBCheckbox = document.getElementById('auto-option-b');
             if (optBCheckbox) optBCheckbox.checked = false;
