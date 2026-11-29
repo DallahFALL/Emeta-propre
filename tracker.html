@@ -863,9 +863,13 @@
     const params = new URLSearchParams(window.location.search);
     const lang = (params.get('lang') || 'fr').toLowerCase();
 
+    const isPalier1 = /palier_1|decouver/i.test(String(window.__emetaCurrentPalier || ''));
+    const postCard = document.getElementById('option-b-post-card');
+    if (isPalier1 && postCard) { postCard.classList.add('hidden'); }
+
     Array.from(document.querySelectorAll('div, p, span')).forEach((el) => {
-      if (el.children.length === 0 && (el.textContent || '').trim() === 'Arbitrage effectué' && !isClosed && !window.__emetaExpertAssigned) {
-        el.textContent = 'Option B disponible (à la demande)';
+      if (el.children.length === 0 && (el.textContent || '').trim() === 'Arbitrage effectu\u00e9' && !isClosed && !window.__emetaExpertAssigned) {
+        el.textContent = isPalier1 ? 'Diagnostic D\u00e9couverte (Palier 01)' : 'Option B disponible (\u00e0 la demande)';
         el.style.color = '#d4af37';
       }
     });
@@ -873,16 +877,33 @@
     const card = document.createElement('div');
     card.id = 'option-b-dispatch-card';
     card.style.cssText = 'background:rgba(212,175,55,0.07);border:1px solid rgba(212,175,55,0.45);border-radius:16px;padding:22px;margin:20px 0;text-align:left;';
+    if (isPalier1) {
+      card.innerHTML = `
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <span style="color:#d4af37;font-family:monospace;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;">PALIER 01 D\u00c9COUVERTE \u2022 PASSER AU MANDAT CERTIFI\u00c9</span>
+          <span style="color:#94a3b8;font-family:monospace;font-size:11px;">PACK 3 MISSIONS \u2022 SCELLEMENT OTS</span>
+        </div>
+        <p style="color:#cbd5e1;font-size:13.5px;line-height:1.55;margin:0 0 14px 0;">
+          Ce diagnostic pr\u00e9liminaire (3 \u00e0 5 pages) constitue une premi\u00e8re note d'orientation sans scellement probatoire OpenTimestamps. Pour obtenir l'audit strat\u00e9gique complet (15 \u00e0 25 pages), l'ancrage SHA-256 / OTS et d\u00e9bloquer la mobilisation d'un Expert Accr\u00e9dit\u00e9 (Option B), activez le <strong>Palier 02 \u2014 Mandat Certifi\u00e9</strong>.
+        </p>
+        <a href="app.html" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#d4af37;color:#0b0f17;text-decoration:none;border-radius:12px;padding:13px 20px;font-weight:800;font-size:13px;width:100%;box-sizing:border-box;">
+          Activer le Palier 02 \u2014 Mandat Certifi\u00e9 (Pack 3) \u2192
+        </a>
+      `;
+      actionBtn.parentNode.insertBefore(card, actionBtn);
+      return;
+    }
+
     card.innerHTML = `
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-        <span style="color:#d4af37;font-family:monospace;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;">OPTION B • MISE EN ŒUVRE TERRAIN À LA DEMANDE</span>
+        <span style="color:#d4af37;font-family:monospace;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;">OPTION B \u2022 MISE EN \u0152UVRE TERRAIN \u00c0 LA DEMANDE</span>
         <span style="color:#94a3b8;font-family:monospace;font-size:11px;">SLA Attribution : 2h</span>
       </div>
       <p style="color:#cbd5e1;font-size:13.5px;line-height:1.55;margin:0 0 14px 0;">
-        Besoin d'un accompagnement opérationnel pour exécuter les recommandations de ce rapport ? Mobilisez un Expert Accrédité du Collège E-META LABS (accord préalable sur devis direct, consignation en séquestre avant démarrage).
+        Besoin d'un accompagnement op\u00e9rationnel pour ex\u00e9cuter les recommandations de ce rapport ? Mobilisez un Expert Accr\u00e9dit\u00e9 du Coll\u00e8ge E-META LABS (accord pr\u00e9alable sur devis direct, consignation en s\u00e9questre avant d\u00e9marrage).
       </p>
       <button id="btn-dispatch-expert" type="button" ${isClosed ? 'disabled' : ''} style="display:inline-flex;align-items:center;justify-content:center;gap:8px;background:${isClosed ? '#1e293b' : '#d4af37'};color:${isClosed ? '#94a3b8' : '#0b0f17'};border:none;border-radius:12px;padding:13px 20px;font-weight:800;font-size:13px;cursor:${isClosed ? 'not-allowed' : 'pointer'};width:100%;">
-        ${isClosed ? 'Mandat clôturé — Option B fermée' : 'Solliciter un Expert Accrédité pour ce rapport →'}
+        ${isClosed ? 'Mandat cl\u00f4tur\u00e9 \u2014 Option B ferm\u00e9e' : 'Solliciter un Expert Accr\u00e9dit\u00e9 pour ce rapport \u2192'}
       </button>
       <div id="option-b-status" style="margin-top:12px;font-size:12.5px;font-family:monospace;display:none;"></div>
     `;
