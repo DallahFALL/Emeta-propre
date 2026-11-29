@@ -300,9 +300,9 @@
             event.preventDefault();
             const t = expertDict[currentLang] || expertDict.fr, btn = document.getElementById('btn-submit');
             btn.textContent = t.submitting; btn.disabled = true;
-            fetch('https://automation.e-metalabs.com/webhook/candidature-expert', {
+            fetch('https://automation.e-metalabs.com/webhook/cortex-sourcing-expert', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ nom: document.getElementById('nom').value, email: document.getElementById('email').value, whatsapp: document.getElementById('whatsapp').value, experience: document.getElementById('experience').value, grade_accreditation: document.getElementById('grade_accreditation')?.value || '', code_cooptation: document.getElementById('code_cooptation')?.value || '', domaine: document.getElementById('domaine').value, linkedin: document.getElementById('linkedin').value, synthese: document.getElementById('synthese').value, langue: currentLang, timestamp: new Date().toISOString() })
+                body: JSON.stringify({ nom: document.getElementById('nom').value, email: document.getElementById('email').value, whatsapp: document.getElementById('whatsapp').value, experience: document.getElementById('experience').value, grade_accreditation: document.getElementById('grade_accreditation')?.value || '', code_cooptation: document.getElementById('code_cooptation')?.value || '', domaine: document.getElementById('domaine').value, linkedin: document.getElementById('linkedin').value, synthese: document.getElementById('synthese').value, source: 'Portail_Expert_Direct', langue: currentLang, timestamp: new Date().toISOString() })
             }).finally(() => { alert(t.alertOk); document.getElementById('expertForm').reset(); btn.textContent = t.btnSubmit; btn.disabled = false; });
         }
         if (window.lucide) window.lucide.createIcons();
