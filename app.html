@@ -176,7 +176,53 @@
     .thumb-btn span{font-family:monospace;color:var(--fc-gold);font-size:11px}
     .thumb-btn.active{background:rgba(212,175,55,.14);border-color:var(--fc-gold);color:#fff}
   }
-</style></head>
+</style><style id="folio-manifeste-mobile-fix">
+  @media (max-width: 1023px) {
+    #manifeste .mb-16 { margin-bottom: 1rem !important; }
+    #manifeste #piliers { gap: 0.75rem !important; }
+    #manifeste .glass-card {
+      padding: 1rem !important;
+      border-radius: 1rem !important;
+      height: auto !important;
+      min-height: 0 !important;
+    }
+    #manifeste .mt-16 { margin-top: 1rem !important; }
+    #manifeste .mt-16 > .flex { gap: 1rem !important; align-items: stretch !important; }
+    #manifeste .mt-16 .grid {
+      display: grid !important;
+      grid-template-columns: minmax(0, 1fr) !important;
+      gap: 0.6rem !important;
+      width: 100% !important;
+    }
+    #manifeste .mt-16 .grid > div {
+      grid-column: auto !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      justify-content: center !important;
+      text-align: center !important;
+      width: 100% !important;
+      height: auto !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      aspect-ratio: auto !important;
+      padding: 0.75rem 1rem !important;
+      margin: 0 !important;
+    }
+    #manifeste .mt-16 .grid > div > span:first-child {
+      display: block !important;
+      font-size: 0.85rem !important;
+      line-height: 1.3 !important;
+      margin-bottom: 0.2rem !important;
+    }
+    #manifeste .mt-16 .grid > div > span:last-child {
+      display: block !important;
+      font-size: 0.72rem !important;
+      line-height: 1.35 !important;
+    }
+  }
+</style>
+</head>
 <body class="bg-ebony text-slate-100 antialiased selection:bg-gold selection:text-ebony">
 <div class="sovereign-frame">
 <header class="fc-topbar">
