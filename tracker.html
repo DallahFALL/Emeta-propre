@@ -604,42 +604,79 @@
           els.updatedDisplay.classList.add('hidden');
         }
 
-        if (mission.hash) {
+        const statusNorm = normalizeText(mission.statut);
+        const palierNorm = normalizeText(mission.palier);
+        const isPalier1 = /palier_1|decouver/.test(palierNorm);
+        const isAwaitingPayment = !isPalier1 && /attente_paiement|pending_payment/.test(statusNorm);
+
+        const hashSection = els.hashDisplay.closest('div')?.parentElement;
+        const hashBadge = hashSection ? hashSection.querySelector('span.text-emerald-400, span[class*="emerald"], span:last-child') : null;
+
+        if (isPalier1) {
+          els.hashDisplay.textContent = 'Non inclus au Palier 01 — Scellement probatoire SHA-256 & OpenTimestamps réservé aux Paliers 02 et 03';
+          els.copyBtn.disabled = true;
+          if (hashBadge && /ancrage|ots|immuable/i.test(hashBadge.textContent || '')) {
+            hashBadge.textContent = 'Hors scellement OTS (Palier 01)';
+            hashBadge.style.color = '#94a3b8';
+          }
+        } else if (isAwaitingPayment) {
+          els.hashDisplay.textContent = 'En attente de confirmation du règlement du pack';
+          els.copyBtn.disabled = true;
+          if (hashBadge && /ancrage|ots|immuable/i.test(hashBadge.textContent || '')) {
+            hashBadge.textContent = 'En attente de règlement';
+            hashBadge.style.color = '#facc15';
+          }
+        } else if (mission.hash) {
           els.hashDisplay.textContent = mission.hash;
           els.copyBtn.disabled = false;
+          if (hashBadge && /hors scellement|attente/i.test(hashBadge.textContent || '')) {
+            hashBadge.textContent = 'Ancrage Immuable T+0';
+            hashBadge.style.color = '';
+          }
         } else {
           els.hashDisplay.textContent = dict.hashPending;
           els.copyBtn.disabled = true;
         }
 
-        if (mission.link && /^https?:\/\//i.test(mission.link)) {
+        const deliverableLabel = els.deliverableBox.querySelector('span, p');
+        if (!isAwaitingPayment && mission.link && /^https?:\/\//i.test(mission.link)) {
           els.deliverableLink.href = mission.link;
           els.deliverableBox.classList.remove('hidden');
+          if (deliverableLabel) {
+            deliverableLabel.textContent = isPalier1
+              ? 'Diagnostic Découverte (Palier 01) prêt au téléchargement'
+              : 'Livrable exécutif certifié prêt au téléchargement';
+          }
         } else {
           els.deliverableLink.href = '#';
           els.deliverableBox.classList.add('hidden');
         }
 
-        const statusNorm = normalizeText(mission.statut);
-        const isClosed = /clotur|termin|archiv/.test(statusNorm) || mission.etape >= 5;
-        const isDelivered = isClosed || /livr|restitu|rapport|contrat/.test(statusNorm) || mission.etape === 4;
-        const isInAudit = isDelivered || /audit|analyse|arbitrage|production/.test(statusNorm) || mission.etape >= 3;
-        const isExpertMobilized = isInAudit || mission.expertMobilise || /mobilis|assign|en mission/.test(statusNorm);
-        const isSealed = isExpertMobilized || Boolean(mission.hash) || /scell|qualifi|dispatch|en cours|valide/.test(statusNorm) || mission.etape >= 2;
+        const isClosed = !isAwaitingPayment && (/clotur|termin|archiv/.test(statusNorm) || mission.etape >= 5);
+        const isDelivered = !isAwaitingPayment && (isClosed || /livr|restitu|rapport|contrat/.test(statusNorm) || mission.etape === 4);
+        const isInAudit = !isAwaitingPayment && (isDelivered || /audit|analyse|arbitrage|production/.test(statusNorm) || mission.etape >= 3);
+        const isExpertMobilized = !isAwaitingPayment && (isInAudit || mission.expertMobilise || /mobilis|assign|en mission/.test(statusNorm));
+        const isSealed = !isAwaitingPayment && !isPalier1 && (isExpertMobilized || Boolean(mission.hash) || /scell|qualifi|dispatch|en cours|valide/.test(statusNorm) || mission.etape >= 2);
 
         // Étape 1 : Diagnostic IA
-        setStepVisual(0, 'done', dict.step1Sub);
+        setStepVisual(0, isAwaitingPayment ? 'active' : 'done', isAwaitingPayment ? 'Dossier enregistré — En attente de règlement' : dict.step1Sub);
 
         // Étape 2 : Scellement Légal
-        if (isSealed) {
+        if (isPalier1) {
+          setStepVisual(1, 'pending', 'Non inclus (Palier 01)');
+        } else if (isSealed) {
           setStepVisual(1, 'done', dict.step2Sub);
-        } else {
+        } else if (!isAwaitingPayment) {
           setStepVisual(1, 'active', dict.step2SubActive);
+        } else {
+          setStepVisual(1, 'pending', dict.stepPending);
         }
 
         // Étape 3 : Déploiement Expert
-        if (isDelivered) {
-          setStepVisual(2, 'done', dict.step3Sub);
+        if (isPalier1) {
+          setStepVisual(2, 'pending', 'Disponible dès le Palier 02');
+        } else if (isDelivered) {
+          setStepVisual(2, 'done', 'Option B disponible (à la demande)');
         } else if (isExpertMobilized) {
           setStepVisual(2, 'active', dict.step3SubMobilized);
         } else if (isSealed) {
@@ -649,7 +686,7 @@
         }
 
         // Étape 4 : Recette & Clôture + Badge global + Bouton validation
-        setStatusBadge('success', mission.statut);
+        setStatusBadge(isAwaitingPayment ? 'loading' : 'success', isAwaitingPayment ? 'En attente de règlement' : mission.statut);
 
         if (isClosed) {
           setStepVisual(3, 'done', dict.step4SubClosed);
@@ -661,11 +698,87 @@
           setStepVisual(3, 'pending', dict.step4SubPending);
           setValidateButton('unavailable');
         }
-        if (typeof window.__emetaUpdateActionCard === 'function') {
-          window.__emetaUpdateActionCard(mission);
+
+        // Carte contextuelle selon le palier et le statut de paiement
+        const postCard = document.getElementById('option-b-post-card');
+        if (postCard) postCard.classList.add('hidden');
+
+        const oldCard = document.getElementById('option-b-dispatch-card');
+        if (oldCard) oldCard.remove();
+
+        const card = document.createElement('div');
+        card.id = 'option-b-dispatch-card';
+        card.style.cssText = 'background:rgba(212,175,55,0.07);border:1px solid rgba(212,175,55,0.45);border-radius:16px;padding:22px;margin:20px 0;text-align:left;';
+
+        if (isAwaitingPayment) {
+          card.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+              <span style="color:#facc15;font-family:monospace;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;">MANDAT ENREGISTRÉ • EN ATTENTE DE RÈGLEMENT</span>
+              <span style="color:#94a3b8;font-family:monospace;font-size:11px;">PRODUCTION IA VERROUILLÉE</span>
+            </div>
+            <p style="color:#cbd5e1;font-size:13.5px;line-height:1.55;margin:0;">
+              Votre dossier <strong>${mission.ref}</strong> est enregistré. Dès confirmation du règlement de votre pack, l'audit stratégique certifié sera généré, scellé (SHA-256 / OTS) et livré avec l'accès libre à la mobilisation d'un Expert Accrédité (Option B).
+            </p>
+          `;
+          els.validateBtn.parentNode.insertBefore(card, els.validateBtn);
+        } else if (isPalier1) {
+          card.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+              <span style="color:#d4af37;font-family:monospace;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;">PALIER 01 DÉCOUVERTE • PASSER AU MANDAT CERTIFIÉ</span>
+              <span style="color:#94a3b8;font-family:monospace;font-size:11px;">PACK 3 MISSIONS • SCELLEMENT OTS</span>
+            </div>
+            <p style="color:#cbd5e1;font-size:13.5px;line-height:1.55;margin:0 0 14px 0;">
+              Ce diagnostic préliminaire (3 à 5 pages) constitue une première note d'orientation sans scellement probatoire OpenTimestamps. Pour obtenir l'audit stratégique complet (15 à 25 pages), l'ancrage SHA-256 / OTS et débloquer la mobilisation d'un Expert Accrédité (Option B), activez le <strong>Palier 02 — Mandat Certifié</strong>.
+            </p>
+            <a href="app.html" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#d4af37;color:#0b0f17;text-decoration:none;border-radius:12px;padding:13px 20px;font-weight:800;font-size:13px;width:100%;box-sizing:border-box;">
+              Activer le Palier 02 — Mandat Certifié (Pack 3) →
+            </a>
+          `;
+          els.validateBtn.parentNode.insertBefore(card, els.validateBtn);
+        } else {
+          card.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+              <span style="color:#d4af37;font-family:monospace;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;">OPTION B • MISE EN ŒUVRE TERRAIN À LA DEMANDE</span>
+              <span style="color:#94a3b8;font-family:monospace;font-size:11px;">SLA Attribution : 2h</span>
+            </div>
+            <p style="color:#cbd5e1;font-size:13.5px;line-height:1.55;margin:0 0 14px 0;">
+              Besoin d'un accompagnement opérationnel pour exécuter les recommandations de ce rapport ? Mobilisez un Expert Accrédité du Collège E-META LABS (accord préalable sur devis direct, consignation en séquestre avant démarrage).
+            </p>
+            <button id="btn-dispatch-expert" type="button" ${isClosed ? 'disabled' : ''} style="display:inline-flex;align-items:center;justify-content:center;gap:8px;background:${isClosed ? '#1e293b' : '#d4af37'};color:${isClosed ? '#94a3b8' : '#0b0f17'};border:none;border-radius:12px;padding:13px 20px;font-weight:800;font-size:13px;cursor:${isClosed ? 'not-allowed' : 'pointer'};width:100%;">
+              ${isClosed ? 'Mandat clôturé — Option B fermée' : 'Solliciter un Expert Accrédité pour ce rapport →'}
+            </button>
+            <div id="option-b-status" style="margin-top:12px;font-size:12.5px;font-family:monospace;display:none;"></div>
+          `;
+          els.validateBtn.parentNode.insertBefore(card, els.validateBtn);
+
+          if (!isClosed) {
+            const btn = document.getElementById('btn-dispatch-expert');
+            const statusEl = document.getElementById('option-b-status');
+            btn.addEventListener('click', async () => {
+              btn.disabled = true;
+              btn.style.opacity = '0.7';
+              statusEl.style.display = 'block';
+              statusEl.style.color = '#facc15';
+              statusEl.textContent = 'Mobilisation du Collège d’Experts Accrédités...';
+              try {
+                const res = await fetch('https://automation.e-metalabs.com/webhook/cortex-dispatch-expert', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json' },
+                  body: JSON.stringify({ reference_mission: mission.ref, langue: currentLang })
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                statusEl.style.color = '#34d399';
+                statusEl.textContent = '✓ Demande transmise au Collège d’Experts Accrédités (SLA attribution : 2h).';
+              } catch (e) {
+                statusEl.style.color = '#fb7185';
+                statusEl.textContent = 'Erreur réseau lors de la sollicitation : ' + e.message;
+                btn.disabled = false;
+                btn.style.opacity = '1';
+              }
+            });
+          }
         }
       }
-
       function applyLanguage(lang) {
         currentLang = I18N[lang] ? lang : 'fr';
         const dict = I18N[currentLang];
@@ -838,123 +951,5 @@
     })();
   </script>
 
-<script id="emeta-optionb-script">
-(function () {
-  window.__emetaUpdateActionCard = mountOptionB;
-  function mountOptionB(missionData) {
-    const actionBtn = document.getElementById('btn-valider');
-    if (!actionBtn) return;
-
-    const isClosed = /DOSSIER CL\u00d4TUR\u00c9|CLOSED|CERRADO|\u0645\u063a\u0644\u0642/i.test(actionBtn.textContent || '');
-    const existing = document.getElementById('option-b-dispatch-card');
-    if (existing) existing.remove();
-
-    const palierVal = String((missionData && missionData.palier) || window.__emetaCurrentPalier || '');
-    const statutVal = String((missionData && missionData.statut) || '');
-    if (!palierVal && !statutVal) return;
-
-    const isAwaitingPayment = /attente_paiement|pending_payment/i.test(statutVal);
-
-    const params = new URLSearchParams(window.location.search);
-    const lang = (params.get('lang') || 'fr').toLowerCase();
-
-    const isPalier1 = /palier_1|decouver/i.test(String(window.__emetaCurrentPalier || ''));
-    const postCard = document.getElementById('option-b-post-card');
-    if (isPalier1 && postCard) { postCard.classList.add('hidden'); }
-
-    Array.from(document.querySelectorAll('div, p, span')).forEach((el) => {
-      if (el.children.length === 0 && (el.textContent || '').trim() === 'Arbitrage effectu\u00e9' && !isClosed && !window.__emetaExpertAssigned) {
-        el.textContent = isPalier1 ? 'Diagnostic D\u00e9couverte (Palier 01)' : 'Option B disponible (\u00e0 la demande)';
-        el.style.color = '#d4af37';
-      }
-    });
-
-    const card = document.createElement('div');
-    card.id = 'option-b-dispatch-card';
-    card.style.cssText = 'background:rgba(212,175,55,0.07);border:1px solid rgba(212,175,55,0.45);border-radius:16px;padding:22px;margin:20px 0;text-align:left;';
-    if (isAwaitingPayment && !isPalier1) {
-      card.innerHTML = '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;"><span style="color:#facc15;font-family:monospace;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;">MANDAT ENREGISTR\u00c9 \u2022 EN ATTENTE DE R\u00c8GLEMENT</span><span style="color:#94a3b8;font-family:monospace;font-size:11px;">PRODUCTION IA VERROUILL\u00c9E</span></div><p style="color:#cbd5e1;font-size:13.5px;line-height:1.55;margin:0;">Votre dossier est enregistr\u00e9 sous scell\u00e9 SHA-256. D\u00e8s confirmation du r\u00e8glement de votre pack, l''audit strat\u00e9gique sera g\u00e9n\u00e9r\u00e9 puis livr\u00e9 avec l''acc\u00e8s libre \u00e0 la mobilisation d''un Expert Accr\u00e9dit\u00e9 (Option B).</p>';
-      actionBtn.parentNode.insertBefore(card, actionBtn);
-      return;
-    }
-    if (isPalier1) {
-      card.innerHTML = `
-        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-          <span style="color:#d4af37;font-family:monospace;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;">PALIER 01 D\u00c9COUVERTE \u2022 PASSER AU MANDAT CERTIFI\u00c9</span>
-          <span style="color:#94a3b8;font-family:monospace;font-size:11px;">PACK 3 MISSIONS \u2022 SCELLEMENT OTS</span>
-        </div>
-        <p style="color:#cbd5e1;font-size:13.5px;line-height:1.55;margin:0 0 14px 0;">
-          Ce diagnostic pr\u00e9liminaire (3 \u00e0 5 pages) constitue une premi\u00e8re note d'orientation sans scellement probatoire OpenTimestamps. Pour obtenir l'audit strat\u00e9gique complet (15 \u00e0 25 pages), l'ancrage SHA-256 / OTS et d\u00e9bloquer la mobilisation d'un Expert Accr\u00e9dit\u00e9 (Option B), activez le <strong>Palier 02 \u2014 Mandat Certifi\u00e9</strong>.
-        </p>
-        <a href="app.html" style="display:inline-flex;align-items:center;justify-content:center;gap:8px;background:#d4af37;color:#0b0f17;text-decoration:none;border-radius:12px;padding:13px 20px;font-weight:800;font-size:13px;width:100%;box-sizing:border-box;">
-          Activer le Palier 02 \u2014 Mandat Certifi\u00e9 (Pack 3) \u2192
-        </a>
-      `;
-      actionBtn.parentNode.insertBefore(card, actionBtn);
-      return;
-    }
-
-    card.innerHTML = `
-      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-        <span style="color:#d4af37;font-family:monospace;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;">OPTION B \u2022 MISE EN \u0152UVRE TERRAIN \u00c0 LA DEMANDE</span>
-        <span style="color:#94a3b8;font-family:monospace;font-size:11px;">SLA Attribution : 2h</span>
-      </div>
-      <p style="color:#cbd5e1;font-size:13.5px;line-height:1.55;margin:0 0 14px 0;">
-        Besoin d'un accompagnement op\u00e9rationnel pour ex\u00e9cuter les recommandations de ce rapport ? Mobilisez un Expert Accr\u00e9dit\u00e9 du Coll\u00e8ge E-META LABS (accord pr\u00e9alable sur devis direct, consignation en s\u00e9questre avant d\u00e9marrage).
-      </p>
-      <button id="btn-dispatch-expert" type="button" ${isClosed ? 'disabled' : ''} style="display:inline-flex;align-items:center;justify-content:center;gap:8px;background:${isClosed ? '#1e293b' : '#d4af37'};color:${isClosed ? '#94a3b8' : '#0b0f17'};border:none;border-radius:12px;padding:13px 20px;font-weight:800;font-size:13px;cursor:${isClosed ? 'not-allowed' : 'pointer'};width:100%;">
-        ${isClosed ? 'Mandat cl\u00f4tur\u00e9 \u2014 Option B ferm\u00e9e' : 'Solliciter un Expert Accr\u00e9dit\u00e9 pour ce rapport \u2192'}
-      </button>
-      <div id="option-b-status" style="margin-top:12px;font-size:12.5px;font-family:monospace;display:none;"></div>
-    `;
-
-    actionBtn.parentNode.insertBefore(card, actionBtn);
-
-    if (isClosed) return;
-
-    const btn = document.getElementById('btn-dispatch-expert');
-    const statusEl = document.getElementById('option-b-status');
-
-    btn.addEventListener('click', async function () {
-      const refInput = document.querySelector('input[type="text"], input[name*="ref"]');
-      const ref = (params.get('ref') || (refInput && refInput.value) || '').trim().toUpperCase();
-      if (!ref) return;
-
-      btn.disabled = true;
-      btn.style.opacity = '0.7';
-      statusEl.style.display = 'block';
-      statusEl.style.color = '#facc15';
-      statusEl.textContent = 'Mobilisation du Collège d’Experts Accrédités...';
-
-      try {
-        const res = await fetch('https://automation.e-metalabs.com/webhook/cortex-dispatch-expert', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ reference_mission: ref, langue: lang })
-        });
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        window.__emetaExpertAssigned = true;
-        statusEl.style.color = '#34d399';
-        statusEl.textContent = '✓ Demande transmise au Collège d’Experts Accrédités (SLA 2h activé).';
-        btn.style.background = '#10b981';
-        btn.style.color = '#052e16';
-        btn.textContent = '✓ Demande de mission transmise';
-      } catch (e) {
-        btn.disabled = false;
-        btn.style.opacity = '1';
-        statusEl.style.color = '#f87171';
-        statusEl.textContent = 'Erreur de transmission : ' + e.message;
-      }
-    });
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mountOptionB);
-  } else {
-    mountOptionB();
-  }
-  setInterval(mountOptionB, 800);
-})();
-</script>
 </body>
 </html>
