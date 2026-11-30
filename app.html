@@ -1766,7 +1766,7 @@ function selectSector(sectorKey) {
         function selectPlan(planNameKey, priceId) {
             const planName = translate(planNameKey);
             const priceEl = priceId ? document.getElementById(priceId) : null; const priceText = priceEl ? priceEl.textContent : '';
-            selectedPlanKey = planNameKey; const pMap = { tier1_name: 'Palier_1_Decouverte', tier2_name: 'Palier_2_Certifie', tier3_name: 'Palier_3_Chambre' }; const mSel = document.getElementById('modalPalierSelect'); if (mSel && pMap[planNameKey]) mSel.value = pMap[planNameKey];
+            selectedPlanKey = planNameKey; const pMap = { tier1_name: 'Palier_1_Decouverte', tier2_name: 'Palier_2_Certifie', tier3_name: 'Palier_3_Chambre' }; const mSel = document.getElementById('modalPalierSelect'); if (mSel && pMap[planNameKey]) mSel.value = pMap[planNameKey]; const pMap = { tier1_name: 'Palier_1_Decouverte', tier2_name: 'Palier_2_Certifie', tier3_name: 'Palier_3_Chambre' }; const mSel = document.getElementById('modalPalierSelect'); if (mSel && pMap[planNameKey]) mSel.value = pMap[planNameKey];
             selectedPlanPriceId = priceId;
             const badge = document.getElementById('badge-plan-selected');
             if (badge) {
