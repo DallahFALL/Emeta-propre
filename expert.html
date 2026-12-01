@@ -213,16 +213,19 @@
                 <div class="space-y-2">
                     <label for="domaine" class="block text-xs font-mono text-gold uppercase tracking-wider" id="lbl-domaine">Domaine d'Expertise Principal *</label>
                     <select id="domaine" required
-                        class="w-full px-4 py-3 rounded-xl bg-ebony border border-ebonyBorder text-sm text-white focus:outline-none focus:border-gold transition">
-                        <option value="" disabled selected id="opt-default">Sélectionnez une spécialité...</option>
-                        <option value="Agro-industrie & Souveraineté Alimentaire">Agro-industrie &amp; Souveraineté Alimentaire</option>
-                        <option value="Énergies & Infrastructures Critiques">Énergies &amp; Infrastructures Critiques</option>
-                        <option value="Banque, Fintech & Souveraineté Monétaire">Banque, Fintech &amp; Souveraineté Monétaire</option>
-                        <option value="Gouvernance Minière & Matières Premières">Gouvernance Minière &amp; Matières Premières</option>
-                        <option value="Logistique, Ports & Chaînes d'Approvisionnement">Logistique, Ports &amp; Chaînes d'Approvisionnement</option>
-                        <option value="Cybersecurité & Souveraineté Numérique">Cybersécurité &amp; Souveraineté Numérique</option>
-                        <option value="Diplomatie Économique & Arbitrage B2B">Diplomatie Économique &amp; Arbitrage B2B</option>
-                    </select>
+                            class="w-full px-4 py-3 rounded-xl bg-ebony border border-ebonyBorder text-sm text-white focus:outline-none focus:border-gold transition">
+                            <option value="" disabled selected id="opt-default">Sélectionnez un secteur d'expertise...</option>
+                            <option value="agro">Agro-industrie &amp; Souveraineté Alimentaire</option>
+                            <option value="energy">Énergie, Mines &amp; Transition</option>
+                            <option value="banking">Banque, FinTech &amp; Assurance</option>
+                            <option value="logistics">Logistique, Ports &amp; Supply Chain</option>
+                            <option value="health">Santé, Pharma &amp; Biotechnologies</option>
+                            <option value="telecom">Télécoms, Cloud &amp; Infrastructures</option>
+                            <option value="property">Immobilier, BTP &amp; Grands Travaux</option>
+                            <option value="manufacturing">Industrie manufacturière &amp; Transformation</option>
+                            <option value="public">Secteur public &amp; parapublic</option>
+                            <option value="retail">Distribution, Retail &amp; Négoce</option>
+                        </select>
                 </div>
 
                 <!-- Lien Profil LinkedIn -->
@@ -268,6 +271,60 @@
         const urlParams = new URLSearchParams(window.location.search);
         let currentLang = ['fr','en','es','ar'].includes(urlParams.get('lang') || localStorage.getItem('emeta_lang')) ? (urlParams.get('lang') || localStorage.getItem('emeta_lang')) : 'fr';
         const preEmail = urlParams.get('email'), preGrade = urlParams.get('grade');
+        const CANONICAL_DOMAINS = {
+            fr: {
+                agro: "Agro-industrie & Souveraineté Alimentaire",
+                energy: "Énergie, Mines & Transition",
+                banking: "Banque, FinTech & Assurance",
+                logistics: "Logistique, Ports & Supply Chain",
+                health: "Santé, Pharma & Biotechnologies",
+                telecom: "Télécoms, Cloud & Infrastructures",
+                property: "Immobilier, BTP & Grands Travaux",
+                manufacturing: "Industrie manufacturière & Transformation",
+                public: "Secteur public & parapublic",
+                retail: "Distribution, Retail & Négoce"
+            },
+            en: {
+                agro: "Agribusiness & Food Sovereignty",
+                energy: "Energy, Mining & Transition",
+                banking: "Banking, FinTech & Insurance",
+                logistics: "Logistics, Ports & Supply Chain",
+                health: "Healthcare, Pharma & Biotech",
+                telecom: "Telecoms, Cloud & Infrastructure",
+                property: "Real Estate, Construction & Civil Works",
+                manufacturing: "Manufacturing & Processing",
+                public: "Public & Parastatal Sector",
+                retail: "Distribution, Retail & Trading"
+            },
+            es: {
+                agro: "Agroindustria y Soberanía Alimentaria",
+                energy: "Energía, Minería y Transición",
+                banking: "Banca, FinTech y Seguros",
+                logistics: "Logística, Puertos y Cadena de Suministro",
+                health: "Salud, Farmacia y Biotecnología",
+                telecom: "Telecomunicaciones, Cloud e Infraestructura",
+                property: "Inmobiliaria, Construcción y Obra Civil",
+                manufacturing: "Industria Manufacturera y Transformación",
+                public: "Sector Público y Paraestatal",
+                retail: "Distribución, Retail y Comercio"
+            },
+            ar: {
+                agro: "الصناعات الزراعية والسيادة الغذائية",
+                energy: "الطاقة والتعدين والانتقال الطاقي",
+                banking: "البنوك والتكنولوجيا المالية والتأمين",
+                logistics: "اللوجستيات والموانئ وسلاسل الإمداد",
+                health: "الصحة والأدوية والتكنولوجيا الحيوية",
+                telecom: "الاتصالات والحوسبة السحابية والبنية التحتية",
+                property: "العقارات والبناء والأشغال الكبرى",
+                manufacturing: "الصناعة التحويلية والتصنيع",
+                public: "القطاع العام وشبه العام",
+                retail: "التوزيع والتجزئة والتجارة"
+            }
+        };
+        const preSecteur = (urlParams.get('secteur') || '').trim().toLowerCase();
+        if (preSecteur && document.getElementById('domaine') && CANONICAL_DOMAINS.fr[preSecteur]) {
+            document.getElementById('domaine').value = preSecteur;
+        }
         if (preEmail && document.getElementById('email')) document.getElementById('email').value = preEmail;
         if (preGrade && document.getElementById('grade_accreditation')) {
             const gMap = { Grade_I_Praticien:'Praticien Op\u00e9rationnel', Grade_II_Senior:'Senior Advisor', Grade_III_Executive_Fellow:'Executive Fellow' };
@@ -291,7 +348,7 @@
             st('lbl-cooptation', t.lblCoopt); sp('code_cooptation', t.phCoopt);
             st('lbl-domaine', t.lblDomaine); st('opt-default', t.optDefault);
             const ds = document.getElementById('domaine');
-            if (ds && Array.isArray(t.domains)) Array.from(ds.options).filter(o => o.value !== '').forEach((o, i) => { if (t.domains[i]) o.textContent = t.domains[i]; });
+            const dMap = CANONICAL_DOMAINS[currentLang] || CANONICAL_DOMAINS.fr; if (ds) Array.from(ds.options).filter(o => o.value !== '').forEach((o) => { if (dMap[o.value]) o.textContent = dMap[o.value]; });
             st('lbl-linkedin', t.lblLinkedin); sp('linkedin', t.phLinkedin); st('lbl-synthese', t.lblSynthese); sp('synthese', t.phSynthese);
             st('btn-submit', t.btnSubmit); st('ui-notice-legal', t.notice);
         }
@@ -302,7 +359,7 @@
             btn.textContent = t.submitting; btn.disabled = true;
             fetch('https://automation.e-metalabs.com/webhook/cortex-sourcing-expert', {
                 method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ nom: document.getElementById('nom').value, email: document.getElementById('email').value, whatsapp: document.getElementById('whatsapp').value, experience: document.getElementById('experience').value, grade_accreditation: document.getElementById('grade_accreditation')?.value || '', code_cooptation: document.getElementById('code_cooptation')?.value || '', domaine: document.getElementById('domaine').value, linkedin: document.getElementById('linkedin').value, synthese: document.getElementById('synthese').value, source: 'Portail_Expert_Direct', langue: currentLang, timestamp: new Date().toISOString() })
+                body: JSON.stringify({ nom: document.getElementById('nom').value, email: document.getElementById('email').value, whatsapp: document.getElementById('whatsapp').value, experience: document.getElementById('experience').value, grade_accreditation: document.getElementById('grade_accreditation')?.value || '', code_cooptation: document.getElementById('code_cooptation')?.value || '', secteur: document.getElementById('domaine').value, domaine: document.getElementById('domaine').value, linkedin: document.getElementById('linkedin').value, synthese: document.getElementById('synthese').value, source: 'Portail_Expert_Direct', langue: currentLang, timestamp: new Date().toISOString() })
             }).finally(() => { alert(t.alertOk); document.getElementById('expertForm').reset(); btn.textContent = t.btnSubmit; btn.disabled = false; });
         }
         if (window.lucide) window.lucide.createIcons();
