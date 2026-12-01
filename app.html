@@ -1722,7 +1722,7 @@ function selectSector(sectorKey) {
 
         async function fireAutoDetection() {
             const email = document.getElementById('auto-email').value.trim();
-            const phone = document.getElementById('auto-phone').value.trim();
+            const phone = document.getElementById('auto-phone').value.replace(/[\s+().-]/g, '').trim();
             const missionName = document.getElementById('mission_nom').value.trim();
             const missionContext = document.getElementById('mission_contexte').value.trim();
             const status = document.getElementById('modal-status');
@@ -2719,6 +2719,72 @@ applyFolioI18n();
     fixAllFolioEmbeds();
     setInterval(fixAllFolioEmbeds, 800);
   });
+  window.openModal = function(id){
+    const m = document.getElementById(id);
+    if (!m) return;
+    m.classList.remove('hidden');
+    m.style.display = 'flex';
+    m.setAttribute('aria-hidden', 'false');
+  };
+
+  window.closeModal = function(id){
+    const m = document.getElementById(id);
+    if (!m) return;
+    m.classList.add('hidden');
+    m.style.display = 'none';
+    m.setAttribute('aria-hidden', 'true');
+  };
+
+  function refreshTerminalCounter(){
+    const ta = document.getElementById('mission_contexte');
+    if (!ta) return;
+    const len = ta.value.trim().length;
+    document.querySelectorAll('*').forEach((el) => {
+      if (el.children.length === 0 && /\{count\}\s*\/\s*150|^\d+\s*\/\s*150\s*caract/i.test(el.textContent.trim())) {
+        el.textContent = len + ' / 150 caractères minimum';
+        el.style.color = len >= 150 ? '#34d399' : '#d4af37';
+      }
+    });
+  }
+
+  window.handleTerminalSubmission = function(e){
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    const nomEl = document.getElementById('mission_nom');
+    const ctxEl = document.getElementById('mission_contexte');
+    const nom = nomEl ? nomEl.value.trim() : '';
+    const ctx = ctxEl ? ctxEl.value.trim() : '';
+
+    if (!nom) {
+      alert("Veuillez renseigner le champ obligatoire « NOM DE L'ENTITÉ & SECTEUR D'ACTIVITÉ » en haut du formulaire.");
+      if (nomEl) {
+        nomEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        nomEl.focus();
+      }
+      return;
+    }
+    if (ctx.length < 150) {
+      alert("Veuillez décrire votre problématique en 150 caractères minimum (" + ctx.length + "/150 actuellement).");
+      if (ctxEl) ctxEl.focus();
+      return;
+    }
+    try { pendingSaisine = null; } catch(err) {}
+    window.openModal('autoDetectModal');
+    const emailEl = document.getElementById('auto-email');
+    if (emailEl) setTimeout(() => emailEl.focus(), 50);
+  };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const ta = document.getElementById('mission_contexte');
+    if (ta) {
+      ta.addEventListener('input', refreshTerminalCounter);
+      refreshTerminalCounter();
+    }
+    const termForm = document.querySelector('form[onsubmit*="handleTerminalSubmission"]');
+    if (termForm) {
+      termForm.setAttribute('novalidate', 'novalidate');
+      termForm.onsubmit = window.handleTerminalSubmission;
+    }
+  });
 })();
 </script>
 <script id="emeta-action-guard">
@@ -3036,6 +3102,72 @@ applyFolioI18n();
   document.addEventListener('DOMContentLoaded', () => {
     fixAllFolioEmbeds();
     setInterval(fixAllFolioEmbeds, 800);
+  });
+  window.openModal = function(id){
+    const m = document.getElementById(id);
+    if (!m) return;
+    m.classList.remove('hidden');
+    m.style.display = 'flex';
+    m.setAttribute('aria-hidden', 'false');
+  };
+
+  window.closeModal = function(id){
+    const m = document.getElementById(id);
+    if (!m) return;
+    m.classList.add('hidden');
+    m.style.display = 'none';
+    m.setAttribute('aria-hidden', 'true');
+  };
+
+  function refreshTerminalCounter(){
+    const ta = document.getElementById('mission_contexte');
+    if (!ta) return;
+    const len = ta.value.trim().length;
+    document.querySelectorAll('*').forEach((el) => {
+      if (el.children.length === 0 && /\{count\}\s*\/\s*150|^\d+\s*\/\s*150\s*caract/i.test(el.textContent.trim())) {
+        el.textContent = len + ' / 150 caractères minimum';
+        el.style.color = len >= 150 ? '#34d399' : '#d4af37';
+      }
+    });
+  }
+
+  window.handleTerminalSubmission = function(e){
+    if (e) { e.preventDefault(); e.stopPropagation(); }
+    const nomEl = document.getElementById('mission_nom');
+    const ctxEl = document.getElementById('mission_contexte');
+    const nom = nomEl ? nomEl.value.trim() : '';
+    const ctx = ctxEl ? ctxEl.value.trim() : '';
+
+    if (!nom) {
+      alert("Veuillez renseigner le champ obligatoire « NOM DE L'ENTITÉ & SECTEUR D'ACTIVITÉ » en haut du formulaire.");
+      if (nomEl) {
+        nomEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        nomEl.focus();
+      }
+      return;
+    }
+    if (ctx.length < 150) {
+      alert("Veuillez décrire votre problématique en 150 caractères minimum (" + ctx.length + "/150 actuellement).");
+      if (ctxEl) ctxEl.focus();
+      return;
+    }
+    try { pendingSaisine = null; } catch(err) {}
+    window.openModal('autoDetectModal');
+    const emailEl = document.getElementById('auto-email');
+    if (emailEl) setTimeout(() => emailEl.focus(), 50);
+  };
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const ta = document.getElementById('mission_contexte');
+    if (ta) {
+      ta.addEventListener('input', refreshTerminalCounter);
+      refreshTerminalCounter();
+    }
+    const termForm = document.querySelector('form[onsubmit*="handleTerminalSubmission"]');
+    if (termForm) {
+      termForm.setAttribute('novalidate', 'novalidate');
+      termForm.onsubmit = window.handleTerminalSubmission;
+    }
   });
 })();
 </script>
