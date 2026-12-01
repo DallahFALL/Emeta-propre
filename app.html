@@ -2789,130 +2789,14 @@ applyFolioI18n();
 </script>
 <script id="emeta-action-guard">
 (function(){
+  const WEBHOOK_CORTEX_01 = 'https://automation.e-metalabs.com/webhook/reception-saisine';
+
   const PLAN_META = {
     tier1_name: { code: 'Palier_1_Decouverte', fr: 'DIAGNOSTIC DÉCOUVERTE (PALIER 01)', en: 'DISCOVERY DIAGNOSTIC (TIER 01)', es: 'DIAGNÓSTICO DESCUBRIMIENTO (NIVEL 01)', ar: 'تشخيص استكشافي (الباقة 01)' },
     tier2_name: { code: 'Palier_2_Certifie',   fr: 'MANDAT CERTIFIÉ (PALIER 02)',       en: 'CERTIFIED MANDATE (TIER 02)',     es: 'MANDATO CERTIFICADO (NIVEL 02)',       ar: 'تفويض معتمد (الباقة 02)' },
     tier3_name: { code: 'Palier_3_Chambre',    fr: 'CHAMBRE EXÉCUTIVE (PALIER 03)',     en: 'EXECUTIVE CHAMBER (TIER 03)',     es: 'CÁMARA EJECUTIVA (NIVEL 03)',          ar: 'الغرفة التنفيذية (الباقة 03)' }
   };
 
-  window.selectPlan = function(planNameKey, priceId){
-    const key = PLAN_META[planNameKey] ? planNameKey : 'tier2_name';
-    const meta = PLAN_META[key];
-    const lang = (document.documentElement.lang || 'fr').slice(0, 2).toLowerCase();
-    const label = meta[lang] || meta.fr;
-
-    try { selectedPlanKey = key; } catch(e) {}
-    try { if (priceId) selectedPlanPriceId = priceId; } catch(e) {}
-
-    const badge = document.getElementById('badge-plan-selected');
-    if (badge) {
-      badge.dataset.i18n = key;
-      badge.textContent = label;
-    }
-
-    const modalSel = document.getElementById('modalPalierSelect');
-    if (modalSel) modalSel.value = meta.code;
-
-    const statusEl = document.getElementById('terminal-status');
-    if (statusEl) {
-      const priceEl = priceId ? document.getElementById(priceId) : null;
-      const priceTxt = priceEl ? priceEl.textContent.trim() : '';
-      statusEl.textContent = priceTxt ? (label + ' — ' + priceTxt) : label;
-      statusEl.className = 'form-status text-xs font-mono pt-2 text-center text-gold';
-    }
-
-    if (typeof openFolder === 'function') openFolder(0);
-    if (typeof openSubfile === 'function') openSubfile(null, 0, 3);
-
-    setTimeout(() => {
-      const dossierBody = document.querySelector('.dossier[data-folder="0"] .dossier-body');
-      if (dossierBody) dossierBody.scrollTop = 0;
-      const nomInput = document.getElementById('mission_nom');
-      if (nomInput) {
-        nomInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        nomInput.focus();
-      }
-    }, 60);
-  };
-
-  window.openSaisineModal = function(forcedPalier){
-    const m = document.getElementById('saisineModal');
-    if (!m) return;
-    const activeKey = (typeof selectedPlanKey !== 'undefined' && PLAN_META[selectedPlanKey]) ? selectedPlanKey : 'tier1_name';
-    const targetCode = forcedPalier || PLAN_META[activeKey].code;
-    const sel = document.getElementById('modalPalierSelect');
-    if (sel) sel.value = targetCode;
-    m.classList.remove('hidden');
-    m.style.display = 'flex';
-  };
-
-  window.closeSaisineModal = function(){
-    const m = document.getElementById('saisineModal');
-    if (!m) return;
-    m.classList.add('hidden');
-    m.style.display = 'none';
-  };
-
-  document.addEventListener('click', function(e){
-    const tierBtn = e.target.closest('[onclick*="selectPlan"]');
-    if (tierBtn) {
-      e.preventDefault();
-      e.stopPropagation();
-      const attr = tierBtn.getAttribute('onclick') || '';
-      const m = attr.match(/selectPlan\(\s*['"]([^'"]+)['"](?:\s*,\s*['"]([^'"]+)['"])?\s*\)/);
-      window.selectPlan(m ? m[1] : 'tier2_name', m ? m[2] : null);
-    }
-  }, true);
-
-  document.addEventListener('DOMContentLoaded', () => {
-    const btn = document.getElementById('fc-btn-saisine');
-    if (btn) {
-      btn.classList.remove('hidden');
-      btn.style.display = 'inline-flex';
-      btn.onclick = (e) => { e.preventDefault(); window.openSaisineModal(); };
-      if (btn.parentElement && window.innerWidth <= 640) {
-        btn.parentElement.style.flexWrap = 'wrap';
-        btn.parentElement.style.justifyContent = 'center';
-      }
-    }
-  });
-  const CANCEL_I18N = {
-    fr: '\u2190 Annuler / Retour',
-    en: '\u2190 Cancel / Back',
-    es: '\u2190 Cancelar / Volver',
-    ar: '\u0631\u062c\u0648\u0639 / \u0625\u0644\u063a\u0627\u0621 \u2192'
-  };
-  function syncModalCancelLabel(){
-    const lang = (document.documentElement.lang || 'fr').slice(0, 2).toLowerCase();
-    const cBtn = document.getElementById('btn-cancel-saisine');
-    if (cBtn) cBtn.textContent = CANCEL_I18N[lang] || CANCEL_I18N.fr;
-  }
-  document.addEventListener('DOMContentLoaded', () => {
-    syncModalCancelLabel();
-    new MutationObserver(syncModalCancelLabel).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
-    ['saisineModal', 'autoDetectModal'].forEach((id) => {
-      const m = document.getElementById(id);
-      if (m) {
-        m.addEventListener('click', (e) => {
-          if (e.target === m) {
-            m.classList.add('hidden');
-            m.style.display = 'none';
-          }
-        });
-      }
-    });
-  });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') {
-      ['saisineModal', 'autoDetectModal'].forEach((id) => {
-        const m = document.getElementById(id);
-        if (m && !m.classList.contains('hidden')) {
-          m.classList.add('hidden');
-          m.style.display = 'none';
-        }
-      });
-    }
-  });
   const SECTORS_DB = {
     agro: {
       fr: { name: "Agro-industrie & Souveraineté Alimentaire", audit: "Approvisionnement, saisonnalité, rendement agricole/industriel, pertes post-récolte, traçabilité des lots et chaîne du froid.", stress: "Choc climatique/hydrique (-25 % rendement), flambée des intrants (+30 %), rupture de stockage froid et blocage des paiements campagnes.", kpi: "Rendement matière, taux de perte post-récolte, BFR saisonnier (jours), marge brute par filière et DSCR." },
@@ -2976,133 +2860,63 @@ applyFolioI18n();
     }
   };
 
-  function getUiLang(){
+  const PLQ_AXES = {
+    fr: {
+      q: [
+        ["1. Périmètre, actifs & volumes", "Ex. : Capacité de production, hectares, flotte, effectifs..."],
+        ["2. Goulots opérationnels & délais", "Ex. : Pertes, pannes, ruptures de stock, retards..."],
+        ["3. Structure financière & trésorerie", "Ex. : Coûts critiques, BFR, marges, dette, covenants..."],
+        ["4. Arbitrage ou investissement visé", "Ex. : Dimensionner une unité, restructurer le passif..."]
+      ],
+      tags: ["Tension BFR & trésorerie", "Goulot opérationnel critique", "Conformité réglementaire / OHADA", "Rentabilité & maîtrise des coûts", "Dimensionnement CAPEX / Restructuration"],
+      hSec: "SECTEUR CIBLE", hFric: "FRICTIONS IDENTIFIÉES", hGoal: "OBJECTIF DE L'AUDIT",
+      goal: "Identifier les leviers d'optimisation financière et opérationnelle, modéliser les scénarios de résistance et établir un plan d'action priorisé."
+    },
+    en: {
+      q: [
+        ["1. Scope, assets & volumes", "E.g., Production capacity, fleet, headcount..."],
+        ["2. Operational bottlenecks & delays", "E.g., Losses, outages, stockouts, lead-time delays..."],
+        ["3. Financial structure & cash flow", "E.g., Key costs, working capital, margins, debt..."],
+        ["4. Target decision or investment", "E.g., Sizing a facility, restructuring debt, expansion..."]
+      ],
+      tags: ["Working capital & cash strain", "Critical operational bottleneck", "Regulatory & compliance risk", "Margin & cost optimization", "CAPEX sizing & restructuring"],
+      hSec: "TARGET SECTOR", hFric: "IDENTIFIED FRICTIONS", hGoal: "AUDIT OBJECTIVE",
+      goal: "Identify financial and operational optimization levers, model stress-test scenarios, and build a prioritized action plan."
+    },
+    es: {
+      q: [
+        ["1. Alcance, activos y volúmenes", "Ej.: Capacidad productiva, flota, personal..."],
+        ["2. Cuellos operativos y plazos", "Ej.: Pérdidas, paradas, roturas de stock, retrasos..."],
+        ["3. Estructura financiera y liquidez", "Ej.: Costes críticos, circulante, márgenes, deuda..."],
+        ["4. Arbitraje o inversión prevista", "Ej.: Dimensionar planta, reestructurar deuda..."]
+      ],
+      tags: ["Tensión liquidez y circulante", "Cuello operativo crítico", "Riesgo normativo y cumplimiento", "Rentabilidad y control costes", "Dimensionamiento CAPEX / Reestructuración"],
+      hSec: "SECTOR OBJETIVO", hFric: "FRICCIONES IDENTIFICADAS", hGoal: "OBJETIVO DE LA AUDITORÍA",
+      goal: "Identificar palancas de optimización financiera y operativa, modelar escenarios de resistencia y establecer un plan de acción priorizado."
+    },
+    ar: {
+      q: [
+        ["1. النطاق والأصول والكميات", "مثال : الطاقة الإنتاجية، الأسطول، حجم العمليات..."],
+        ["2. نقاط الاختناق والآجال", "مثال : الفواقد، الأعطال، نفاد المخزون، تأخر التسليم..."],
+        ["3. الهيكلة المالية والسيولة", "مثال : التكاليف الحرجة، رأس المال العامل، الهوامش، الديون..."],
+        ["4. القرار أو الاستثمار المستهدف", "مثال : إعادة هيكلة الديون، توسيع الاستثمار..."]
+      ],
+      tags: ["ضغط السيولة ورأس المال العامل", "نقطة اختناق تشغيلية حرجة", "الامتثال التنظيمي والقانوني", "تحسين الهوامش وضبط التكاليف", "تحديد الاستثمار وإعادة الهيكلة"],
+      hSec: "القطاع المستهدف", hFric: "التحديات المرصودة", hGoal: "هدف التدقيق الاستراتيجي",
+      goal: "تحديد رافعات التحسين المالي والتشغيلي ونمذجة اختبارات الصمود وبناء خطة عمل تنفيذية ذات أولوية."
+    }
+  };
+
+  let activePlan = 'tier2_name';
+  let activeSector = 'agro';
+  let activeTags = new Set();
+  let pendingDirectSaisine = null;
+
+  function getLang(){
     const l = (document.documentElement.lang || 'fr').slice(0, 2).toLowerCase();
     return ['fr','en','es','ar'].includes(l) ? l : 'fr';
   }
 
-  window.selectSector = function(sectorKey){
-    const key = SECTORS_DB[sectorKey] ? sectorKey : 'agro';
-    const lang = getUiLang();
-    const info = SECTORS_DB[key][lang] || SECTORS_DB[key].fr;
-
-    try { selectedSectorKey = key; } catch(e) {}
-
-    const hiddenInput = document.getElementById('selected-sector-id');
-    if (hiddenInput) hiddenInput.value = key;
-
-    const termSel = document.getElementById('terminal-sector-select');
-    if (termSel) {
-      Array.from(termSel.options).forEach((opt) => {
-        if (SECTORS_DB[opt.value]) opt.textContent = (SECTORS_DB[opt.value][lang] || SECTORS_DB[opt.value].fr).name;
-      });
-      termSel.value = key;
-    }
-
-    const modalSel = document.getElementById('modalSectorSelect');
-    if (modalSel) modalSel.value = key;
-
-    const termSpan = document.getElementById('terminal-sector-name');
-    if (termSpan) termSpan.textContent = info.name;
-
-    const detailsTitle = document.getElementById('sector-details-active-name');
-    if (detailsTitle) detailsTitle.textContent = info.name;
-
-    const auditEl = document.getElementById('activeSectorAudit');
-    if (auditEl) auditEl.textContent = info.audit;
-
-    const cardsWrap = document.getElementById('sectorDynamicCards');
-    if (cardsWrap) {
-      const paras = cardsWrap.querySelectorAll('p');
-      if (paras[0]) paras[0].textContent = info.audit;
-      if (paras[1]) paras[1].textContent = info.stress;
-      if (paras[2]) paras[2].textContent = info.kpi;
-    }
-
-    document.querySelectorAll('.sector-badge').forEach((btn) => {
-      const bKey = btn.getAttribute('data-sector');
-      const isAct = bKey === key;
-      btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
-      btn.classList.toggle('is-active', isAct);
-      if (isAct) {
-        btn.classList.remove('bg-ebony', 'text-slate-300', 'border-ebonyBorder');
-        btn.classList.add('bg-gold', 'text-ebony', 'border-gold');
-      } else {
-        btn.classList.remove('bg-gold', 'text-ebony', 'border-gold');
-        btn.classList.add('bg-ebony', 'text-slate-300', 'border-ebonyBorder');
-      }
-    });
-  };
-
-  window.initializeSectorMandate = function(){
-    const currentKey = (typeof selectedSectorKey !== 'undefined' && SECTORS_DB[selectedSectorKey]) ? selectedSectorKey : 'agro';
-    window.selectSector(currentKey);
-    if (typeof openFolder === 'function') openFolder(0);
-    if (typeof openSubfile === 'function') openSubfile(null, 0, 3);
-
-    setTimeout(() => {
-      const dossierBody = document.querySelector('.dossier[data-folder="0"] .dossier-body');
-      if (dossierBody) dossierBody.scrollTop = 0;
-      const nomInput = document.getElementById('mission_nom');
-      if (nomInput) {
-        nomInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        nomInput.focus();
-      }
-    }, 60);
-  };
-
-  document.addEventListener('click', function(e){
-    const secBtn = e.target.closest('.sector-badge[data-sector]');
-    if (secBtn) {
-      e.preventDefault();
-      e.stopPropagation();
-      window.selectSector(secBtn.getAttribute('data-sector'));
-      return;
-    }
-    const initBtn = e.target.closest('[onclick*="initializeSectorMandate"]');
-    if (initBtn) {
-      e.preventDefault();
-      e.stopPropagation();
-      window.initializeSectorMandate();
-    }
-  }, true);
-
-  document.addEventListener('DOMContentLoaded', () => {
-    const startKey = (typeof selectedSectorKey !== 'undefined' && SECTORS_DB[selectedSectorKey]) ? selectedSectorKey : 'agro';
-    window.selectSector(startKey);
-    new MutationObserver(() => {
-      const k = (typeof selectedSectorKey !== 'undefined' && SECTORS_DB[selectedSectorKey]) ? selectedSectorKey : 'agro';
-      window.selectSector(k);
-    }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
-  });
-  function fixAllFolioEmbeds(){
-    document.querySelectorAll('iframe.folio-embed').forEach((ifr) => {
-      if (!ifr.dataset.hookedLoad) {
-        ifr.dataset.hookedLoad = '1';
-        ifr.addEventListener('load', () => {
-          if (typeof styleEmbeddedFrame === 'function') styleEmbeddedFrame(ifr);
-          try {
-            const doc = ifr.contentDocument || ifr.contentWindow.document;
-            if (doc && doc.body) {
-              doc.querySelectorAll('main, section, form').forEach((el) => {
-                el.style.visibility = 'visible';
-                el.style.opacity = '1';
-              });
-              const h = Math.max(doc.body.scrollHeight, doc.documentElement.scrollHeight, 780);
-              ifr.style.minHeight = h + 'px';
-            }
-          } catch (e) {}
-        });
-      }
-      if (ifr.getAttribute('src') && typeof styleEmbeddedFrame === 'function') {
-        styleEmbeddedFrame(ifr);
-      }
-    });
-  }
-  document.addEventListener('DOMContentLoaded', () => {
-    fixAllFolioEmbeds();
-    setInterval(fixAllFolioEmbeds, 800);
-  });
   window.openModal = function(id){
     const m = document.getElementById(id);
     if (!m) return;
@@ -3119,17 +2933,166 @@ applyFolioI18n();
     m.setAttribute('aria-hidden', 'true');
   };
 
-  function refreshTerminalCounter(){
+  window.openSaisineModal = function(forcedPalier){
+    const sel = document.getElementById('modalPalierSelect');
+    if (sel) sel.value = forcedPalier || PLAN_META[activePlan].code;
+    const mSec = document.getElementById('modalSectorSelect');
+    if (mSec) mSec.value = activeSector;
+    window.openModal('saisineModal');
+  };
+
+  window.closeSaisineModal = function(){
+    window.closeModal('saisineModal');
+  };
+
+  window.updateCharCounter = function(el){
+    const ta = el || document.getElementById('mission_contexte');
+    const len = ta ? ta.value.trim().length : 0;
+    const counter = document.getElementById('context-counter');
+    if (counter) {
+      counter.removeAttribute('data-i18n');
+      counter.textContent = len + ' / 150 caractères minimum';
+      counter.style.color = len >= 150 ? '#34d399' : '#fbbf24';
+    }
+    const btn = document.getElementById('ui-btn-analyse');
+    if (btn) {
+      btn.disabled = len < 150;
+      if (len >= 150) btn.removeAttribute('disabled');
+      else btn.setAttribute('disabled', 'disabled');
+    }
+  };
+
+  window.renderPlaquetteBox = function(){
+    const lang = getLang();
+    const ui = PLQ_AXES[lang] || PLQ_AXES.fr;
+    const secInfo = SECTORS_DB[activeSector][lang] || SECTORS_DB[activeSector].fr;
+    const titleEl = document.getElementById('plaquette-sector-title');
+    const qGrid = document.getElementById('plaquette-questions-grid');
+    const tagsList = document.getElementById('plaquette-tags-list');
+    if (titleEl) titleEl.textContent = secInfo.name;
+    if (qGrid && qGrid.children.length === 0) {
+      qGrid.innerHTML = ui.q.map((pair, i) =>
+        `<div class="space-y-1"><label for="plq-q-${i}" class="block text-[11px] font-mono text-slate-300">${pair[0]}</label><input id="plq-q-${i}" type="text" placeholder="${pair[1]}" class="w-full px-3 py-2 rounded-xl bg-ebonyCard border border-ebonyBorder text-white text-xs focus:outline-none focus:border-gold transition font-mono" /></div>`
+      ).join('');
+    }
+    if (tagsList) {
+      activeTags.clear();
+      tagsList.innerHTML = ui.tags.map((t) =>
+        `<button type="button" data-tag="${t.replace(/"/g, '&quot;')}" class="plq-tag-btn px-2.5 py-1 rounded-lg bg-ebonyCard border border-ebonyBorder text-[11px] font-mono text-slate-300 hover:border-gold transition cursor-pointer">+ ${t}</button>`
+      ).join('');
+    }
+  };
+
+  window.synthesizeSectorBrief = function(){
+    const lang = getLang();
+    const ui = PLQ_AXES[lang] || PLQ_AXES.fr;
+    const secInfo = SECTORS_DB[activeSector][lang] || SECTORS_DB[activeSector].fr;
+    const answers = [];
+    for (let i = 0; i < 4; i++) {
+      const inp = document.getElementById('plq-q-' + i);
+      const val = inp ? inp.value.trim() : '';
+      if (val) answers.push(`- ${ui.q[i][0]} : ${val}`);
+    }
+    const tagsArr = Array.from(activeTags);
+    const lines = [
+      `[${ui.hSec} : ${secInfo.name.toUpperCase()}]`,
+      ...answers,
+      tagsArr.length ? `[${ui.hFric}] : ${tagsArr.join(' ; ')}.` : `[${ui.hFric}] : ${secInfo.audit}`,
+      `[${ui.hGoal}] : ${ui.goal}`
+    ];
     const ta = document.getElementById('mission_contexte');
-    if (!ta) return;
-    const len = ta.value.trim().length;
-    document.querySelectorAll('*').forEach((el) => {
-      if (el.children.length === 0 && /\{count\}\s*\/\s*150|^\d+\s*\/\s*150\s*caract/i.test(el.textContent.trim())) {
-        el.textContent = len + ' / 150 caractères minimum';
-        el.style.color = len >= 150 ? '#34d399' : '#d4af37';
-      }
+    if (ta) {
+      ta.value = lines.join('\n');
+      window.updateCharCounter(ta);
+      ta.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      ta.focus();
+    }
+  };
+
+  window.selectPlan = function(planNameKey, priceId){
+    activePlan = PLAN_META[planNameKey] ? planNameKey : 'tier2_name';
+    const meta = PLAN_META[activePlan];
+    const label = meta[getLang()] || meta.fr;
+    try { selectedPlanKey = activePlan; } catch(e) {}
+
+    const badge = document.getElementById('badge-plan-selected');
+    if (badge) {
+      badge.dataset.i18n = activePlan;
+      badge.textContent = label;
+    }
+    const modalSel = document.getElementById('modalPalierSelect');
+    if (modalSel) modalSel.value = meta.code;
+
+    const statusEl = document.getElementById('terminal-status');
+    if (statusEl) {
+      const priceEl = priceId ? document.getElementById(priceId) : null;
+      const priceTxt = priceEl ? priceEl.textContent.trim() : '';
+      statusEl.textContent = priceTxt ? `${label} — ${priceTxt}` : label;
+      statusEl.className = 'form-status text-xs font-mono pt-2 text-center text-gold';
+    }
+
+    if (typeof openFolder === 'function') openFolder(0);
+    if (typeof openSubfile === 'function') openSubfile(null, 0, 3);
+    setTimeout(() => {
+      const nomInput = document.getElementById('mission_nom');
+      if (nomInput) { nomInput.scrollIntoView({ behavior: 'smooth', block: 'center' }); nomInput.focus(); }
+    }, 60);
+  };
+
+  window.selectSector = function(sectorKey){
+    activeSector = SECTORS_DB[sectorKey] ? sectorKey : 'agro';
+    const lang = getLang();
+    const info = SECTORS_DB[activeSector][lang] || SECTORS_DB[activeSector].fr;
+    try { selectedSectorKey = activeSector; } catch(e) {}
+
+    const hiddenInput = document.getElementById('selected-sector-id');
+    if (hiddenInput) hiddenInput.value = activeSector;
+
+    const termSel = document.getElementById('terminal-sector-select');
+    if (termSel) {
+      Array.from(termSel.options).forEach((opt) => {
+        if (SECTORS_DB[opt.value]) opt.textContent = (SECTORS_DB[opt.value][lang] || SECTORS_DB[opt.value].fr).name;
+      });
+      termSel.value = activeSector;
+    }
+    const modalSel = document.getElementById('modalSectorSelect');
+    if (modalSel) modalSel.value = activeSector;
+
+    const detailsTitle = document.getElementById('sector-details-active-name');
+    if (detailsTitle) detailsTitle.textContent = info.name;
+
+    const cardsWrap = document.getElementById('sectorDynamicCards');
+    if (cardsWrap) {
+      const paras = cardsWrap.querySelectorAll('p');
+      if (paras[0]) paras[0].textContent = info.audit;
+      if (paras[1]) paras[1].textContent = info.stress;
+      if (paras[2]) paras[2].textContent = info.kpi;
+    }
+
+    document.querySelectorAll('.sector-badge').forEach((btn) => {
+      const isAct = btn.getAttribute('data-sector') === activeSector;
+      btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+      btn.classList.toggle('is-active', isAct);
+      btn.classList.toggle('bg-gold', isAct);
+      btn.classList.toggle('text-ebony', isAct);
+      btn.classList.toggle('border-gold', isAct);
+      btn.classList.toggle('bg-ebony', !isAct);
+      btn.classList.toggle('text-slate-300', !isAct);
+      btn.classList.toggle('border-ebonyBorder', !isAct);
     });
-  }
+
+    window.renderPlaquetteBox();
+  };
+
+  window.initializeSectorMandate = function(){
+    window.selectSector(activeSector);
+    if (typeof openFolder === 'function') openFolder(0);
+    if (typeof openSubfile === 'function') openSubfile(null, 0, 3);
+    setTimeout(() => {
+      const nomInput = document.getElementById('mission_nom');
+      if (nomInput) { nomInput.scrollIntoView({ behavior: 'smooth', block: 'center' }); nomInput.focus(); }
+    }, 60);
+  };
 
   window.handleTerminalSubmission = function(e){
     if (e) { e.preventDefault(); e.stopPropagation(); }
@@ -3140,33 +3103,200 @@ applyFolioI18n();
 
     if (!nom) {
       alert("Veuillez renseigner le champ obligatoire « NOM DE L'ENTITÉ & SECTEUR D'ACTIVITÉ » en haut du formulaire.");
-      if (nomEl) {
-        nomEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        nomEl.focus();
-      }
+      if (nomEl) { nomEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); nomEl.focus(); }
       return;
     }
     if (ctx.length < 150) {
-      alert("Veuillez décrire votre problématique en 150 caractères minimum (" + ctx.length + "/150 actuellement).");
+      alert("Veuillez décrire votre problématique en 150 caractères minimum (" + ctx.length + "/150).");
       if (ctxEl) ctxEl.focus();
       return;
     }
-    try { pendingSaisine = null; } catch(err) {}
+    pendingDirectSaisine = null;
     window.openModal('autoDetectModal');
     const emailEl = document.getElementById('auto-email');
     if (emailEl) setTimeout(() => emailEl.focus(), 50);
   };
 
+  window.fireAutoDetection = async function(){
+    const email = (document.getElementById('auto-email')?.value || '').trim();
+    const phone = (document.getElementById('auto-phone')?.value || '').replace(/[\s+().-]/g, '').trim();
+    const missionName = (document.getElementById('mission_nom')?.value || '').trim();
+    const missionContext = (document.getElementById('mission_contexte')?.value || '').trim();
+    const status = document.getElementById('modal-status');
+    const submitBtn = document.getElementById('btn-fire-ia');
+
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !/^[0-9]{8,15}$/.test(phone)) {
+      if (status) {
+        status.textContent = "Veuillez saisir un e-mail valide et un numéro WhatsApp avec indicatif (ex. 221770000000).";
+        status.className = "form-status text-xs font-mono text-rose-400";
+      }
+      return;
+    }
+    if (!missionName || missionContext.length < 150) {
+      if (status) {
+        status.textContent = "Renseignez le nom de l'entité et une problématique d'au moins 150 caractères.";
+        status.className = "form-status text-xs font-mono text-rose-400";
+      }
+      return;
+    }
+
+    const selectedPalier = pendingDirectSaisine?.palier || PLAN_META[activePlan].code;
+    const selectedSector = pendingDirectSaisine?.secteur || document.getElementById('terminal-sector-select')?.value || activeSector;
+    const formData = new FormData();
+    formData.set('mission_nom', missionName);
+    formData.set('entreprise', pendingDirectSaisine?.entreprise || missionName);
+    formData.set('mission_contexte', missionContext);
+    formData.set('email', email);
+    formData.set('telephone', phone);
+    formData.set('whatsapp', phone);
+    formData.set('secteur', selectedSector);
+    formData.set('secteur_selectionne', selectedSector);
+    formData.set('palier', selectedPalier);
+    const pCode = (document.getElementById('mission_pack_code')?.value || '').trim().toUpperCase();
+    if (pCode) formData.set('pack_code', pCode);
+    if (document.getElementById('auto-option-b')?.checked) {
+      formData.set('option_b_detectee', 'true');
+      formData.set('option_b', 'true');
+    }
+    formData.set('langue', getLang());
+    formData.set('currency', typeof selectedCurrency !== 'undefined' ? selectedCurrency : 'XOF');
+    formData.set('devise', typeof selectedCurrency !== 'undefined' ? selectedCurrency : 'XOF');
+    formData.set('source', 'CORTEX_01');
+    const file = document.getElementById('user-file')?.files?.[0];
+    if (file) formData.set('piece_justificative', file, file.name);
+
+    if (status) {
+      status.textContent = "Scellement SHA-256 et transmission vers CORTEX 01 en cours...";
+      status.className = "form-status text-xs font-mono text-gold animate-pulse";
+    }
+    if (submitBtn) submitBtn.disabled = true;
+
+    try {
+      const response = await fetch(WEBHOOK_CORTEX_01, { method: 'POST', body: formData });
+      const payload = await response.json();
+      if (!response.ok || !payload.reference_mission) {
+        throw new Error(payload.error || ("Erreur serveur HTTP " + response.status));
+      }
+      const ref = String(payload.reference_mission).trim();
+      const refEl = document.getElementById('mandate-reference');
+      if (refEl) refEl.textContent = ref;
+      const trackInp = document.getElementById('missionInput');
+      if (trackInp) trackInp.value = ref;
+      if (status) {
+        status.textContent = "Mandat scellé avec succès : " + ref;
+        status.className = "form-status text-xs font-mono text-emerald-400";
+      }
+      window.closeModal('autoDetectModal');
+      pendingDirectSaisine = null;
+      if (typeof openFolder === 'function') openFolder(1);
+      if (typeof openSubfile === 'function') openSubfile(null, 1, 0);
+      if (typeof simulateVerification === 'function') await simulateVerification(ref);
+    } catch (err) {
+      console.error('CORTEX_01 error:', err);
+      if (status) {
+        status.textContent = "Échec de transmission : " + err.message;
+        status.className = "form-status text-xs font-mono text-rose-400";
+      }
+    } finally {
+      if (submitBtn) submitBtn.disabled = false;
+    }
+  };
+
+  window.handleSaisineSubmit = function(e){
+    if (e) e.preventDefault();
+    const nom = (document.getElementById('modalEntreprise')?.value || '').trim();
+    const email = (document.getElementById('modalEmail')?.value || '').trim();
+    const whatsapp = (document.getElementById('modalWhatsapp')?.value || '').trim();
+    const sector = document.getElementById('modalSectorSelect')?.value || activeSector;
+    const palier = document.getElementById('modalPalierSelect')?.value || PLAN_META[activePlan].code;
+    const contexte = (document.getElementById('modalDesc')?.value || '').trim();
+
+    pendingDirectSaisine = { entreprise: nom, email, whatsapp, secteur: sector, palier };
+    window.selectSector(sector);
+    const nomEl = document.getElementById('mission_nom');
+    const ctxEl = document.getElementById('mission_contexte');
+    const emEl = document.getElementById('auto-email');
+    const phEl = document.getElementById('auto-phone');
+    if (nomEl) nomEl.value = nom;
+    if (ctxEl) { ctxEl.value = contexte; window.updateCharCounter(ctxEl); }
+    if (emEl) emEl.value = email;
+    if (phEl) phEl.value = whatsapp;
+    const mOpt = Boolean(document.getElementById('modal-option-b')?.checked);
+    const aOpt = document.getElementById('auto-option-b');
+    if (aOpt) aOpt.checked = mOpt;
+
+    window.closeSaisineModal();
+    window.openModal('autoDetectModal');
+    window.fireAutoDetection();
+  };
+
+  document.addEventListener('click', function(e){
+    const tierBtn = e.target.closest('[onclick*="selectPlan"]');
+    if (tierBtn) {
+      e.preventDefault(); e.stopPropagation();
+      const attr = tierBtn.getAttribute('onclick') || '';
+      const m = attr.match(/selectPlan\(\s*['"]([^'"]+)['"](?:\s*,\s*['"]([^'"]+)['"])?\s*\)/);
+      window.selectPlan(m ? m[1] : 'tier2_name', m ? m[2] : null);
+      return;
+    }
+    const secBtn = e.target.closest('.sector-badge[data-sector]');
+    if (secBtn) {
+      e.preventDefault(); e.stopPropagation();
+      window.selectSector(secBtn.getAttribute('data-sector'));
+      return;
+    }
+    const initBtn = e.target.closest('[onclick*="initializeSectorMandate"]');
+    if (initBtn) {
+      e.preventDefault(); e.stopPropagation();
+      window.initializeSectorMandate();
+      return;
+    }
+    const synthBtn = e.target.closest('[onclick*="synthesizeSectorBrief"]');
+    if (synthBtn) {
+      e.preventDefault(); e.stopPropagation();
+      window.synthesizeSectorBrief();
+      return;
+    }
+    const tagBtn = e.target.closest('.plq-tag-btn');
+    if (tagBtn) {
+      e.preventDefault();
+      const tag = tagBtn.getAttribute('data-tag') || '';
+      const on = !activeTags.has(tag);
+      on ? activeTags.add(tag) : activeTags.delete(tag);
+      tagBtn.classList.toggle('bg-gold/20', on);
+      tagBtn.classList.toggle('border-gold', on);
+      tagBtn.classList.toggle('text-gold', on);
+    }
+  }, true);
+
   document.addEventListener('DOMContentLoaded', () => {
+    const sBtn = document.getElementById('fc-btn-saisine');
+    if (sBtn) {
+      sBtn.classList.remove('hidden');
+      sBtn.style.display = 'inline-flex';
+      sBtn.onclick = (e) => { e.preventDefault(); window.openSaisineModal(); };
+    }
     const ta = document.getElementById('mission_contexte');
     if (ta) {
-      ta.addEventListener('input', refreshTerminalCounter);
-      refreshTerminalCounter();
+      ta.addEventListener('input', () => window.updateCharCounter(ta));
+      window.updateCharCounter(ta);
     }
     const termForm = document.querySelector('form[onsubmit*="handleTerminalSubmission"]');
     if (termForm) {
       termForm.setAttribute('novalidate', 'novalidate');
       termForm.onsubmit = window.handleTerminalSubmission;
+    }
+    window.selectSector(activeSector);
+    ['saisineModal', 'autoDetectModal'].forEach((id) => {
+      const m = document.getElementById(id);
+      if (m) m.addEventListener('click', (e) => { if (e.target === m) window.closeModal(id); });
+    });
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      window.closeModal('saisineModal');
+      window.closeModal('autoDetectModal');
     }
   });
 })();
