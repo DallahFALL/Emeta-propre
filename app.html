@@ -251,6 +251,30 @@
   }
 }
 </style>
+<style id="emeta-embed-height-fix">
+.dossier-body.has-embed {
+  display: flex !important;
+  flex-direction: column !important;
+  min-height: 76vh !important;
+  padding: 0 !important;
+}
+.embed-pane.active {
+  display: flex !important;
+  flex-direction: column !important;
+  flex: 1 1 auto !important;
+  min-height: 76vh !important;
+  width: 100% !important;
+}
+iframe.folio-embed {
+  display: block !important;
+  width: 100% !important;
+  flex: 1 1 auto !important;
+  min-height: 76vh !important;
+  height: 100% !important;
+  border: 0 !important;
+  background: #0a192f !important;
+}
+</style>
 </head>
 <body class="bg-ebony text-slate-100 antialiased selection:bg-gold selection:text-ebony">
 <div class="sovereign-frame">
@@ -2667,6 +2691,34 @@ applyFolioI18n();
       window.selectSector(k);
     }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   });
+  function fixAllFolioEmbeds(){
+    document.querySelectorAll('iframe.folio-embed').forEach((ifr) => {
+      if (!ifr.dataset.hookedLoad) {
+        ifr.dataset.hookedLoad = '1';
+        ifr.addEventListener('load', () => {
+          if (typeof styleEmbeddedFrame === 'function') styleEmbeddedFrame(ifr);
+          try {
+            const doc = ifr.contentDocument || ifr.contentWindow.document;
+            if (doc && doc.body) {
+              doc.querySelectorAll('main, section, form').forEach((el) => {
+                el.style.visibility = 'visible';
+                el.style.opacity = '1';
+              });
+              const h = Math.max(doc.body.scrollHeight, doc.documentElement.scrollHeight, 780);
+              ifr.style.minHeight = h + 'px';
+            }
+          } catch (e) {}
+        });
+      }
+      if (ifr.getAttribute('src') && typeof styleEmbeddedFrame === 'function') {
+        styleEmbeddedFrame(ifr);
+      }
+    });
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    fixAllFolioEmbeds();
+    setInterval(fixAllFolioEmbeds, 800);
+  });
 })();
 </script>
 <script id="emeta-action-guard">
@@ -2956,6 +3008,34 @@ applyFolioI18n();
       const k = (typeof selectedSectorKey !== 'undefined' && SECTORS_DB[selectedSectorKey]) ? selectedSectorKey : 'agro';
       window.selectSector(k);
     }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  });
+  function fixAllFolioEmbeds(){
+    document.querySelectorAll('iframe.folio-embed').forEach((ifr) => {
+      if (!ifr.dataset.hookedLoad) {
+        ifr.dataset.hookedLoad = '1';
+        ifr.addEventListener('load', () => {
+          if (typeof styleEmbeddedFrame === 'function') styleEmbeddedFrame(ifr);
+          try {
+            const doc = ifr.contentDocument || ifr.contentWindow.document;
+            if (doc && doc.body) {
+              doc.querySelectorAll('main, section, form').forEach((el) => {
+                el.style.visibility = 'visible';
+                el.style.opacity = '1';
+              });
+              const h = Math.max(doc.body.scrollHeight, doc.documentElement.scrollHeight, 780);
+              ifr.style.minHeight = h + 'px';
+            }
+          } catch (e) {}
+        });
+      }
+      if (ifr.getAttribute('src') && typeof styleEmbeddedFrame === 'function') {
+        styleEmbeddedFrame(ifr);
+      }
+    });
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    fixAllFolioEmbeds();
+    setInterval(fixAllFolioEmbeds, 800);
   });
 })();
 </script>
