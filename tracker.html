@@ -951,5 +951,76 @@
     })();
   </script>
 
+<script id="emeta-tracker-i18n-guard">
+(function(){
+  const TRK_DICT = {
+    fr: {
+      deliverableReady: "Livrable exécutif certifié prêt au téléchargement",
+      optBKicker: "OPTION B • MISE EN ŒUVRE TERRAIN À LA DEMANDE",
+      optBSla: "SLA Attribution : 2h",
+      optBDesc: "Besoin d'un accompagnement opérationnel pour exécuter les recommandations de ce rapport ? Mobilisez un Expert Accrédité du Collège E-META LABS (accord préalable sur devis direct, consignation en séquestre avant démarrage).",
+      optBCta: "→ Solliciter un Expert Accrédité pour ce rapport"
+    },
+    en: {
+      deliverableReady: "Certified executive deliverable ready for download",
+      optBKicker: "OPTION B • ON-DEMAND FIELD IMPLEMENTATION",
+      optBSla: "Assignment SLA: 2h",
+      optBDesc: "Need operational support to execute the recommendations of this report? Mobilize an Accredited Expert from the E-META LABS College (prior agreement on direct quote, escrow deposit before kickoff).",
+      optBCta: "→ Request an Accredited Expert for this report"
+    },
+    es: {
+      deliverableReady: "Entregable ejecutivo certificado listo para descargar",
+      optBKicker: "OPCIÓN B • IMPLEMENTACIÓN EN TERRENO BAJO DEMANDA",
+      optBSla: "SLA Asignación: 2h",
+      optBDesc: "¿Necesita acompañamiento operativo para ejecutar las recomendaciones de este informe? Movilice un Experto Acreditado del Colegio E-META LABS (acuerdo previo sobre presupuesto directo, depósito en garantía antes del inicio).",
+      optBCta: "→ Solicitar un Experto Acreditado para este informe"
+    },
+    ar: {
+      deliverableReady: "المخرج التنفيذي المعتمد جاهز للتحميل",
+      optBKicker: "الخيار ب • التنفيذ الميداني عند الطلب",
+      optBSla: "مهلة التعيين: ساعتان (SLA)",
+      optBDesc: "هل تحتاج إلى مرافقة تشغيلية لتنفيذ توصيات هذا التقرير؟ عبّئ خبيراً معتمداً من مجمع E-META LABS (اتفاق مسبق على عرض سعر مباشر وإيداع الضمان قبل الانطلاق).",
+      optBCta: "← طلب خبير معتمد لتنفيذ هذا التقرير"
+    }
+  };
+
+  function detectTrackerLang(){
+    const u = (new URLSearchParams(window.location.search).get('lang') || '').slice(0, 2).toLowerCase();
+    const d = (document.documentElement.lang || '').slice(0, 2).toLowerCase();
+    const s = (localStorage.getItem('emeta_lang') || '').slice(0, 2).toLowerCase();
+    return ['fr','en','es','ar'].includes(u) ? u : (['fr','en','es','ar'].includes(d) ? d : (['fr','en','es','ar'].includes(s) ? s : 'fr'));
+  }
+
+  function applyTrackerStaticI18n(){
+    const lang = detectTrackerLang();
+    const t = TRK_DICT[lang] || TRK_DICT.fr;
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    let node;
+    while ((node = walker.nextNode())) {
+      const txt = node.nodeValue.replace(/\s+/g, ' ').trim();
+      if (!txt) continue;
+      if (/Livrable exécutif certifié prêt au téléchargement|Certified executive deliverable ready|Entregable ejecutivo certificado|المخرج التنفيذي المعتمد جاهز للتحميل/i.test(txt)) {
+        node.nodeValue = t.deliverableReady;
+      } else if (/OPTION B\s*•\s*MISE EN ŒUVRE TERRAIN|OPTION B\s*•\s*ON-DEMAND|OPCIÓN B\s*•\s*IMPLEMENTACIÓN|الخيار ب\s*•\s*التنفيذ الميداني/i.test(txt)) {
+        node.nodeValue = t.optBKicker;
+      } else if (/SLA Attribution\s*:\s*2h|Assignment SLA:\s*2h|SLA Asignación:\s*2h|مهلة التعيين:\s*ساعتان/i.test(txt)) {
+        node.nodeValue = t.optBSla;
+      } else if (/Besoin d'un accompagnement opérationnel|Need operational support to execute|¿Necesita acompañamiento operativo|هل تحتاج إلى مرافقة تشغيلية/i.test(txt)) {
+        node.nodeValue = t.optBDesc;
+      } else if (/Solliciter un Expert Accrédité pour ce rapport|Request an Accredited Expert|Solicitar un Experto Acreditado|طلب خبير معتمد لتنفيذ هذا التقرير/i.test(txt)) {
+        node.nodeValue = t.optBCta;
+      }
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    applyTrackerStaticI18n();
+    setTimeout(applyTrackerStaticI18n, 250);
+    setTimeout(applyTrackerStaticI18n, 1000);
+    new MutationObserver(applyTrackerStaticI18n).observe(document.body, { childList: true, subtree: true });
+    new MutationObserver(applyTrackerStaticI18n).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  });
+})();
+</script>
 </body>
 </html>
