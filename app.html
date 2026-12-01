@@ -653,7 +653,19 @@
                         </div>
                         <div class="selected-sector-row">
                             <span class="text-slate-400 block text-[10px]" data-i18n="terminal.sector.selected">SECTEUR DU MANDAT</span>
-                            <strong id="terminal-sector-name" class="text-white" data-i18n="sector.agro">Agro-industrie &amp; Souveraineté Alimentaire</strong>
+                            <select id="terminal-sector-select" aria-label="Secteur du mandat" onchange="selectSector(this.value)" class="mt-1 w-full bg-ebony border border-gold/40 text-white text-xs font-mono font-semibold rounded-lg px-3 py-2 focus:outline-none focus:border-gold cursor-pointer">
+    <option value="agro">Agro-industrie &amp; Souveraineté Alimentaire</option>
+    <option value="energy">Énergie, Mines &amp; Transition</option>
+    <option value="banking">Banque, FinTech &amp; Assurance</option>
+    <option value="logistics">Logistique, Ports &amp; Supply Chain</option>
+    <option value="health">Santé, Pharma &amp; Biotechnologies</option>
+    <option value="telecom">Télécoms, Cloud &amp; Infrastructures</option>
+    <option value="property">Immobilier, BTP &amp; Grands Travaux</option>
+    <option value="manufacturing">Industrie manufacturière &amp; Transformation</option>
+    <option value="public">Secteur public &amp; parapublic</option>
+    <option value="retail">Distribution, Retail &amp; Négoce</option>
+</select>
+<span id="terminal-sector-name" class="hidden">Agro-industrie &amp; Souveraineté Alimentaire</span>
                         </div>
                     </div>
 
@@ -2493,6 +2505,168 @@ applyFolioI18n();
       });
     }
   });
+  const SECTORS_DB = {
+    agro: {
+      fr: { name: "Agro-industrie & Souveraineté Alimentaire", audit: "Approvisionnement, saisonnalité, rendement agricole/industriel, pertes post-récolte, traçabilité des lots et chaîne du froid.", stress: "Choc climatique/hydrique (-25 % rendement), flambée des intrants (+30 %), rupture de stockage froid et blocage des paiements campagnes.", kpi: "Rendement matière, taux de perte post-récolte, BFR saisonnier (jours), marge brute par filière et DSCR." },
+      en: { name: "Agribusiness & Food Sovereignty", audit: "Sourcing, seasonality, agricultural/industrial yield, post-harvest losses, batch traceability and cold chain.", stress: "Climate/water shock (-25% yield), input price spike (+30%), cold storage outage and seasonal payment delays.", kpi: "Material yield, post-harvest loss rate, seasonal working capital days, gross margin by value chain and DSCR." },
+      es: { name: "Agroindustria y Soberanía Alimentaria", audit: "Abastecimiento, estacionalidad, rendimiento agrícola/industrial, pérdidas poscosecha, trazabilidad de lotes y cadena de frío.", stress: "Choque climático (-25 % rendimiento), alza de insumos (+30 %), fallo de frío y retrasos de cobro de campaña.", kpi: "Rendimiento de materia, tasa de merma poscosecha, días de capital circulante, margen bruto y DSCR." },
+      ar: { name: "الصناعات الزراعية والسيادة الغذائية", audit: "التوريد، الموسمية، المردود الزراعي والصناعي، خسائر ما بعد الحصاد، تتبع الدفعات وسلسلة التبريد.", stress: "صدمة مناخية (-25% في المردود)، ارتفاع أسعار المدخلات (+30%)، انقطاع التبريد وتأخر مستحقات المواسم.", kpi: "مردود المواد الخام، نسبة الفاقد، أيام رأس المال العامل، الهامش الإجمالي ونسبة تغطية الدين." }
+    },
+    energy: {
+      fr: { name: "Énergie, Mines & Transition", audit: "Contrats PPA/concessions, disponibilité technique (MWc/BESS), structure de dette projet sans recours, covenants et contenu local.", stress: "Retard de règlement acheteur public (+60 j DSO), activation cash sweep, dérive CAPEX (+20 %) et révision tarifaire (-12 %).", kpi: "Disponibilité technique (%), DSO PPA, ratio Dette Nette/Dividendes, DSCR consolidé et coût actualisé (LCOE)." },
+      en: { name: "Energy, Mining & Transition", audit: "PPA/concession contracts, technical availability (MWp/BESS), non-recourse project debt structure, covenants and local content.", stress: "Offtaker payment delay (+60d DSO), cash sweep trigger, CAPEX overrun (+20%) and tariff revision (-12%).", kpi: "Technical availability (%), PPA DSO, Net Debt/Dividends ratio, consolidated DSCR and LCOE." },
+      es: { name: "Energía, Minería y Transición", audit: "Contratos PPA/concesiones, disponibilidad técnica (MWp/BESS), deuda de proyecto sin recurso, covenants y contenido local.", stress: "Retraso de pago PPA (+60 días DSO), activación de cash sweep, sobrecoste CAPEX (+20 %) y ajuste tarifario (-12 %).", kpi: "Disponibilidad técnica (%), DSO PPA, ratio Deuda Neta/Dividendos, DSCR consolidado y LCOE." },
+      ar: { name: "الطاقة والتعدين والانتقال الطاقي", audit: "عقود شراء الطاقة PPA والامتيازات، الجاهزية الفنية، هيكلة ديون المشاريع، التعهدات البنكية والمحتوى المحلي.", stress: "تأخر سداد المشتري العمومي (+60 يوماً)، تفعيل الحجز النقدي، تجاوز النفقات الرأسمالية (+20%) ومراجعة التعريفة (-12%).", kpi: "الجاهزية الفنية (%)، متوسط أيام التحصيل، نسبة صافي الدين للتوزيعات، DSCR الموحد وتكلفة الإنتاج." }
+    },
+    banking: {
+      fr: { name: "Banque, FinTech & Assurance", audit: "Adéquation des fonds propres (Bâle II/III UMOA), qualité du portefeuille (NPL), liquidité, conformité LBC/FT et résilience SI.", stress: "Hausse brutale du coût du risque (+250 bps), retrait massif de dépôts (-15 %), choc de taux souverains et incident cyber paiement.", kpi: "Ratio de solvabilité, taux de créances douteuses (NPL), coefficient d'exploitation, LCR et ROE." },
+      en: { name: "Banking, FinTech & Insurance", audit: "Capital adequacy (Basel II/III), loan book quality (NPL), liquidity ratios, AML/CFT compliance and core IT resilience.", stress: "Sharp spike in cost of risk (+250 bps), deposit outflow (-15%), sovereign rate shock and payment cyber incident.", kpi: "Capital adequacy ratio, NPL ratio, cost-to-income ratio, LCR and ROE." },
+      es: { name: "Banca, FinTech y Seguros", audit: "Suficiencia de capital (Basilea II/III), calidad de cartera (NPL), liquidez, cumplimiento PLA/FT y resiliencia tecnológica.", stress: "Repunte del coste del riesgo (+250 pbs), salida de depósitos (-15 %), choque soberano e incidente cibernético.", kpi: "Ratio de solvencia, tasa de morosidad (NPL), ratio de eficiencia, LCR y ROE." },
+      ar: { name: "البنوك والتكنولوجيا المالية والتأمين", audit: "كفاية رأس المال، جودة المحفظة الائتمانية، نسب السيولة، الامتثال لمكافحة غسل الأموال ومرونة الأنظمة.", stress: "ارتفاع حاد في تكلفة المخاطر (+250 نقطة أساس)، سحب الودائع (-15%)، صدمة أسعار الفائدة وهجوم سيبراني.", kpi: "نسبة الملاءة المالية، نسبة القروض المتعثرة، معامل التشغيل، نسبة تغطية السيولة والعائد على حقوق الملكية." }
+    },
+    logistics: {
+      fr: { name: "Logistique, Ports & Supply Chain", audit: "Temps de rotation corridor, taux d'immobilisation flotte, refacturation des débours douaniers (TRIE) et conformité chaîne du froid.", stress: "Flambée gasoil (+20 % sans surcharge), blocage frontalier (15 jours), baisse des volumes (-15 %) et hausse taux (+200 bps).", kpi: "Rotation A/R (jours), CA mensuel/camion, disponibilité flotte (%), BFR douanier et taux d'avarie." },
+      en: { name: "Logistics, Ports & Supply Chain", audit: "Corridor turnaround time, fleet downtime rate, customs disbursement rebilling and cold chain compliance.", stress: "Fuel spike (+20% unhedged), border blockade (15 days), freight volume drop (-15%) and rate hike (+200 bps).", kpi: "Round-trip days, monthly revenue/truck, fleet availability (%), customs working capital and claim rate." },
+      es: { name: "Logística, Puertos y Cadena de Suministro", audit: "Tiempos de rotación en corredor, inmovilización de flota, refacturación aduanera y cumplimiento de cadena de frío.", stress: "Alza del diésel (+20 % sin recargo), bloqueo fronterizo (15 días), caída de carga (-15 %) y subida de tipos (+200 pbs).", kpi: "Rotación ida/vuelta (días), facturación mensual/camión, disponibilidad de flota (%), capital circulante y siniestralidad." },
+      ar: { name: "اللوجستيات والموانئ وسلاسل الإمداد", audit: "زمن دوران الشاحنات، نسبة توقف الأسطول، إعادة فوترة الرسوم الجمركية والامتثال لسلسلة التبريد.", stress: "ارتفاع الوقود (+20%)، إغلاق الحدود (15 يوماً)، انخفاض حجم الشحن (-15%) وارتفاع الفائدة (+200 نقطة أساس).", kpi: "أيام الدوران، الإيراد الشهري للشاحنة، جاهزية الأسطول (%)، رأس المال العامل الجمركي ونسبة التلف." }
+    },
+    health: {
+      fr: { name: "Santé, Pharma & Biotechnologies", audit: "Conformité BPD/GDP, traçabilité des lots thermosensibles, cycle de remboursement tiers-payant/public et homologations.", stress: "Rupture chaîne du froid, retard de règlement hôpitaux publics (+90 j), rupture d'approvisionnement principe actif et retrait d'agrément.", kpi: "Taux de conformité thermique, DSO institutionnel, taux de rupture stock, marge brute gamme et coût sinistre." },
+      en: { name: "Healthcare, Pharma & Biotech", audit: "GDP compliance, temperature-sensitive batch traceability, public/insurer reimbursement cycle and regulatory approvals.", stress: "Cold chain excursion, public hospital payment delay (+90d), API supply shortage and license suspension.", kpi: "Thermal compliance rate, institutional DSO, stockout rate, product gross margin and claim cost." },
+      es: { name: "Salud, Farmacia y Biotecnología", audit: "Cumplimiento BPD/GDP, trazabilidad de lotes termosensibles, ciclo de cobro público/aseguradoras y registros sanitarios.", stress: "Ruptura de cadena de frío, retraso de cobro hospitalario (+90 días), desabastecimiento y suspensión de licencia.", kpi: "Cumplimiento térmico, DSO institucional, tasa de rotura de stock, margen bruto y coste de siniestros." },
+      ar: { name: "الصحة والأدوية والتكنولوجيا الحيوية", audit: "الامتثال لممارسات التوزيع الجيدة، تتبع الأدوية الحساسة للحرارة، دورة تحصيل المستشفيات والتراخيص.", stress: "انقطاع سلسلة التبريد، تأخر سداد المستشفيات العمومية (+90 يوماً)، نقص المواد الفعالة وسحب الاعتماد.", kpi: "نسبة الامتثال الحراري، أيام التحصيل المؤسسي، معدل نفاد المخزون، الهامش الإجمالي وتكلفة المطالبات." }
+    },
+    telecom: {
+      fr: { name: "Télécoms, Cloud & Infrastructures", audit: "CAPEX réseau/fibre, ARPU, taux de désabonnement (churn), SLA disponibilité data center et cybersécurité des infrastructures.", stress: "Coupure câble sous-marin/backbone, guerre tarifaire data (-20 % ARPU), flambée coût énergie sites et attaque DDoS.", kpi: "ARPU, Churn mensuel (%), EBITDAaL, disponibilité réseau (SLA %) et CAPEX / Chiffre d'affaires." },
+      en: { name: "Telecoms, Cloud & Infrastructure", audit: "Network/fiber CAPEX, ARPU, churn rate, data center SLA uptime and critical infrastructure cybersecurity.", stress: "Subsea/backbone fiber cut, data price war (-20% ARPU), site energy cost spike and DDoS attack.", kpi: "ARPU, monthly churn (%), EBITDAaL, network uptime (SLA %) and CAPEX-to-Revenue." },
+      es: { name: "Telecomunicaciones, Cloud e Infraestructura", audit: "CAPEX de red/fibra, ARPU, tasa de abandono (churn), SLA de disponibilidad y ciberseguridad de infraestructuras.", stress: "Corte de fibra troncal, guerra de precios (-20 % ARPU), alza energética en sitios y ataque DDoS.", kpi: "ARPU, churn mensual (%), EBITDAaL, disponibilidad de red (SLA %) y CAPEX / Ingresos." },
+      ar: { name: "الاتصالات والحوسبة السحابية والبنية التحتية", audit: "النفقات الرأسمالية للشبكات والألياف، متوسط العائد لكل مستخدم ARPU، معدل التسرب، اتفاقيات مستوى الخدمة والأمن السيبراني.", stress: "انقطاع الألياف البحرية، حرب أسعار البيانات (-20%)، ارتفاع تكلفة طاقة الأبراج وهجوم سيبراني.", kpi: "متوسط العائد ARPU، معدل التسرب الشهري (%)، هامش EBITDAaL، جاهزية الشبكة ونسبة CAPEX للإيرادات." }
+    },
+    property: {
+      fr: { name: "Immobilier, BTP & Grands Travaux", audit: "Carnet de commandes, avancement physique vs financier des chantiers, révision des prix matériaux et recouvrement décomptes.", stress: "Inflation ciment/acier (+25 %), gel des décomptes publics (120 j), glissement chantier (6 mois) et hausse taux crédit promoteur.", kpi: "Marge à terminaison par chantier, DSO décomptes, taux de transformation carnet, BFR chantier et levier dette." },
+      en: { name: "Real Estate, Construction & Civil Works", audit: "Order backlog, physical vs financial project progress, material price escalation clauses and progress billing recovery.", stress: "Cement/steel inflation (+25%), public billing freeze (120d), 6-month schedule slippage and financing rate hike.", kpi: "Project margin at completion, progress billing DSO, backlog conversion, project working capital and leverage." },
+      es: { name: "Inmobiliaria, Construcción y Obra Civil", audit: "Cartera de pedidos, avance físico vs financiero de obra, revisión de precios de materiales y cobro de certificaciones.", stress: "Inflación cemento/acero (+25 %), impago de certificaciones públicas (120 días), retraso de 6 meses y subida de tipos.", kpi: "Margen final por obra, DSO certificaciones, conversión de cartera, capital circulante y apalancamiento." },
+      ar: { name: "العقارات والبناء والأشغال الكبرى", audit: "دفتر الطلبات، التقدم المادي مقابل المالي للمشاريع، مراجعة أسعار المواد وتحصيل المستخلصات.", stress: "تضخم الأسمنت والحديد (+25%)، تجميد المستخلصات العمومية (120 يوماً)، تأخر التنفيذ 6 أشهر وارتفاع الفائدة.", kpi: "هامش الربح النهائي للمشروع، أيام تحصيل المستخلصات، رأس المال العامل للمشروع والرافعة المالية." }
+    },
+    manufacturing: {
+      fr: { name: "Industrie manufacturière & Transformation", audit: "Taux d'utilisation des capacités (TRS), coût de revient industriel, stocks matières premières et efficience énergétique usine.", stress: "Rupture approvisionnement intrants importés, délestages électriques, hausse coût fret (-15 % marge) et mévente stocks.", kpi: "TRS / OEE (%), coût unitaire de production, rotation des stocks (jours), taux de rebut et EBITDA industriel." },
+      en: { name: "Manufacturing & Processing", audit: "Capacity utilization (OEE), industrial unit cost, raw material inventory levels and plant energy efficiency.", stress: "Imported input supply disruption, power outages, freight cost spike (-15% margin) and inventory buildup.", kpi: "OEE (%), unit production cost, inventory turnover days, scrap rate and industrial EBITDA." },
+      es: { name: "Industria Manufacturera y Transformación", audit: "Utilización de capacidad (OEE), coste unitario industrial, inventarios de materias primas y eficiencia energética.", stress: "Ruptura de insumos importados, cortes eléctricos, alza de fletes (-15 % margen) y acumulación de stock.", kpi: "OEE (%), coste unitario de producción, días de inventario, tasa de merma y EBITDA industrial." },
+      ar: { name: "الصناعة التحويلية والتصنيع", audit: "معدل استغلال الطاقة الإنتاجية، تكلفة الإنتاج الصناعي، مخزون المواد الخام وكفاءة الطاقة في المصانع.", stress: "انقطاع توريد المدخلات المستوردة، انقطاع الكهرباء، ارتفاع تكلفة الشحن (-15% هامش) وتراكم المخزون.", kpi: "كفاءة المعدات الشاملة (%)، تكلفة الوحدة المنتجة، أيام دوران المخزون، نسبة الهدر وهامش التشغيل الصناعي." }
+    },
+    public: {
+      fr: { name: "Secteur public & parapublic", audit: "Soutenabilité budgétaire, exécution des marchés publics, gouvernance des agences/sociétés nationales et équilibre tarifaire.", stress: "Contraction des recettes fiscales/subventions (-15 %), accumulation d'arriérés croisés et dérapage masse salariale.", kpi: "Taux d'exécution budgétaire, délai moyen de paiement fournisseurs, équilibre d'exploitation et ratio dette/recettes." },
+      en: { name: "Public & Parastatal Sector", audit: "Budget sustainability, public procurement execution, state-owned enterprise governance and tariff equilibrium.", stress: "Fiscal/subsidy contraction (-15%), cross-arrears accumulation and payroll overrun.", kpi: "Budget execution rate, supplier payment days, operating balance and debt-to-revenue ratio." },
+      es: { name: "Sector Público y Paraestatal", audit: "Sostenibilidad presupuestaria, ejecución de contratación pública, gobernanza de empresas estatales y equilibrio tarifario.", stress: "Caída de ingresos/subvenciones (-15 %), acumulación de atrasos cruzados y desvío salarial.", kpi: "Tasa de ejecución presupuestaria, plazo de pago a proveedores, equilibrio operativo y ratio deuda/ingresos." },
+      ar: { name: "القطاع العام وشبه العام", audit: "الاستدامة المالية، تنفيذ الصفقات العمومية، حوكمة المؤسسات الوطنية والتوازن التعريفي.", stress: "تقلص الإيرادات أو الدعم (-15%)، تراكم المتأخرات المتبادلة وتجاوز كتلة الأجور.", kpi: "معدل تنفيذ الميزانية، متوسط أيام سداد الموردين، التوازن التشغيلي ونسبة الدين للإيرادات." }
+    },
+    retail: {
+      fr: { name: "Distribution, Retail & Négoce", audit: "Rotation des stocks par catégorie, démarque inconnue, marge arrière fournisseurs, BFR négoce et capillarité réseau.", stress: "Choc de change/douane sur importations, invendus saisonniers, baisse pouvoir d'achat (-15 % panier) et tension crédit fournisseur.", kpi: "Rotation stock (jours), marge brute commerciale, panier moyen, taux de démarque et cash conversion cycle." },
+      en: { name: "Distribution, Retail & Trading", audit: "Category inventory turnover, shrinkage rate, supplier rebates, trading working capital and network reach.", stress: "FX/customs shock on imports, seasonal deadstock, purchasing power drop (-15% basket) and supplier credit tightening.", kpi: "Inventory turnover days, commercial gross margin, average basket, shrinkage rate and cash conversion cycle." },
+      es: { name: "Distribución, Retail y Comercio", audit: "Rotación de inventario por categoría, merma desconocida, rappels de proveedores, capital circulante y capilaridad de red.", stress: "Choque cambiario/aduanero en importaciones, stock obsoleto, caída de consumo (-15 %) y restricción de crédito proveedor.", kpi: "Días de inventario, margen bruto comercial, ticket medio, tasa de merma y ciclo de conversión de caja." },
+      ar: { name: "التوزيع والتجزئة والتجارة", audit: "دوران المخزون حسب الفئة، الفاقد غير المبرر، خصومات الموردين، رأس المال العامل التجاري وانتشار الشبكة.", stress: "صدمة الصرف والجمارك على الواردات، ركود المخزون الموسمي، تراجع القدرة الشرائية (-15%) وتشديد ائتمان الموردين.", kpi: "أيام دوران المخزون، الهامش التجاري الإجمالي، متوسط السلة، نسبة الفاقد ودورة التحويل النقدي." }
+    }
+  };
+
+  function getUiLang(){
+    const l = (document.documentElement.lang || 'fr').slice(0, 2).toLowerCase();
+    return ['fr','en','es','ar'].includes(l) ? l : 'fr';
+  }
+
+  window.selectSector = function(sectorKey){
+    const key = SECTORS_DB[sectorKey] ? sectorKey : 'agro';
+    const lang = getUiLang();
+    const info = SECTORS_DB[key][lang] || SECTORS_DB[key].fr;
+
+    try { selectedSectorKey = key; } catch(e) {}
+
+    const hiddenInput = document.getElementById('selected-sector-id');
+    if (hiddenInput) hiddenInput.value = key;
+
+    const termSel = document.getElementById('terminal-sector-select');
+    if (termSel) {
+      Array.from(termSel.options).forEach((opt) => {
+        if (SECTORS_DB[opt.value]) opt.textContent = (SECTORS_DB[opt.value][lang] || SECTORS_DB[opt.value].fr).name;
+      });
+      termSel.value = key;
+    }
+
+    const modalSel = document.getElementById('modalSectorSelect');
+    if (modalSel) modalSel.value = key;
+
+    const termSpan = document.getElementById('terminal-sector-name');
+    if (termSpan) termSpan.textContent = info.name;
+
+    const detailsTitle = document.getElementById('sector-details-active-name');
+    if (detailsTitle) detailsTitle.textContent = info.name;
+
+    const auditEl = document.getElementById('activeSectorAudit');
+    if (auditEl) auditEl.textContent = info.audit;
+
+    const cardsWrap = document.getElementById('sectorDynamicCards');
+    if (cardsWrap) {
+      const paras = cardsWrap.querySelectorAll('p');
+      if (paras[0]) paras[0].textContent = info.audit;
+      if (paras[1]) paras[1].textContent = info.stress;
+      if (paras[2]) paras[2].textContent = info.kpi;
+    }
+
+    document.querySelectorAll('.sector-badge').forEach((btn) => {
+      const bKey = btn.getAttribute('data-sector');
+      const isAct = bKey === key;
+      btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+      btn.classList.toggle('is-active', isAct);
+      if (isAct) {
+        btn.classList.remove('bg-ebony', 'text-slate-300', 'border-ebonyBorder');
+        btn.classList.add('bg-gold', 'text-ebony', 'border-gold');
+      } else {
+        btn.classList.remove('bg-gold', 'text-ebony', 'border-gold');
+        btn.classList.add('bg-ebony', 'text-slate-300', 'border-ebonyBorder');
+      }
+    });
+  };
+
+  window.initializeSectorMandate = function(){
+    const currentKey = (typeof selectedSectorKey !== 'undefined' && SECTORS_DB[selectedSectorKey]) ? selectedSectorKey : 'agro';
+    window.selectSector(currentKey);
+    if (typeof openFolder === 'function') openFolder(0);
+    if (typeof openSubfile === 'function') openSubfile(null, 0, 3);
+
+    setTimeout(() => {
+      const dossierBody = document.querySelector('.dossier[data-folder="0"] .dossier-body');
+      if (dossierBody) dossierBody.scrollTop = 0;
+      const nomInput = document.getElementById('mission_nom');
+      if (nomInput) {
+        nomInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        nomInput.focus();
+      }
+    }, 60);
+  };
+
+  document.addEventListener('click', function(e){
+    const secBtn = e.target.closest('.sector-badge[data-sector]');
+    if (secBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.selectSector(secBtn.getAttribute('data-sector'));
+      return;
+    }
+    const initBtn = e.target.closest('[onclick*="initializeSectorMandate"]');
+    if (initBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.initializeSectorMandate();
+    }
+  }, true);
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const startKey = (typeof selectedSectorKey !== 'undefined' && SECTORS_DB[selectedSectorKey]) ? selectedSectorKey : 'agro';
+    window.selectSector(startKey);
+    new MutationObserver(() => {
+      const k = (typeof selectedSectorKey !== 'undefined' && SECTORS_DB[selectedSectorKey]) ? selectedSectorKey : 'agro';
+      window.selectSector(k);
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+  });
 })();
 </script>
 <script id="emeta-action-guard">
@@ -2620,6 +2794,168 @@ applyFolioI18n();
         }
       });
     }
+  });
+  const SECTORS_DB = {
+    agro: {
+      fr: { name: "Agro-industrie & Souveraineté Alimentaire", audit: "Approvisionnement, saisonnalité, rendement agricole/industriel, pertes post-récolte, traçabilité des lots et chaîne du froid.", stress: "Choc climatique/hydrique (-25 % rendement), flambée des intrants (+30 %), rupture de stockage froid et blocage des paiements campagnes.", kpi: "Rendement matière, taux de perte post-récolte, BFR saisonnier (jours), marge brute par filière et DSCR." },
+      en: { name: "Agribusiness & Food Sovereignty", audit: "Sourcing, seasonality, agricultural/industrial yield, post-harvest losses, batch traceability and cold chain.", stress: "Climate/water shock (-25% yield), input price spike (+30%), cold storage outage and seasonal payment delays.", kpi: "Material yield, post-harvest loss rate, seasonal working capital days, gross margin by value chain and DSCR." },
+      es: { name: "Agroindustria y Soberanía Alimentaria", audit: "Abastecimiento, estacionalidad, rendimiento agrícola/industrial, pérdidas poscosecha, trazabilidad de lotes y cadena de frío.", stress: "Choque climático (-25 % rendimiento), alza de insumos (+30 %), fallo de frío y retrasos de cobro de campaña.", kpi: "Rendimiento de materia, tasa de merma poscosecha, días de capital circulante, margen bruto y DSCR." },
+      ar: { name: "الصناعات الزراعية والسيادة الغذائية", audit: "التوريد، الموسمية، المردود الزراعي والصناعي، خسائر ما بعد الحصاد، تتبع الدفعات وسلسلة التبريد.", stress: "صدمة مناخية (-25% في المردود)، ارتفاع أسعار المدخلات (+30%)، انقطاع التبريد وتأخر مستحقات المواسم.", kpi: "مردود المواد الخام، نسبة الفاقد، أيام رأس المال العامل، الهامش الإجمالي ونسبة تغطية الدين." }
+    },
+    energy: {
+      fr: { name: "Énergie, Mines & Transition", audit: "Contrats PPA/concessions, disponibilité technique (MWc/BESS), structure de dette projet sans recours, covenants et contenu local.", stress: "Retard de règlement acheteur public (+60 j DSO), activation cash sweep, dérive CAPEX (+20 %) et révision tarifaire (-12 %).", kpi: "Disponibilité technique (%), DSO PPA, ratio Dette Nette/Dividendes, DSCR consolidé et coût actualisé (LCOE)." },
+      en: { name: "Energy, Mining & Transition", audit: "PPA/concession contracts, technical availability (MWp/BESS), non-recourse project debt structure, covenants and local content.", stress: "Offtaker payment delay (+60d DSO), cash sweep trigger, CAPEX overrun (+20%) and tariff revision (-12%).", kpi: "Technical availability (%), PPA DSO, Net Debt/Dividends ratio, consolidated DSCR and LCOE." },
+      es: { name: "Energía, Minería y Transición", audit: "Contratos PPA/concesiones, disponibilidad técnica (MWp/BESS), deuda de proyecto sin recurso, covenants y contenido local.", stress: "Retraso de pago PPA (+60 días DSO), activación de cash sweep, sobrecoste CAPEX (+20 %) y ajuste tarifario (-12 %).", kpi: "Disponibilidad técnica (%), DSO PPA, ratio Deuda Neta/Dividendos, DSCR consolidado y LCOE." },
+      ar: { name: "الطاقة والتعدين والانتقال الطاقي", audit: "عقود شراء الطاقة PPA والامتيازات، الجاهزية الفنية، هيكلة ديون المشاريع، التعهدات البنكية والمحتوى المحلي.", stress: "تأخر سداد المشتري العمومي (+60 يوماً)، تفعيل الحجز النقدي، تجاوز النفقات الرأسمالية (+20%) ومراجعة التعريفة (-12%).", kpi: "الجاهزية الفنية (%)، متوسط أيام التحصيل، نسبة صافي الدين للتوزيعات، DSCR الموحد وتكلفة الإنتاج." }
+    },
+    banking: {
+      fr: { name: "Banque, FinTech & Assurance", audit: "Adéquation des fonds propres (Bâle II/III UMOA), qualité du portefeuille (NPL), liquidité, conformité LBC/FT et résilience SI.", stress: "Hausse brutale du coût du risque (+250 bps), retrait massif de dépôts (-15 %), choc de taux souverains et incident cyber paiement.", kpi: "Ratio de solvabilité, taux de créances douteuses (NPL), coefficient d'exploitation, LCR et ROE." },
+      en: { name: "Banking, FinTech & Insurance", audit: "Capital adequacy (Basel II/III), loan book quality (NPL), liquidity ratios, AML/CFT compliance and core IT resilience.", stress: "Sharp spike in cost of risk (+250 bps), deposit outflow (-15%), sovereign rate shock and payment cyber incident.", kpi: "Capital adequacy ratio, NPL ratio, cost-to-income ratio, LCR and ROE." },
+      es: { name: "Banca, FinTech y Seguros", audit: "Suficiencia de capital (Basilea II/III), calidad de cartera (NPL), liquidez, cumplimiento PLA/FT y resiliencia tecnológica.", stress: "Repunte del coste del riesgo (+250 pbs), salida de depósitos (-15 %), choque soberano e incidente cibernético.", kpi: "Ratio de solvencia, tasa de morosidad (NPL), ratio de eficiencia, LCR y ROE." },
+      ar: { name: "البنوك والتكنولوجيا المالية والتأمين", audit: "كفاية رأس المال، جودة المحفظة الائتمانية، نسب السيولة، الامتثال لمكافحة غسل الأموال ومرونة الأنظمة.", stress: "ارتفاع حاد في تكلفة المخاطر (+250 نقطة أساس)، سحب الودائع (-15%)، صدمة أسعار الفائدة وهجوم سيبراني.", kpi: "نسبة الملاءة المالية، نسبة القروض المتعثرة، معامل التشغيل، نسبة تغطية السيولة والعائد على حقوق الملكية." }
+    },
+    logistics: {
+      fr: { name: "Logistique, Ports & Supply Chain", audit: "Temps de rotation corridor, taux d'immobilisation flotte, refacturation des débours douaniers (TRIE) et conformité chaîne du froid.", stress: "Flambée gasoil (+20 % sans surcharge), blocage frontalier (15 jours), baisse des volumes (-15 %) et hausse taux (+200 bps).", kpi: "Rotation A/R (jours), CA mensuel/camion, disponibilité flotte (%), BFR douanier et taux d'avarie." },
+      en: { name: "Logistics, Ports & Supply Chain", audit: "Corridor turnaround time, fleet downtime rate, customs disbursement rebilling and cold chain compliance.", stress: "Fuel spike (+20% unhedged), border blockade (15 days), freight volume drop (-15%) and rate hike (+200 bps).", kpi: "Round-trip days, monthly revenue/truck, fleet availability (%), customs working capital and claim rate." },
+      es: { name: "Logística, Puertos y Cadena de Suministro", audit: "Tiempos de rotación en corredor, inmovilización de flota, refacturación aduanera y cumplimiento de cadena de frío.", stress: "Alza del diésel (+20 % sin recargo), bloqueo fronterizo (15 días), caída de carga (-15 %) y subida de tipos (+200 pbs).", kpi: "Rotación ida/vuelta (días), facturación mensual/camión, disponibilidad de flota (%), capital circulante y siniestralidad." },
+      ar: { name: "اللوجستيات والموانئ وسلاسل الإمداد", audit: "زمن دوران الشاحنات، نسبة توقف الأسطول، إعادة فوترة الرسوم الجمركية والامتثال لسلسلة التبريد.", stress: "ارتفاع الوقود (+20%)، إغلاق الحدود (15 يوماً)، انخفاض حجم الشحن (-15%) وارتفاع الفائدة (+200 نقطة أساس).", kpi: "أيام الدوران، الإيراد الشهري للشاحنة، جاهزية الأسطول (%)، رأس المال العامل الجمركي ونسبة التلف." }
+    },
+    health: {
+      fr: { name: "Santé, Pharma & Biotechnologies", audit: "Conformité BPD/GDP, traçabilité des lots thermosensibles, cycle de remboursement tiers-payant/public et homologations.", stress: "Rupture chaîne du froid, retard de règlement hôpitaux publics (+90 j), rupture d'approvisionnement principe actif et retrait d'agrément.", kpi: "Taux de conformité thermique, DSO institutionnel, taux de rupture stock, marge brute gamme et coût sinistre." },
+      en: { name: "Healthcare, Pharma & Biotech", audit: "GDP compliance, temperature-sensitive batch traceability, public/insurer reimbursement cycle and regulatory approvals.", stress: "Cold chain excursion, public hospital payment delay (+90d), API supply shortage and license suspension.", kpi: "Thermal compliance rate, institutional DSO, stockout rate, product gross margin and claim cost." },
+      es: { name: "Salud, Farmacia y Biotecnología", audit: "Cumplimiento BPD/GDP, trazabilidad de lotes termosensibles, ciclo de cobro público/aseguradoras y registros sanitarios.", stress: "Ruptura de cadena de frío, retraso de cobro hospitalario (+90 días), desabastecimiento y suspensión de licencia.", kpi: "Cumplimiento térmico, DSO institucional, tasa de rotura de stock, margen bruto y coste de siniestros." },
+      ar: { name: "الصحة والأدوية والتكنولوجيا الحيوية", audit: "الامتثال لممارسات التوزيع الجيدة، تتبع الأدوية الحساسة للحرارة، دورة تحصيل المستشفيات والتراخيص.", stress: "انقطاع سلسلة التبريد، تأخر سداد المستشفيات العمومية (+90 يوماً)، نقص المواد الفعالة وسحب الاعتماد.", kpi: "نسبة الامتثال الحراري، أيام التحصيل المؤسسي، معدل نفاد المخزون، الهامش الإجمالي وتكلفة المطالبات." }
+    },
+    telecom: {
+      fr: { name: "Télécoms, Cloud & Infrastructures", audit: "CAPEX réseau/fibre, ARPU, taux de désabonnement (churn), SLA disponibilité data center et cybersécurité des infrastructures.", stress: "Coupure câble sous-marin/backbone, guerre tarifaire data (-20 % ARPU), flambée coût énergie sites et attaque DDoS.", kpi: "ARPU, Churn mensuel (%), EBITDAaL, disponibilité réseau (SLA %) et CAPEX / Chiffre d'affaires." },
+      en: { name: "Telecoms, Cloud & Infrastructure", audit: "Network/fiber CAPEX, ARPU, churn rate, data center SLA uptime and critical infrastructure cybersecurity.", stress: "Subsea/backbone fiber cut, data price war (-20% ARPU), site energy cost spike and DDoS attack.", kpi: "ARPU, monthly churn (%), EBITDAaL, network uptime (SLA %) and CAPEX-to-Revenue." },
+      es: { name: "Telecomunicaciones, Cloud e Infraestructura", audit: "CAPEX de red/fibra, ARPU, tasa de abandono (churn), SLA de disponibilidad y ciberseguridad de infraestructuras.", stress: "Corte de fibra troncal, guerra de precios (-20 % ARPU), alza energética en sitios y ataque DDoS.", kpi: "ARPU, churn mensual (%), EBITDAaL, disponibilidad de red (SLA %) y CAPEX / Ingresos." },
+      ar: { name: "الاتصالات والحوسبة السحابية والبنية التحتية", audit: "النفقات الرأسمالية للشبكات والألياف، متوسط العائد لكل مستخدم ARPU، معدل التسرب، اتفاقيات مستوى الخدمة والأمن السيبراني.", stress: "انقطاع الألياف البحرية، حرب أسعار البيانات (-20%)، ارتفاع تكلفة طاقة الأبراج وهجوم سيبراني.", kpi: "متوسط العائد ARPU، معدل التسرب الشهري (%)، هامش EBITDAaL، جاهزية الشبكة ونسبة CAPEX للإيرادات." }
+    },
+    property: {
+      fr: { name: "Immobilier, BTP & Grands Travaux", audit: "Carnet de commandes, avancement physique vs financier des chantiers, révision des prix matériaux et recouvrement décomptes.", stress: "Inflation ciment/acier (+25 %), gel des décomptes publics (120 j), glissement chantier (6 mois) et hausse taux crédit promoteur.", kpi: "Marge à terminaison par chantier, DSO décomptes, taux de transformation carnet, BFR chantier et levier dette." },
+      en: { name: "Real Estate, Construction & Civil Works", audit: "Order backlog, physical vs financial project progress, material price escalation clauses and progress billing recovery.", stress: "Cement/steel inflation (+25%), public billing freeze (120d), 6-month schedule slippage and financing rate hike.", kpi: "Project margin at completion, progress billing DSO, backlog conversion, project working capital and leverage." },
+      es: { name: "Inmobiliaria, Construcción y Obra Civil", audit: "Cartera de pedidos, avance físico vs financiero de obra, revisión de precios de materiales y cobro de certificaciones.", stress: "Inflación cemento/acero (+25 %), impago de certificaciones públicas (120 días), retraso de 6 meses y subida de tipos.", kpi: "Margen final por obra, DSO certificaciones, conversión de cartera, capital circulante y apalancamiento." },
+      ar: { name: "العقارات والبناء والأشغال الكبرى", audit: "دفتر الطلبات، التقدم المادي مقابل المالي للمشاريع، مراجعة أسعار المواد وتحصيل المستخلصات.", stress: "تضخم الأسمنت والحديد (+25%)، تجميد المستخلصات العمومية (120 يوماً)، تأخر التنفيذ 6 أشهر وارتفاع الفائدة.", kpi: "هامش الربح النهائي للمشروع، أيام تحصيل المستخلصات، رأس المال العامل للمشروع والرافعة المالية." }
+    },
+    manufacturing: {
+      fr: { name: "Industrie manufacturière & Transformation", audit: "Taux d'utilisation des capacités (TRS), coût de revient industriel, stocks matières premières et efficience énergétique usine.", stress: "Rupture approvisionnement intrants importés, délestages électriques, hausse coût fret (-15 % marge) et mévente stocks.", kpi: "TRS / OEE (%), coût unitaire de production, rotation des stocks (jours), taux de rebut et EBITDA industriel." },
+      en: { name: "Manufacturing & Processing", audit: "Capacity utilization (OEE), industrial unit cost, raw material inventory levels and plant energy efficiency.", stress: "Imported input supply disruption, power outages, freight cost spike (-15% margin) and inventory buildup.", kpi: "OEE (%), unit production cost, inventory turnover days, scrap rate and industrial EBITDA." },
+      es: { name: "Industria Manufacturera y Transformación", audit: "Utilización de capacidad (OEE), coste unitario industrial, inventarios de materias primas y eficiencia energética.", stress: "Ruptura de insumos importados, cortes eléctricos, alza de fletes (-15 % margen) y acumulación de stock.", kpi: "OEE (%), coste unitario de producción, días de inventario, tasa de merma y EBITDA industrial." },
+      ar: { name: "الصناعة التحويلية والتصنيع", audit: "معدل استغلال الطاقة الإنتاجية، تكلفة الإنتاج الصناعي، مخزون المواد الخام وكفاءة الطاقة في المصانع.", stress: "انقطاع توريد المدخلات المستوردة، انقطاع الكهرباء، ارتفاع تكلفة الشحن (-15% هامش) وتراكم المخزون.", kpi: "كفاءة المعدات الشاملة (%)، تكلفة الوحدة المنتجة، أيام دوران المخزون، نسبة الهدر وهامش التشغيل الصناعي." }
+    },
+    public: {
+      fr: { name: "Secteur public & parapublic", audit: "Soutenabilité budgétaire, exécution des marchés publics, gouvernance des agences/sociétés nationales et équilibre tarifaire.", stress: "Contraction des recettes fiscales/subventions (-15 %), accumulation d'arriérés croisés et dérapage masse salariale.", kpi: "Taux d'exécution budgétaire, délai moyen de paiement fournisseurs, équilibre d'exploitation et ratio dette/recettes." },
+      en: { name: "Public & Parastatal Sector", audit: "Budget sustainability, public procurement execution, state-owned enterprise governance and tariff equilibrium.", stress: "Fiscal/subsidy contraction (-15%), cross-arrears accumulation and payroll overrun.", kpi: "Budget execution rate, supplier payment days, operating balance and debt-to-revenue ratio." },
+      es: { name: "Sector Público y Paraestatal", audit: "Sostenibilidad presupuestaria, ejecución de contratación pública, gobernanza de empresas estatales y equilibrio tarifario.", stress: "Caída de ingresos/subvenciones (-15 %), acumulación de atrasos cruzados y desvío salarial.", kpi: "Tasa de ejecución presupuestaria, plazo de pago a proveedores, equilibrio operativo y ratio deuda/ingresos." },
+      ar: { name: "القطاع العام وشبه العام", audit: "الاستدامة المالية، تنفيذ الصفقات العمومية، حوكمة المؤسسات الوطنية والتوازن التعريفي.", stress: "تقلص الإيرادات أو الدعم (-15%)، تراكم المتأخرات المتبادلة وتجاوز كتلة الأجور.", kpi: "معدل تنفيذ الميزانية، متوسط أيام سداد الموردين، التوازن التشغيلي ونسبة الدين للإيرادات." }
+    },
+    retail: {
+      fr: { name: "Distribution, Retail & Négoce", audit: "Rotation des stocks par catégorie, démarque inconnue, marge arrière fournisseurs, BFR négoce et capillarité réseau.", stress: "Choc de change/douane sur importations, invendus saisonniers, baisse pouvoir d'achat (-15 % panier) et tension crédit fournisseur.", kpi: "Rotation stock (jours), marge brute commerciale, panier moyen, taux de démarque et cash conversion cycle." },
+      en: { name: "Distribution, Retail & Trading", audit: "Category inventory turnover, shrinkage rate, supplier rebates, trading working capital and network reach.", stress: "FX/customs shock on imports, seasonal deadstock, purchasing power drop (-15% basket) and supplier credit tightening.", kpi: "Inventory turnover days, commercial gross margin, average basket, shrinkage rate and cash conversion cycle." },
+      es: { name: "Distribución, Retail y Comercio", audit: "Rotación de inventario por categoría, merma desconocida, rappels de proveedores, capital circulante y capilaridad de red.", stress: "Choque cambiario/aduanero en importaciones, stock obsoleto, caída de consumo (-15 %) y restricción de crédito proveedor.", kpi: "Días de inventario, margen bruto comercial, ticket medio, tasa de merma y ciclo de conversión de caja." },
+      ar: { name: "التوزيع والتجزئة والتجارة", audit: "دوران المخزون حسب الفئة، الفاقد غير المبرر، خصومات الموردين، رأس المال العامل التجاري وانتشار الشبكة.", stress: "صدمة الصرف والجمارك على الواردات، ركود المخزون الموسمي، تراجع القدرة الشرائية (-15%) وتشديد ائتمان الموردين.", kpi: "أيام دوران المخزون، الهامش التجاري الإجمالي، متوسط السلة، نسبة الفاقد ودورة التحويل النقدي." }
+    }
+  };
+
+  function getUiLang(){
+    const l = (document.documentElement.lang || 'fr').slice(0, 2).toLowerCase();
+    return ['fr','en','es','ar'].includes(l) ? l : 'fr';
+  }
+
+  window.selectSector = function(sectorKey){
+    const key = SECTORS_DB[sectorKey] ? sectorKey : 'agro';
+    const lang = getUiLang();
+    const info = SECTORS_DB[key][lang] || SECTORS_DB[key].fr;
+
+    try { selectedSectorKey = key; } catch(e) {}
+
+    const hiddenInput = document.getElementById('selected-sector-id');
+    if (hiddenInput) hiddenInput.value = key;
+
+    const termSel = document.getElementById('terminal-sector-select');
+    if (termSel) {
+      Array.from(termSel.options).forEach((opt) => {
+        if (SECTORS_DB[opt.value]) opt.textContent = (SECTORS_DB[opt.value][lang] || SECTORS_DB[opt.value].fr).name;
+      });
+      termSel.value = key;
+    }
+
+    const modalSel = document.getElementById('modalSectorSelect');
+    if (modalSel) modalSel.value = key;
+
+    const termSpan = document.getElementById('terminal-sector-name');
+    if (termSpan) termSpan.textContent = info.name;
+
+    const detailsTitle = document.getElementById('sector-details-active-name');
+    if (detailsTitle) detailsTitle.textContent = info.name;
+
+    const auditEl = document.getElementById('activeSectorAudit');
+    if (auditEl) auditEl.textContent = info.audit;
+
+    const cardsWrap = document.getElementById('sectorDynamicCards');
+    if (cardsWrap) {
+      const paras = cardsWrap.querySelectorAll('p');
+      if (paras[0]) paras[0].textContent = info.audit;
+      if (paras[1]) paras[1].textContent = info.stress;
+      if (paras[2]) paras[2].textContent = info.kpi;
+    }
+
+    document.querySelectorAll('.sector-badge').forEach((btn) => {
+      const bKey = btn.getAttribute('data-sector');
+      const isAct = bKey === key;
+      btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+      btn.classList.toggle('is-active', isAct);
+      if (isAct) {
+        btn.classList.remove('bg-ebony', 'text-slate-300', 'border-ebonyBorder');
+        btn.classList.add('bg-gold', 'text-ebony', 'border-gold');
+      } else {
+        btn.classList.remove('bg-gold', 'text-ebony', 'border-gold');
+        btn.classList.add('bg-ebony', 'text-slate-300', 'border-ebonyBorder');
+      }
+    });
+  };
+
+  window.initializeSectorMandate = function(){
+    const currentKey = (typeof selectedSectorKey !== 'undefined' && SECTORS_DB[selectedSectorKey]) ? selectedSectorKey : 'agro';
+    window.selectSector(currentKey);
+    if (typeof openFolder === 'function') openFolder(0);
+    if (typeof openSubfile === 'function') openSubfile(null, 0, 3);
+
+    setTimeout(() => {
+      const dossierBody = document.querySelector('.dossier[data-folder="0"] .dossier-body');
+      if (dossierBody) dossierBody.scrollTop = 0;
+      const nomInput = document.getElementById('mission_nom');
+      if (nomInput) {
+        nomInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        nomInput.focus();
+      }
+    }, 60);
+  };
+
+  document.addEventListener('click', function(e){
+    const secBtn = e.target.closest('.sector-badge[data-sector]');
+    if (secBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.selectSector(secBtn.getAttribute('data-sector'));
+      return;
+    }
+    const initBtn = e.target.closest('[onclick*="initializeSectorMandate"]');
+    if (initBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.initializeSectorMandate();
+    }
+  }, true);
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const startKey = (typeof selectedSectorKey !== 'undefined' && SECTORS_DB[selectedSectorKey]) ? selectedSectorKey : 'agro';
+    window.selectSector(startKey);
+    new MutationObserver(() => {
+      const k = (typeof selectedSectorKey !== 'undefined' && SECTORS_DB[selectedSectorKey]) ? selectedSectorKey : 'agro';
+      window.selectSector(k);
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   });
 })();
 </script>
