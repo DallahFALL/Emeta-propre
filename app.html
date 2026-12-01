@@ -262,7 +262,7 @@
       <button type="button" data-lang="ar" onclick="switchLang('ar')" class="lang-btn text-slate-400 hover:text-gold" id="langAR">AR</button>
     </div>
     <button type="button" id="fc-btn-guide" onclick="openCopilotGuide()" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-ebonyCard border border-gold/40 text-gold hover:bg-gold/10 font-bold text-[11px] uppercase cursor-pointer transition">&#10022; <span id="fc-lbl-guide">Guide</span></button>
-    <button type="button" id="fc-btn-saisine" onclick="openSaisineModal()" class="hidden md:inline-flex items-center px-3 py-1.5 rounded-lg bg-gold text-ebony font-bold text-[11px] uppercase">&#9889; Saisine</button>
+    <button type="button" id="fc-btn-saisine" onclick="openSaisineModal()" class="items-center px-3 py-1.5 rounded-lg bg-gold text-ebony font-bold text-[11px] uppercase inline-flex items-center shrink-0">&#9889; Saisine</button>
     
   </div>
 </header>
@@ -978,144 +978,7 @@
   <button type="button" class="thumb-btn" data-folder="2" onclick="openFolder(2)"><span>03</span><em id="fc-mb-2" class="not-italic">Experts</em></button>
   <button type="button" class="thumb-btn" data-folder="3" onclick="openFolder(3)"><span>04</span><em id="fc-mb-3" class="not-italic">Juridique</em></button>
 </nav></div><div id="mobileMenu" class="hidden"></div>
-<script id="folio-cadre-controller">
-const FOLIO_I18N = {
-  fr: {
-    spineTitle:"Classeur Ex\u00e9cutif", saisine:"\u26a1 Saisine", classic:"Vue Classique", dossierWord:"DOSSIER",
-    navT:["Atelier Saisine IA","Chambre des Preuves","Manifeste & Experts","Coffre Juridique"],
-    navS:["Cockpit \u2022 10 Secteurs \u2022 Paliers","Tracker \u2022 SHA-256 \u2022 Recette","3 Piliers \u2022 Desk Ex\u00e9cutif 85/15","Gouvernance \u2022 5 Actes L\u00e9gaux"],
-    mb:["Saisine IA","Preuves","Experts","Juridique"],
-    dh:["Atelier de Saisine & Diagnostic IA","Chambre des Preuves & Tracker Souverain","Manifeste, Piliers & Vivier Ex\u00e9cutif","Coffre-Fort Juridique & Conformit\u00e9"],
-    subs:[
-      ["1A \u2022 Cockpit","1B \u2022 10 Secteurs","1C \u2022 Paliers 1\u20133","1D \u2022 Terminal & Option B"],
-      ["2A \u2022 V\u00e9rification SHA-256","2B \u2022 Cockpit Tracker & Recette"],
-      ["3A \u2022 Manifeste & 3 Piliers","3B \u2022 Desk Ex\u00e9cutif (85/15)"],
-      ["4A \u2022 Gouvernance & Coordonn\u00e9es","4B \u2022 Mentions L\u00e9gales","4C \u2022 CGV","4D \u2022 Confidentialit\u00e9","4E \u2022 Remboursement","4F \u2022 Protocole 85/15"]
-    ],
-    meta:[
-      { kicker:"DOSSIER 01 \u2022 ATELIER DE SAISINE & DIAGNOSTIC IA", desc:"Cockpit ex\u00e9cutif, 10 secteurs strat\u00e9giques, grille des 3 paliers et terminal de saisine CORTEX.", pills:[{label:"1A Cockpit",sub:0},{label:"1B 10 Secteurs",sub:1},{label:"1C Paliers 1-3",sub:2},{label:"1D Terminal IA",sub:3}] },
-      { kicker:"DOSSIER 02 \u2022 CHAMBRE DES PREUVES & TRACKER SOUVERAIN", desc:"V\u00e9rification SHA-256 et cockpit interactif Tracker int\u00e9gr\u00e9 dans le m\u00eame cadre.", pills:[{label:"2A V\u00e9rification",sub:0},{label:"2B Cockpit Tracker",sub:1}] },
-      { kicker:"DOSSIER 03 \u2022 MANIFESTE, PILIERS & VIVIER EX\u00c9CUTIF", desc:"Doctrine souveraine e-META LABS et portail Desk Ex\u00e9cutif (85/15) int\u00e9gr\u00e9 dans le cadre.", pills:[{label:"3A Manifeste",sub:0},{label:"3B Desk Ex\u00e9cutif",sub:1}] },
-      { kicker:"DOSSIER 04 \u2022 COFFRE-FORT JURIDIQUE & CONFORMIT\u00c9", desc:"Gouvernance SASU, Mentions L\u00e9gales, CGV, Confidentialit\u00e9, Remboursement et Protocole 85/15.", pills:[{label:"4A Gouvernance",sub:0},{label:"4B Mentions",sub:1},{label:"4C CGV",sub:2},{label:"4F Protocole",sub:5}] }
-    ],
-    gov:{ k1:"Identit\u00e9 L\u00e9gale & Immatriculation", p1:"Cabinet d\u0027audit d\u00e9cisionnel augment\u00e9, d\u0027arbitrage strat\u00e9gique et de gouvernance souveraine.", l1:"Forme juridique :", v1:"Soci\u00e9t\u00e9 par Actions Simplifi\u00e9e Unipersonnelle", l2:"Si\u00e8ge social :", v2:"Face D\u00e9barcad\u00e8re, Rosso, S\u00e9n\u00e9gal", l3:"Implantations :", k2:"Canaux Institutionnels & Souverainet\u00e9", h2:"Contacts & Infrastructure D\u00e9di\u00e9e", c1:"Direction & Mandats :", c2:"Conformit\u00e9 & Support :", p2:"H\u00e9bergement souverain cloisonn\u00e9, horodatage cryptographique SHA-256 / OpenTimestamps et registre relationnel audit\u00e9.", acts:"Actes R\u00e9glementaires & Contrats (Ouverture dans ce Cadre)", a1:"Mentions L\u00e9gales", a2:"Conditions G\u00e9n\u00e9rales (CGV)", a3:"Confidentialit\u00e9 & Secret", a4:"Politique de Remboursement", a5:"Protocole d\u0027Apport d\u0027Affaires & Non-Contournement (24 mois)" }
-  },
-  en: {
-    spineTitle:"Executive Binder", saisine:"\u26a1 Initiate", classic:"Classic View", dossierWord:"FOLDER",
-    navT:["AI Intake Studio","Chamber of Proofs","Manifesto & Experts","Legal Vault"],
-    navS:["Cockpit \u2022 10 Sectors \u2022 Tiers","Tracker \u2022 SHA-256 \u2022 Sign-off","3 Pillars \u2022 Executive Desk 85/15","Governance \u2022 5 Legal Acts"],
-    mb:["AI Intake","Proofs","Experts","Legal"],
-    dh:["AI Intake & Strategic Diagnostic Studio","Chamber of Proofs & Sovereign Tracker","Manifesto, Pillars & Executive Pool","Legal Vault & Regulatory Compliance"],
-    subs:[
-      ["1A \u2022 Cockpit","1B \u2022 10 Sectors","1C \u2022 Tiers 1\u20133","1D \u2022 Terminal & Option B"],
-      ["2A \u2022 SHA-256 Verification","2B \u2022 Tracker & Sign-off Cockpit"],
-      ["3A \u2022 Manifesto & 3 Pillars","3B \u2022 Executive Desk (85/15)"],
-      ["4A \u2022 Governance & Contacts","4B \u2022 Legal Notice","4C \u2022 Terms (CGV)","4D \u2022 Privacy Policy","4E \u2022 Refund Policy","4F \u2022 85/15 Protocol"]
-    ],
-    meta:[
-      { kicker:"FOLDER 01 \u2022 AI INTAKE & STRATEGIC DIAGNOSTIC STUDIO", desc:"Executive cockpit, 10 strategic sectors, 3-tier pricing architecture and CORTEX intake terminal.", pills:[{label:"1A Cockpit",sub:0},{label:"1B 10 Sectors",sub:1},{label:"1C Tiers 1-3",sub:2},{label:"1D AI Terminal",sub:3}] },
-      { kicker:"FOLDER 02 \u2022 CHAMBER OF PROOFS & SOVEREIGN TRACKER", desc:"Real-time registry lookup, SHA-256 OpenTimestamps proof and interactive client sign-off.", pills:[{label:"2A Verification",sub:0},{label:"2B Tracker Cockpit",sub:1}] },
-      { kicker:"FOLDER 03 \u2022 MANIFESTO, PILLARS & EXECUTIVE POOL", desc:"e-META LABS sovereign doctrine and accredited senior consultant portal (85/15 split).", pills:[{label:"3A Manifesto",sub:0},{label:"3B Executive Desk",sub:1}] },
-      { kicker:"FOLDER 04 \u2022 LEGAL VAULT & COMPLIANCE", desc:"SASU corporate governance, Legal Notice, Terms, Privacy, Refund Policy and 85/15 Protocol.", pills:[{label:"4A Governance",sub:0},{label:"4B Legal Notice",sub:1},{label:"4C Terms",sub:2},{label:"4F Protocol",sub:5}] }
-    ],
-    gov:{ k1:"Legal Identity & Registration", p1:"Augmented decision-making audit, strategic arbitration and sovereign governance firm.", l1:"Legal form:", v1:"Single-Member Simplified Joint-Stock Company (SASU)", l2:"Registered office:", v2:"Face D\u00e9barcad\u00e8re, Rosso, Senegal", l3:"Offices:", k2:"Institutional Channels & Sovereignty", h2:"Contacts & Dedicated Infrastructure", c1:"Executive & Mandates:", c2:"Compliance & Support:", p2:"Isolated sovereign hosting, SHA-256 / OpenTimestamps cryptographic sealing and audited relational ledger.", acts:"Regulatory Acts & Agreements (Open Inside Frame)", a1:"Legal Notice", a2:"General Terms of Sale (CGV)", a3:"Privacy & Trade Secrecy", a4:"Refund Policy", a5:"Business Referral & Non-Circumvention Protocol (24 Months)" }
-  },
-  es: {
-    spineTitle:"Archivador Ejecutivo", saisine:"\u26a1 Iniciar", classic:"Vista Cl\u00e1sica", dossierWord:"DOSSIER",
-    navT:["Estudio de Admisi\u00f3n IA","C\u00e1mara de Pruebas","Manifiesto y Expertos","B\u00f3veda Jur\u00eddica"],
-    navS:["Cockpit \u2022 10 Sectores \u2022 Niveles","Tracker \u2022 SHA-256 \u2022 Recepci\u00f3n","3 Pilares \u2022 Desk Ejecutivo 85/15","Gobernanza \u2022 5 Actos Legales"],
-    mb:["Admisi\u00f3n IA","Pruebas","Expertos","Jur\u00eddico"],
-    dh:["Estudio de Admisi\u00f3n y Diagn\u00f3stico IA","C\u00e1mara de Pruebas y Tracker Soberano","Manifiesto, Pilares y Red Ejecutiva","B\u00f3veda Jur\u00eddica y Cumplimiento"],
-    subs:[
-      ["1A \u2022 Cockpit","1B \u2022 10 Sectores","1C \u2022 Niveles 1\u20133","1D \u2022 Terminal y Opci\u00f3n B"],
-      ["2A \u2022 Verificaci\u00f3n SHA-256","2B \u2022 Cockpit Tracker y Recepci\u00f3n"],
-      ["3A \u2022 Manifiesto y 3 Pilares","3B \u2022 Desk Ejecutivo (85/15)"],
-      ["4A \u2022 Gobernanza y Contacto","4B \u2022 Aviso Legal","4C \u2022 Condiciones (CGV)","4D \u2022 Privacidad","4E \u2022 Reembolsos","4F \u2022 Protocolo 85/15"]
-    ],
-    meta:[
-      { kicker:"DOSSIER 01 \u2022 ESTUDIO DE ADMISI\u00d3N Y DIAGN\u00d3STICO IA", desc:"Cockpit ejecutivo, 10 sectores estrat\u00e9gicos, arquitectura de 3 niveles y terminal CORTEX.", pills:[{label:"1A Cockpit",sub:0},{label:"1B 10 Sectores",sub:1},{label:"1C Niveles 1-3",sub:2},{label:"1D Terminal IA",sub:3}] },
-      { kicker:"DOSSIER 02 \u2022 C\u00c1MARA DE PRUEBAS Y TRACKER SOBERANO", desc:"Consulta en tiempo real, huella SHA-256 OpenTimestamps y recepci\u00f3n del cliente.", pills:[{label:"2A Verificaci\u00f3n",sub:0},{label:"2B Cockpit Tracker",sub:1}] },
-      { kicker:"DOSSIER 03 \u2022 MANIFIESTO, PILARES Y RED EJECUTIVA", desc:"Doctrina soberana e-META LABS y portal Desk Ejecutivo para consultores acreditados (85/15).", pills:[{label:"3A Manifiesto",sub:0},{label:"3B Desk Ejecutivo",sub:1}] },
-      { kicker:"DOSSIER 04 \u2022 B\u00d3VEDA JUR\u00cdDICA Y CUMPLIMIENTO", desc:"Gobernanza SASU, Aviso Legal, CGV, Privacidad, Reembolsos y Protocolo 85/15.", pills:[{label:"4A Gobernanza",sub:0},{label:"4B Aviso Legal",sub:1},{label:"4C CGV",sub:2},{label:"4F Protocolo",sub:5}] }
-    ],
-    gov:{ k1:"Identidad Legal e Inscripci\u00f3n", p1:"Firma de auditor\u00eda decisional aumentada, arbitraje estrat\u00e9gico y gobernanza soberana.", l1:"Forma jur\u00eddica:", v1:"Sociedad por Acciones Simplificada Unipersonal (SASU)", l2:"Sede social:", v2:"Face D\u00e9barcad\u00e8re, Rosso, Senegal", l3:"Oficinas:", k2:"Canales Institucionales y Soberan\u00eda", h2:"Contacto e Infraestructura Dedicada", c1:"Direcci\u00f3n y Mandatos:", c2:"Cumplimiento y Soporte:", p2:"Alojamiento soberano aislado, sellado criptogr\u00e1fico SHA-256 / OpenTimestamps y registro relacional auditado.", acts:"Actos Reglamentarios y Contratos (Apertura en este Marco)", a1:"Aviso Legal", a2:"Condiciones Generales (CGV)", a3:"Privacidad y Secreto Comercial", a4:"Pol\u00edtica de Reembolsos", a5:"Protocolo de Aportaci\u00f3n de Negocios y No Elusi\u00f3n (24 meses)" }
-  },
-  ar: {
-    spineTitle:"\u0627\u0644\u0645\u0644\u0641 \u0627\u0644\u062a\u0646\u0641\u064a\u0630\u064a", saisine:"\u26a1 \u0625\u0637\u0644\u0627\u0642 \u0645\u0647\u0645\u0629", classic:"\u0627\u0644\u0639\u0631\u0636 \u0627\u0644\u0643\u0644\u0627\u0633\u064a\u0643\u064a", dossierWord:"\u0645\u0644\u0641",
-    navT:["\u0645\u0631\u0643\u0632 \u0627\u0644\u062a\u0634\u062e\u064a\u0635 \u0627\u0644\u0630\u0643\u064a","\u063a\u0631\u0641\u0629 \u0627\u0644\u0625\u062b\u0628\u0627\u062a \u0648\u0627\u0644\u062a\u062a\u0628\u0639","\u0627\u0644\u0645\u064a\u062b\u0627\u0642 \u0648\u0627\u0644\u062e\u0628\u0631\u0627\u0621","\u0627\u0644\u062e\u0632\u064a\u0646\u0629 \u0627\u0644\u0642\u0627\u0646\u0648\u0646\u064a\u0629"],
-    navS:["\u0644\u0648\u062d\u0629 \u0627\u0644\u0642\u064a\u0627\u062f\u0629 \u2022 10 \u0642\u0637\u0627\u0639\u0627\u062a","\u0627\u0644\u062a\u062a\u0628\u0639 \u2022 SHA-256 \u2022 \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645","3 \u0631\u0643\u0627\u0626\u0632 \u2022 \u0645\u0643\u062a\u0628 \u0627\u0644\u062e\u0628\u0631\u0627\u0621 85/15","\u0627\u0644\u062d\u0648\u0643\u0645\u0629 \u2022 5 \u0648\u062b\u0627\u0626\u0642 \u0642\u0627\u0646\u0648\u0646\u064a\u0629"],
-    mb:["\u0627\u0644\u062a\u0634\u062e\u064a\u0635","\u0627\u0644\u0625\u062b\u0628\u0627\u062a","\u0627\u0644\u062e\u0628\u0631\u0627\u0621","\u0627\u0644\u0642\u0627\u0646\u0648\u0646"],
-    dh:["\u0645\u0631\u0643\u0632 \u0627\u0644\u062a\u0634\u062e\u064a\u0635 \u0627\u0644\u0627\u0633\u062a\u0631\u0627\u062a\u064a\u062c\u064a \u0628\u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064a","\u063a\u0631\u0641\u0629 \u0627\u0644\u0625\u062b\u0628\u0627\u062a \u0648\u0627\u0644\u062a\u062a\u0628\u0639 \u0627\u0644\u0633\u064a\u0627\u062f\u064a","\u0627\u0644\u0645\u064a\u062b\u0627\u0642 \u0648\u0627\u0644\u0631\u0643\u0627\u0626\u0632 \u0648\u0634\u0628\u0643\u0629 \u0627\u0644\u062e\u0628\u0631\u0627\u0621","\u0627\u0644\u062e\u0632\u064a\u0646\u0629 \u0627\u0644\u0642\u0627\u0646\u0648\u0646\u064a\u0629 \u0648\u0627\u0644\u0627\u0645\u062a\u062b\u0627\u0644"],
-    subs:[
-      ["1A \u2022 \u0644\u0648\u062d\u0629 \u0627\u0644\u0642\u064a\u0627\u062f\u0629","1B \u2022 10 \u0642\u0637\u0627\u0639\u0627\u062a","1C \u2022 \u0627\u0644\u0628\u0627\u0642\u0627\u062a 1\u20133","1D \u2022 \u0645\u062d\u0637\u0629 \u0627\u0644\u0625\u0637\u0644\u0627\u0642"],
-      ["2A \u2022 \u0627\u0644\u062a\u062d\u0642\u0642 SHA-256","2B \u2022 \u0644\u0648\u062d\u0629 \u0627\u0644\u062a\u062a\u0628\u0639 \u0648\u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645"],
-      ["3A \u2022 \u0627\u0644\u0645\u064a\u062b\u0627\u0642 \u0648\u0627\u0644\u0631\u0643\u0627\u0626\u0632","3B \u2022 \u0645\u0643\u062a\u0628 \u0627\u0644\u062e\u0628\u0631\u0627\u0621 (85/15)"],
-      ["4A \u2022 \u0627\u0644\u062d\u0648\u0643\u0645\u0629","4B \u2022 \u0625\u0634\u0639\u0627\u0631 \u0642\u0627\u0646\u0648\u0646\u064a","4C \u2022 \u0634\u0631\u0648\u0637 \u0627\u0644\u0628\u064a\u0639","4D \u2022 \u0627\u0644\u062e\u0635\u0648\u0635\u064a\u0629","4E \u2022 \u0627\u0644\u0627\u0633\u062a\u0631\u062f\u0627\u062f","4F \u2022 \u0628\u0631\u0648\u062a\u0648\u0643\u0648\u0644 85/15"]
-    ],
-    meta:[
-      { kicker:"\u0645\u0644\u0641 01 \u2022 \u0645\u0631\u0643\u0632 \u0627\u0644\u062a\u0634\u062e\u064a\u0635 \u0627\u0644\u0627\u0633\u062a\u0631\u0627\u062a\u064a\u062c\u064a", desc:"\u0644\u0648\u062d\u0629 \u0627\u0644\u0642\u064a\u0627\u062f\u0629 \u0627\u0644\u062a\u0646\u0641\u064a\u0630\u064a\u0629\u060c 10 \u0642\u0637\u0627\u0639\u0627\u062a \u0627\u0633\u062a\u0631\u0627\u062a\u064a\u062c\u064a\u0629\u060c \u0627\u0644\u0628\u0627\u0642\u0627\u062a \u0627\u0644\u062b\u0644\u0627\u062b \u0648\u0645\u062d\u0637\u0629 CORTEX.", pills:[{label:"1A \u0644\u0648\u062d\u0629",sub:0},{label:"1B \u0627\u0644\u0642\u0637\u0627\u0639\u0627\u062a",sub:1},{label:"1C \u0627\u0644\u0628\u0627\u0642\u0627\u062a",sub:2},{label:"1D \u0627\u0644\u0645\u062d\u0637\u0629",sub:3}] },
-      { kicker:"\u0645\u0644\u0641 02 \u2022 \u063a\u0631\u0641\u0629 \u0627\u0644\u0625\u062b\u0628\u0627\u062a \u0648\u0627\u0644\u062a\u062a\u0628\u0639 \u0627\u0644\u0633\u064a\u0627\u062f\u064a", desc:"\u0627\u0644\u062a\u062d\u0642\u0642 \u0627\u0644\u0641\u0648\u0631\u064a \u0645\u0646 \u0628\u0635\u0645\u0629 SHA-256 \u0648\u0644\u0648\u062d\u0629 \u0627\u0644\u062a\u062a\u0628\u0639 \u0627\u0644\u062a\u0641\u0627\u0639\u0644\u064a\u0629 \u062f\u0627\u062e\u0644 \u0627\u0644\u0625\u0637\u0627\u0631.", pills:[{label:"2A \u0627\u0644\u062a\u062d\u0642\u0642",sub:0},{label:"2B \u0627\u0644\u062a\u062a\u0628\u0639",sub:1}] },
-      { kicker:"\u0645\u0644\u0641 03 \u2022 \u0627\u0644\u0645\u064a\u062b\u0627\u0642 \u0648\u0634\u0628\u0643\u0629 \u0627\u0644\u062e\u0628\u0631\u0627\u0621", desc:"\u0627\u0644\u0645\u0628\u0627\u062f\u0626 \u0627\u0644\u0633\u064a\u0627\u062f\u064a\u0629 \u0644\u0640 e-META LABS \u0648\u0628\u0648\u0627\u0628\u0629 \u0627\u0644\u0645\u0633\u062a\u0634\u0627\u0631\u064a\u0646 \u0627\u0644\u0645\u0639\u062a\u0645\u062f\u064a\u0646 (85/15).", pills:[{label:"3A \u0627\u0644\u0645\u064a\u062b\u0627\u0642",sub:0},{label:"3B \u0627\u0644\u062e\u0628\u0631\u0627\u0621",sub:1}] },
-      { kicker:"\u0645\u0644\u0641 04 \u2022 \u0627\u0644\u062e\u0632\u064a\u0646\u0629 \u0627\u0644\u0642\u0627\u0646\u0648\u0646\u064a\u0629 \u0648\u0627\u0644\u0627\u0645\u062a\u062b\u0627\u0644", desc:"\u0627\u0644\u062d\u0648\u0643\u0645\u0629 \u0627\u0644\u0645\u0624\u0633\u0633\u064a\u0629\u060c \u0627\u0644\u0625\u0634\u0639\u0627\u0631 \u0627\u0644\u0642\u0627\u0646\u0648\u0646\u064a\u060c \u0627\u0644\u0634\u0631\u0648\u0637\u060c \u0627\u0644\u062e\u0635\u0648\u0635\u064a\u0629 \u0648\u0628\u0631\u0648\u062a\u0648\u0643\u0648\u0644 85/15.", pills:[{label:"4A \u0627\u0644\u062d\u0648\u0643\u0645\u0629",sub:0},{label:"4B \u0642\u0627\u0646\u0648\u0646\u064a",sub:1},{label:"4C \u0627\u0644\u0634\u0631\u0648\u0637",sub:2},{label:"4F \u0628\u0631\u0648\u062a\u0648\u0643\u0648\u0644",sub:5}] }
-    ],
-    gov:{ k1:"\u0627\u0644\u0647\u0648\u064a\u0629 \u0627\u0644\u0642\u0627\u0646\u0648\u0646\u064a\u0629 \u0648\u0627\u0644\u062a\u0633\u062c\u064a\u0644", p1:"\u0645\u0643\u062a\u0628 \u0627\u0644\u062a\u062f\u0642\u064a\u0642 \u0627\u0644\u0627\u0633\u062a\u0631\u0627\u062a\u064a\u062c\u064a \u0627\u0644\u0645\u0639\u0632\u0632 \u0648\u0627\u0644\u062a\u062d\u0643\u064a\u0645 \u0648\u0627\u0644\u062d\u0648\u0643\u0645\u0629 \u0627\u0644\u0633\u064a\u0627\u062f\u064a\u0629.", l1:"\u0627\u0644\u0634\u0643\u0644 \u0627\u0644\u0642\u0627\u0646\u0648\u0646\u064a:", v1:"\u0634\u0631\u0643\u0629 \u0645\u0633\u0627\u0647\u0645\u0629 \u0645\u0628\u0633\u0637\u0629 \u0630\u0627\u062a \u0634\u062e\u0635 \u0648\u0627\u062d\u062f (SASU)", l2:"\u0627\u0644\u0645\u0642\u0631 \u0627\u0644\u0631\u0626\u064a\u0633\u064a:", v2:"\u0645\u0642\u0627\u0628\u0644 \u0627\u0644\u0645\u0631\u0641\u0623\u060c \u0631\u0648\u0635\u0648\u060c \u0627\u0644\u0633\u0646\u063a\u0627\u0644", l3:"\u0627\u0644\u0645\u0643\u0627\u062a\u0628:", k2:"\u0627\u0644\u0642\u0646\u0648\u0627\u062a \u0627\u0644\u0645\u0624\u0633\u0633\u064a\u0629 \u0648\u0627\u0644\u0633\u064a\u0627\u062f\u0629", h2:"\u0627\u0644\u062a\u0648\u0627\u0635\u0644 \u0648\u0627\u0644\u0628\u0646\u064a\u0629 \u0627\u0644\u062a\u062d\u062a\u064a\u0629", c1:"\u0627\u0644\u0625\u062f\u0627\u0631\u0629 \u0648\u0627\u0644\u0645\u0647\u0627\u0645:", c2:"\u0627\u0644\u0627\u0645\u062a\u062b\u0627\u0644 \u0648\u0627\u0644\u062f\u0639\u0645:", p2:"\u0627\u0633\u062a\u0636\u0627\u0641\u0629 \u0633\u064a\u0627\u062f\u064a\u0629 \u0645\u0639\u0632\u0648\u0644\u0629 \u0648\u062a\u0648\u062b\u064a\u0642 \u0631\u0642\u0645\u064a SHA-256 / OpenTimestamps.", acts:"\u0627\u0644\u0648\u062b\u0627\u0626\u0642 \u0627\u0644\u0642\u0627\u0646\u0648\u0646\u064a\u0629 \u0648\u0627\u0644\u0639\u0642\u0648\u062f (\u062a\u0641\u062a\u062d \u062f\u0627\u062e\u0644 \u0627\u0644\u0625\u0637\u0627\u0631)", a1:"\u0627\u0644\u0625\u0634\u0639\u0627\u0631 \u0627\u0644\u0642\u0627\u0646\u0648\u0646\u064a", a2:"\u0627\u0644\u0634\u0631\u0648\u0637 \u0627\u0644\u0639\u0627\u0645\u0629 \u0644\u0644\u0628\u064a\u0639", a3:"\u0627\u0644\u0633\u0631\u064a\u0629 \u0648\u0633\u0631 \u0627\u0644\u0623\u0639\u0645\u0627\u0644", a4:"\u0633\u064a\u0627\u0633\u0629 \u0627\u0633\u062a\u0631\u062f\u0627\u062f \u0627\u0644\u0623\u0645\u0648\u0627\u0644", a5:"\u0628\u0631\u0648\u062a\u0648\u0643\u0648\u0644 \u062c\u0644\u0628 \u0627\u0644\u0623\u0639\u0645\u0627\u0644 \u0648\u0639\u062f\u0645 \u0627\u0644\u062a\u062d\u0627\u064a\u0644 (24 \u0634\u0647\u0631\u0627\u064b)" }
-  }
-};
-let activeFolder = 0;
-function getFolioLang(){ const l=(document.documentElement.lang||"fr").toLowerCase().slice(0,2); return FOLIO_I18N[l]?l:"fr"; }
-function applyFolioI18n(){
-  const lang = getFolioLang();
-  const d = FOLIO_I18N[lang];
-  const setTxt = (id, v) => { const el=document.getElementById(id); if(el && v!==undefined) el.textContent=v; };
-  setTxt("fc-spine-title", d.spineTitle); setTxt("fc-btn-saisine", d.saisine); setTxt("fc-btn-classic", d.classic);
-  for(let i=0;i<4;i++){ setTxt("fc-nav-t"+i, d.navT[i]); setTxt("fc-nav-s"+i, d.navS[i]); setTxt("fc-mb-"+i, d.mb[i]); setTxt("fc-dh-t"+i, d.dh[i]); setTxt("fc-dh-b"+i, d.dossierWord+" 0"+(i+1));
-    d.subs[i].forEach((lbl, sIdx)=> setTxt("fc-sub-"+i+"-"+sIdx, lbl)); }
-  const g = d.gov;
-  setTxt("fc-gov-k1",g.k1); setTxt("fc-gov-p1",g.p1); setTxt("fc-gov-l1",g.l1); setTxt("fc-gov-v1",g.v1); setTxt("fc-gov-l2",g.l2); setTxt("fc-gov-v2",g.v2); setTxt("fc-gov-l3",g.l3);
-  setTxt("fc-gov-k2",g.k2); setTxt("fc-gov-h2",g.h2); setTxt("fc-gov-c1",g.c1); setTxt("fc-gov-c2",g.c2); setTxt("fc-gov-p2",g.p2); setTxt("fc-gov-acts",g.acts);
-  setTxt("fc-act-1",g.a1); setTxt("fc-act-2",g.a2); setTxt("fc-act-3",g.a3); setTxt("fc-act-4",g.a4); setTxt("fc-act-5",g.a5);
-  document.querySelectorAll("iframe.folio-embed[src]").forEach(ifr=>{ const base=ifr.dataset.src; if(base){ const next=base+"?lang="+lang; if(ifr.getAttribute("src")!==next) ifr.setAttribute("src", next); } });
-  updateBanner(activeFolder);
-}
-const INTERNAL_ROUTES = { "app.html":[0,0], "index.html":[0,0], "tracker.html":[1,1], "expert.html":[2,1], "mentions-legales.html":[3,1], "cgv.html":[3,2], "confidentialite.html":[3,3], "remboursement.html":[3,4], "protocole-apport-affaires.html":[3,5] };
-function navigateFolioRoute(href){ if(!href) return false; const clean=href.split("#")[0].split("?")[0].replace(/^\.\//,""); if(INTERNAL_ROUTES[clean]){ const [f,s]=INTERNAL_ROUTES[clean]; openFolder(f); openSubfile(null,f,s); return true; } return false; }
-function styleEmbeddedFrame(ifr){
-  try{
-    const doc=ifr.contentDocument||ifr.contentWindow.document;
-    if(!doc)return;
-    if(!doc.getElementById("folio-embed-override")){
-      const st=doc.createElement("style");
-      st.id="folio-embed-override";
-      st.textContent="header,nav,.top-bar{display:none!important}body{padding:10px 12px 32px!important;background:#0a192f!important;overflow-x:hidden!important;max-width:100vw!important;box-sizing:border-box!important}main,section,article,div{max-width:100%!important;overflow-wrap:break-word!important}@media(max-width:640px){body{padding:8px 10px 28px!important}h1{font-size:1.32rem!important;line-height:1.25!important;word-break:break-word!important;margin-bottom:.55rem!important}h2{font-size:1.05rem!important;line-height:1.3!important}.p-8,.p-10,.p-12{padding:.85rem!important}.py-12,.py-16,.py-20{padding-top:.5rem!important;padding-bottom:.75rem!important}.mb-10,.mb-12{margin-bottom:.65rem!important}}";
-      doc.head.appendChild(st);
-    }
-    if(doc.body){
-      doc.querySelectorAll("div").forEach(el=>{
-        if(el.id==="folio-legal-governing-banner")return;
-        if(el.querySelector("h1,h2,form,input"))return;
-        const hasN=el.querySelector("a[href*='mentions-legales.html'],a[href*='cgv.html'],a[href*='confidentialite.html'],a[href*='remboursement.html'],a[href*='protocole-apport-affaires.html'],a[href*='app.html'],a[href*='index.html']");
-        if(hasN && el.querySelectorAll("*").length<=18){el.style.setProperty("display","none","important")}
-      });
-      if(ifr.closest(".embed-pane")?.dataset.legalDoc==="1")updateLegalNoticeInFrame(ifr);
-      if(!doc.body.dataset.folioHooked){
-        doc.body.dataset.folioHooked="1";
-        doc.addEventListener("click",e=>{const a=e.target.closest("a[href]");if(!a)return;const h=(a.getAttribute("href")||"").trim();if(navigateFolioRoute(h))e.preventDefault()});
-      }
-    }
-  }catch(e){}
-}
-function updateBanner(i){ const m=FOLIO_I18N[getFolioLang()].meta[i]; if(!m) return; document.getElementById("bannerKicker").textContent=m.kicker; document.getElementById("bannerDesc").textContent=m.desc; document.getElementById("bannerPills").innerHTML=m.pills.map(p=>`<button type="button" class="quick-pill" onclick="openFolder(${i});openSubfile(event,${i},${p.sub})">${p.label}</button>`).join(""); }
-function previewFolder(i){ updateBanner(i); } function resetBanner(){ updateBanner(activeFolder); }
-function openFolder(i){ activeFolder=i; const o=[i]; for(let k=0;k<4;k++) if(k!==i) o.push(k); document.querySelectorAll(".dossier").forEach(el=>el.dataset.depth=String(o.indexOf(Number(el.dataset.folder)))); document.querySelectorAll(".folder-tab,.thumb-btn").forEach(b=>b.classList.toggle("active",Number(b.dataset.folder)===i)); updateBanner(i); }
-function openSubfile(e,f,s){ if(e) e.stopPropagation(); const d=document.querySelector(`.dossier[data-folder="${f}"]`); if(!d) return; const body=d.querySelector(".dossier-body"); d.querySelectorAll(".subfile-tab").forEach((t,i)=>t.classList.toggle("active",i===s)); d.querySelectorAll(".subfile-pane").forEach((p,i)=>{ const act=(i===s); p.classList.toggle("active",act); if(act){ const ifr=p.querySelector("iframe[data-src]"); if(ifr && !ifr.getAttribute("src")) ifr.setAttribute("src", ifr.dataset.src+"?lang="+getFolioLang()); if(body){ body.classList.toggle("has-embed", p.classList.contains("embed-pane")); body.scrollTop=0; } } }); }
-function revealFolioElement(el){ if(!el) return false; const p=el.closest(".subfile-pane"), d=el.closest(".dossier"); if(!p||!d) return false; const f=Number(d.dataset.folder), s=Array.from(d.querySelectorAll(".subfile-pane")).indexOf(p); openFolder(f); if(s>=0) openSubfile(null,f,s); const b=d.querySelector(".dossier-body"); if(b && !p.classList.contains("embed-pane")) setTimeout(()=>b.scrollTo({top:Math.max(0,el.offsetTop-12),behavior:"smooth"}),60); return true; }
-const _origSIV=Element.prototype.scrollIntoView; Element.prototype.scrollIntoView=function(){ if(revealFolioElement(this)) return; return _origSIV.apply(this,arguments); };
-document.addEventListener("click",e=>{ const a=e.target.closest("a[href]"); if(!a) return; const href=(a.getAttribute("href")||"").trim(); if(href.startsWith("#") && href.length>1){ const t=document.getElementById(href.slice(1)); if(t&&revealFolioElement(t)) e.preventDefault(); return; } if(navigateFolioRoute(href)) e.preventDefault(); });
-new MutationObserver(()=>applyFolioI18n()).observe(document.documentElement,{attributes:true,attributeFilter:["lang","dir"]});
-document.addEventListener("DOMContentLoaded",()=>applyFolioI18n());
-applyFolioI18n();
-</script>
-    <div id="saisineModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+<div id="saisineModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
         <div class="glass-card w-full max-w-lg p-8 rounded-3xl border border-gold/40 relative shadow-2xl max-h-[90vh] overflow-y-auto custom-scrollbar">
             <button onclick="closeSaisineModal()" class="absolute top-6 right-6 p-2 rounded-lg bg-ebony text-slate-400 hover:text-white border border-ebonyBorder" aria-label="Fermer la fenêtre" data-i18n-aria-label="a11y.close">
                 <i data-lucide="x" class="w-5 h-5"></i>
@@ -1662,7 +1525,7 @@ function selectSector(sectorKey) {
         }
 
         function initializeSectorMandate() {
-            const terminal = document.getElementById('terminal');
+            if (typeof openFolder === 'function') openFolder(0); if (typeof openSubfile === 'function') openSubfile(null, 0, 3); const terminal = document.getElementById('terminal');
             if (terminal) {
                 terminal.scrollIntoView({ behavior: 'smooth' });
                 document.getElementById('mission_nom').focus();
@@ -1774,7 +1637,7 @@ function selectSector(sectorKey) {
                 badge.textContent = planName;
             }
 
-            const terminal = document.getElementById('terminal');
+            if (typeof openFolder === 'function') openFolder(0); if (typeof openSubfile === 'function') openSubfile(null, 0, 3); const terminal = document.getElementById('terminal');
             if (terminal) {
                 terminal.scrollIntoView({ behavior: 'smooth' });
                 document.getElementById('mission_nom').focus();
@@ -2270,6 +2133,143 @@ window.resetTerminalWorkspace = function () {
   </div>
 </div>
 
+<script id="folio-cadre-controller">
+const FOLIO_I18N = {
+  fr: {
+    spineTitle:"Classeur Ex\u00e9cutif", saisine:"\u26a1 Saisine", classic:"Vue Classique", dossierWord:"DOSSIER",
+    navT:["Atelier Saisine IA","Chambre des Preuves","Manifeste & Experts","Coffre Juridique"],
+    navS:["Cockpit \u2022 10 Secteurs \u2022 Paliers","Tracker \u2022 SHA-256 \u2022 Recette","3 Piliers \u2022 Desk Ex\u00e9cutif 85/15","Gouvernance \u2022 5 Actes L\u00e9gaux"],
+    mb:["Saisine IA","Preuves","Experts","Juridique"],
+    dh:["Atelier de Saisine & Diagnostic IA","Chambre des Preuves & Tracker Souverain","Manifeste, Piliers & Vivier Ex\u00e9cutif","Coffre-Fort Juridique & Conformit\u00e9"],
+    subs:[
+      ["1A \u2022 Cockpit","1B \u2022 10 Secteurs","1C \u2022 Paliers 1\u20133","1D \u2022 Terminal & Option B"],
+      ["2A \u2022 V\u00e9rification SHA-256","2B \u2022 Cockpit Tracker & Recette"],
+      ["3A \u2022 Manifeste & 3 Piliers","3B \u2022 Desk Ex\u00e9cutif (85/15)"],
+      ["4A \u2022 Gouvernance & Coordonn\u00e9es","4B \u2022 Mentions L\u00e9gales","4C \u2022 CGV","4D \u2022 Confidentialit\u00e9","4E \u2022 Remboursement","4F \u2022 Protocole 85/15"]
+    ],
+    meta:[
+      { kicker:"DOSSIER 01 \u2022 ATELIER DE SAISINE & DIAGNOSTIC IA", desc:"Cockpit ex\u00e9cutif, 10 secteurs strat\u00e9giques, grille des 3 paliers et terminal de saisine CORTEX.", pills:[{label:"1A Cockpit",sub:0},{label:"1B 10 Secteurs",sub:1},{label:"1C Paliers 1-3",sub:2},{label:"1D Terminal IA",sub:3}] },
+      { kicker:"DOSSIER 02 \u2022 CHAMBRE DES PREUVES & TRACKER SOUVERAIN", desc:"V\u00e9rification SHA-256 et cockpit interactif Tracker int\u00e9gr\u00e9 dans le m\u00eame cadre.", pills:[{label:"2A V\u00e9rification",sub:0},{label:"2B Cockpit Tracker",sub:1}] },
+      { kicker:"DOSSIER 03 \u2022 MANIFESTE, PILIERS & VIVIER EX\u00c9CUTIF", desc:"Doctrine souveraine e-META LABS et portail Desk Ex\u00e9cutif (85/15) int\u00e9gr\u00e9 dans le cadre.", pills:[{label:"3A Manifeste",sub:0},{label:"3B Desk Ex\u00e9cutif",sub:1}] },
+      { kicker:"DOSSIER 04 \u2022 COFFRE-FORT JURIDIQUE & CONFORMIT\u00c9", desc:"Gouvernance SASU, Mentions L\u00e9gales, CGV, Confidentialit\u00e9, Remboursement et Protocole 85/15.", pills:[{label:"4A Gouvernance",sub:0},{label:"4B Mentions",sub:1},{label:"4C CGV",sub:2},{label:"4F Protocole",sub:5}] }
+    ],
+    gov:{ k1:"Identit\u00e9 L\u00e9gale & Immatriculation", p1:"Cabinet d\u0027audit d\u00e9cisionnel augment\u00e9, d\u0027arbitrage strat\u00e9gique et de gouvernance souveraine.", l1:"Forme juridique :", v1:"Soci\u00e9t\u00e9 par Actions Simplifi\u00e9e Unipersonnelle", l2:"Si\u00e8ge social :", v2:"Face D\u00e9barcad\u00e8re, Rosso, S\u00e9n\u00e9gal", l3:"Implantations :", k2:"Canaux Institutionnels & Souverainet\u00e9", h2:"Contacts & Infrastructure D\u00e9di\u00e9e", c1:"Direction & Mandats :", c2:"Conformit\u00e9 & Support :", p2:"H\u00e9bergement souverain cloisonn\u00e9, horodatage cryptographique SHA-256 / OpenTimestamps et registre relationnel audit\u00e9.", acts:"Actes R\u00e9glementaires & Contrats (Ouverture dans ce Cadre)", a1:"Mentions L\u00e9gales", a2:"Conditions G\u00e9n\u00e9rales (CGV)", a3:"Confidentialit\u00e9 & Secret", a4:"Politique de Remboursement", a5:"Protocole d\u0027Apport d\u0027Affaires & Non-Contournement (24 mois)" }
+  },
+  en: {
+    spineTitle:"Executive Binder", saisine:"\u26a1 Initiate", classic:"Classic View", dossierWord:"FOLDER",
+    navT:["AI Intake Studio","Chamber of Proofs","Manifesto & Experts","Legal Vault"],
+    navS:["Cockpit \u2022 10 Sectors \u2022 Tiers","Tracker \u2022 SHA-256 \u2022 Sign-off","3 Pillars \u2022 Executive Desk 85/15","Governance \u2022 5 Legal Acts"],
+    mb:["AI Intake","Proofs","Experts","Legal"],
+    dh:["AI Intake & Strategic Diagnostic Studio","Chamber of Proofs & Sovereign Tracker","Manifesto, Pillars & Executive Pool","Legal Vault & Regulatory Compliance"],
+    subs:[
+      ["1A \u2022 Cockpit","1B \u2022 10 Sectors","1C \u2022 Tiers 1\u20133","1D \u2022 Terminal & Option B"],
+      ["2A \u2022 SHA-256 Verification","2B \u2022 Tracker & Sign-off Cockpit"],
+      ["3A \u2022 Manifesto & 3 Pillars","3B \u2022 Executive Desk (85/15)"],
+      ["4A \u2022 Governance & Contacts","4B \u2022 Legal Notice","4C \u2022 Terms (CGV)","4D \u2022 Privacy Policy","4E \u2022 Refund Policy","4F \u2022 85/15 Protocol"]
+    ],
+    meta:[
+      { kicker:"FOLDER 01 \u2022 AI INTAKE & STRATEGIC DIAGNOSTIC STUDIO", desc:"Executive cockpit, 10 strategic sectors, 3-tier pricing architecture and CORTEX intake terminal.", pills:[{label:"1A Cockpit",sub:0},{label:"1B 10 Sectors",sub:1},{label:"1C Tiers 1-3",sub:2},{label:"1D AI Terminal",sub:3}] },
+      { kicker:"FOLDER 02 \u2022 CHAMBER OF PROOFS & SOVEREIGN TRACKER", desc:"Real-time registry lookup, SHA-256 OpenTimestamps proof and interactive client sign-off.", pills:[{label:"2A Verification",sub:0},{label:"2B Tracker Cockpit",sub:1}] },
+      { kicker:"FOLDER 03 \u2022 MANIFESTO, PILLARS & EXECUTIVE POOL", desc:"e-META LABS sovereign doctrine and accredited senior consultant portal (85/15 split).", pills:[{label:"3A Manifesto",sub:0},{label:"3B Executive Desk",sub:1}] },
+      { kicker:"FOLDER 04 \u2022 LEGAL VAULT & COMPLIANCE", desc:"SASU corporate governance, Legal Notice, Terms, Privacy, Refund Policy and 85/15 Protocol.", pills:[{label:"4A Governance",sub:0},{label:"4B Legal Notice",sub:1},{label:"4C Terms",sub:2},{label:"4F Protocol",sub:5}] }
+    ],
+    gov:{ k1:"Legal Identity & Registration", p1:"Augmented decision-making audit, strategic arbitration and sovereign governance firm.", l1:"Legal form:", v1:"Single-Member Simplified Joint-Stock Company (SASU)", l2:"Registered office:", v2:"Face D\u00e9barcad\u00e8re, Rosso, Senegal", l3:"Offices:", k2:"Institutional Channels & Sovereignty", h2:"Contacts & Dedicated Infrastructure", c1:"Executive & Mandates:", c2:"Compliance & Support:", p2:"Isolated sovereign hosting, SHA-256 / OpenTimestamps cryptographic sealing and audited relational ledger.", acts:"Regulatory Acts & Agreements (Open Inside Frame)", a1:"Legal Notice", a2:"General Terms of Sale (CGV)", a3:"Privacy & Trade Secrecy", a4:"Refund Policy", a5:"Business Referral & Non-Circumvention Protocol (24 Months)" }
+  },
+  es: {
+    spineTitle:"Archivador Ejecutivo", saisine:"\u26a1 Iniciar", classic:"Vista Cl\u00e1sica", dossierWord:"DOSSIER",
+    navT:["Estudio de Admisi\u00f3n IA","C\u00e1mara de Pruebas","Manifiesto y Expertos","B\u00f3veda Jur\u00eddica"],
+    navS:["Cockpit \u2022 10 Sectores \u2022 Niveles","Tracker \u2022 SHA-256 \u2022 Recepci\u00f3n","3 Pilares \u2022 Desk Ejecutivo 85/15","Gobernanza \u2022 5 Actos Legales"],
+    mb:["Admisi\u00f3n IA","Pruebas","Expertos","Jur\u00eddico"],
+    dh:["Estudio de Admisi\u00f3n y Diagn\u00f3stico IA","C\u00e1mara de Pruebas y Tracker Soberano","Manifiesto, Pilares y Red Ejecutiva","B\u00f3veda Jur\u00eddica y Cumplimiento"],
+    subs:[
+      ["1A \u2022 Cockpit","1B \u2022 10 Sectores","1C \u2022 Niveles 1\u20133","1D \u2022 Terminal y Opci\u00f3n B"],
+      ["2A \u2022 Verificaci\u00f3n SHA-256","2B \u2022 Cockpit Tracker y Recepci\u00f3n"],
+      ["3A \u2022 Manifiesto y 3 Pilares","3B \u2022 Desk Ejecutivo (85/15)"],
+      ["4A \u2022 Gobernanza y Contacto","4B \u2022 Aviso Legal","4C \u2022 Condiciones (CGV)","4D \u2022 Privacidad","4E \u2022 Reembolsos","4F \u2022 Protocolo 85/15"]
+    ],
+    meta:[
+      { kicker:"DOSSIER 01 \u2022 ESTUDIO DE ADMISI\u00d3N Y DIAGN\u00d3STICO IA", desc:"Cockpit ejecutivo, 10 sectores estrat\u00e9gicos, arquitectura de 3 niveles y terminal CORTEX.", pills:[{label:"1A Cockpit",sub:0},{label:"1B 10 Sectores",sub:1},{label:"1C Niveles 1-3",sub:2},{label:"1D Terminal IA",sub:3}] },
+      { kicker:"DOSSIER 02 \u2022 C\u00c1MARA DE PRUEBAS Y TRACKER SOBERANO", desc:"Consulta en tiempo real, huella SHA-256 OpenTimestamps y recepci\u00f3n del cliente.", pills:[{label:"2A Verificaci\u00f3n",sub:0},{label:"2B Cockpit Tracker",sub:1}] },
+      { kicker:"DOSSIER 03 \u2022 MANIFIESTO, PILARES Y RED EJECUTIVA", desc:"Doctrina soberana e-META LABS y portal Desk Ejecutivo para consultores acreditados (85/15).", pills:[{label:"3A Manifiesto",sub:0},{label:"3B Desk Ejecutivo",sub:1}] },
+      { kicker:"DOSSIER 04 \u2022 B\u00d3VEDA JUR\u00cdDICA Y CUMPLIMIENTO", desc:"Gobernanza SASU, Aviso Legal, CGV, Privacidad, Reembolsos y Protocolo 85/15.", pills:[{label:"4A Gobernanza",sub:0},{label:"4B Aviso Legal",sub:1},{label:"4C CGV",sub:2},{label:"4F Protocolo",sub:5}] }
+    ],
+    gov:{ k1:"Identidad Legal e Inscripci\u00f3n", p1:"Firma de auditor\u00eda decisional aumentada, arbitraje estrat\u00e9gico y gobernanza soberana.", l1:"Forma jur\u00eddica:", v1:"Sociedad por Acciones Simplificada Unipersonal (SASU)", l2:"Sede social:", v2:"Face D\u00e9barcad\u00e8re, Rosso, Senegal", l3:"Oficinas:", k2:"Canales Institucionales y Soberan\u00eda", h2:"Contacto e Infraestructura Dedicada", c1:"Direcci\u00f3n y Mandatos:", c2:"Cumplimiento y Soporte:", p2:"Alojamiento soberano aislado, sellado criptogr\u00e1fico SHA-256 / OpenTimestamps y registro relacional auditado.", acts:"Actos Reglamentarios y Contratos (Apertura en este Marco)", a1:"Aviso Legal", a2:"Condiciones Generales (CGV)", a3:"Privacidad y Secreto Comercial", a4:"Pol\u00edtica de Reembolsos", a5:"Protocolo de Aportaci\u00f3n de Negocios y No Elusi\u00f3n (24 meses)" }
+  },
+  ar: {
+    spineTitle:"\u0627\u0644\u0645\u0644\u0641 \u0627\u0644\u062a\u0646\u0641\u064a\u0630\u064a", saisine:"\u26a1 \u0625\u0637\u0644\u0627\u0642 \u0645\u0647\u0645\u0629", classic:"\u0627\u0644\u0639\u0631\u0636 \u0627\u0644\u0643\u0644\u0627\u0633\u064a\u0643\u064a", dossierWord:"\u0645\u0644\u0641",
+    navT:["\u0645\u0631\u0643\u0632 \u0627\u0644\u062a\u0634\u062e\u064a\u0635 \u0627\u0644\u0630\u0643\u064a","\u063a\u0631\u0641\u0629 \u0627\u0644\u0625\u062b\u0628\u0627\u062a \u0648\u0627\u0644\u062a\u062a\u0628\u0639","\u0627\u0644\u0645\u064a\u062b\u0627\u0642 \u0648\u0627\u0644\u062e\u0628\u0631\u0627\u0621","\u0627\u0644\u062e\u0632\u064a\u0646\u0629 \u0627\u0644\u0642\u0627\u0646\u0648\u0646\u064a\u0629"],
+    navS:["\u0644\u0648\u062d\u0629 \u0627\u0644\u0642\u064a\u0627\u062f\u0629 \u2022 10 \u0642\u0637\u0627\u0639\u0627\u062a","\u0627\u0644\u062a\u062a\u0628\u0639 \u2022 SHA-256 \u2022 \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645","3 \u0631\u0643\u0627\u0626\u0632 \u2022 \u0645\u0643\u062a\u0628 \u0627\u0644\u062e\u0628\u0631\u0627\u0621 85/15","\u0627\u0644\u062d\u0648\u0643\u0645\u0629 \u2022 5 \u0648\u062b\u0627\u0626\u0642 \u0642\u0627\u0646\u0648\u0646\u064a\u0629"],
+    mb:["\u0627\u0644\u062a\u0634\u062e\u064a\u0635","\u0627\u0644\u0625\u062b\u0628\u0627\u062a","\u0627\u0644\u062e\u0628\u0631\u0627\u0621","\u0627\u0644\u0642\u0627\u0646\u0648\u0646"],
+    dh:["\u0645\u0631\u0643\u0632 \u0627\u0644\u062a\u0634\u062e\u064a\u0635 \u0627\u0644\u0627\u0633\u062a\u0631\u0627\u062a\u064a\u062c\u064a \u0628\u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064a","\u063a\u0631\u0641\u0629 \u0627\u0644\u0625\u062b\u0628\u0627\u062a \u0648\u0627\u0644\u062a\u062a\u0628\u0639 \u0627\u0644\u0633\u064a\u0627\u062f\u064a","\u0627\u0644\u0645\u064a\u062b\u0627\u0642 \u0648\u0627\u0644\u0631\u0643\u0627\u0626\u0632 \u0648\u0634\u0628\u0643\u0629 \u0627\u0644\u062e\u0628\u0631\u0627\u0621","\u0627\u0644\u062e\u0632\u064a\u0646\u0629 \u0627\u0644\u0642\u0627\u0646\u0648\u0646\u064a\u0629 \u0648\u0627\u0644\u0627\u0645\u062a\u062b\u0627\u0644"],
+    subs:[
+      ["1A \u2022 \u0644\u0648\u062d\u0629 \u0627\u0644\u0642\u064a\u0627\u062f\u0629","1B \u2022 10 \u0642\u0637\u0627\u0639\u0627\u062a","1C \u2022 \u0627\u0644\u0628\u0627\u0642\u0627\u062a 1\u20133","1D \u2022 \u0645\u062d\u0637\u0629 \u0627\u0644\u0625\u0637\u0644\u0627\u0642"],
+      ["2A \u2022 \u0627\u0644\u062a\u062d\u0642\u0642 SHA-256","2B \u2022 \u0644\u0648\u062d\u0629 \u0627\u0644\u062a\u062a\u0628\u0639 \u0648\u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645"],
+      ["3A \u2022 \u0627\u0644\u0645\u064a\u062b\u0627\u0642 \u0648\u0627\u0644\u0631\u0643\u0627\u0626\u0632","3B \u2022 \u0645\u0643\u062a\u0628 \u0627\u0644\u062e\u0628\u0631\u0627\u0621 (85/15)"],
+      ["4A \u2022 \u0627\u0644\u062d\u0648\u0643\u0645\u0629","4B \u2022 \u0625\u0634\u0639\u0627\u0631 \u0642\u0627\u0646\u0648\u0646\u064a","4C \u2022 \u0634\u0631\u0648\u0637 \u0627\u0644\u0628\u064a\u0639","4D \u2022 \u0627\u0644\u062e\u0635\u0648\u0635\u064a\u0629","4E \u2022 \u0627\u0644\u0627\u0633\u062a\u0631\u062f\u0627\u062f","4F \u2022 \u0628\u0631\u0648\u062a\u0648\u0643\u0648\u0644 85/15"]
+    ],
+    meta:[
+      { kicker:"\u0645\u0644\u0641 01 \u2022 \u0645\u0631\u0643\u0632 \u0627\u0644\u062a\u0634\u062e\u064a\u0635 \u0627\u0644\u0627\u0633\u062a\u0631\u0627\u062a\u064a\u062c\u064a", desc:"\u0644\u0648\u062d\u0629 \u0627\u0644\u0642\u064a\u0627\u062f\u0629 \u0627\u0644\u062a\u0646\u0641\u064a\u0630\u064a\u0629\u060c 10 \u0642\u0637\u0627\u0639\u0627\u062a \u0627\u0633\u062a\u0631\u0627\u062a\u064a\u062c\u064a\u0629\u060c \u0627\u0644\u0628\u0627\u0642\u0627\u062a \u0627\u0644\u062b\u0644\u0627\u062b \u0648\u0645\u062d\u0637\u0629 CORTEX.", pills:[{label:"1A \u0644\u0648\u062d\u0629",sub:0},{label:"1B \u0627\u0644\u0642\u0637\u0627\u0639\u0627\u062a",sub:1},{label:"1C \u0627\u0644\u0628\u0627\u0642\u0627\u062a",sub:2},{label:"1D \u0627\u0644\u0645\u062d\u0637\u0629",sub:3}] },
+      { kicker:"\u0645\u0644\u0641 02 \u2022 \u063a\u0631\u0641\u0629 \u0627\u0644\u0625\u062b\u0628\u0627\u062a \u0648\u0627\u0644\u062a\u062a\u0628\u0639 \u0627\u0644\u0633\u064a\u0627\u062f\u064a", desc:"\u0627\u0644\u062a\u062d\u0642\u0642 \u0627\u0644\u0641\u0648\u0631\u064a \u0645\u0646 \u0628\u0635\u0645\u0629 SHA-256 \u0648\u0644\u0648\u062d\u0629 \u0627\u0644\u062a\u062a\u0628\u0639 \u0627\u0644\u062a\u0641\u0627\u0639\u0644\u064a\u0629 \u062f\u0627\u062e\u0644 \u0627\u0644\u0625\u0637\u0627\u0631.", pills:[{label:"2A \u0627\u0644\u062a\u062d\u0642\u0642",sub:0},{label:"2B \u0627\u0644\u062a\u062a\u0628\u0639",sub:1}] },
+      { kicker:"\u0645\u0644\u0641 03 \u2022 \u0627\u0644\u0645\u064a\u062b\u0627\u0642 \u0648\u0634\u0628\u0643\u0629 \u0627\u0644\u062e\u0628\u0631\u0627\u0621", desc:"\u0627\u0644\u0645\u0628\u0627\u062f\u0626 \u0627\u0644\u0633\u064a\u0627\u062f\u064a\u0629 \u0644\u0640 e-META LABS \u0648\u0628\u0648\u0627\u0628\u0629 \u0627\u0644\u0645\u0633\u062a\u0634\u0627\u0631\u064a\u0646 \u0627\u0644\u0645\u0639\u062a\u0645\u062f\u064a\u0646 (85/15).", pills:[{label:"3A \u0627\u0644\u0645\u064a\u062b\u0627\u0642",sub:0},{label:"3B \u0627\u0644\u062e\u0628\u0631\u0627\u0621",sub:1}] },
+      { kicker:"\u0645\u0644\u0641 04 \u2022 \u0627\u0644\u062e\u0632\u064a\u0646\u0629 \u0627\u0644\u0642\u0627\u0646\u0648\u0646\u064a\u0629 \u0648\u0627\u0644\u0627\u0645\u062a\u062b\u0627\u0644", desc:"\u0627\u0644\u062d\u0648\u0643\u0645\u0629 \u0627\u0644\u0645\u0624\u0633\u0633\u064a\u0629\u060c \u0627\u0644\u0625\u0634\u0639\u0627\u0631 \u0627\u0644\u0642\u0627\u0646\u0648\u0646\u064a\u060c \u0627\u0644\u0634\u0631\u0648\u0637\u060c \u0627\u0644\u062e\u0635\u0648\u0635\u064a\u0629 \u0648\u0628\u0631\u0648\u062a\u0648\u0643\u0648\u0644 85/15.", pills:[{label:"4A \u0627\u0644\u062d\u0648\u0643\u0645\u0629",sub:0},{label:"4B \u0642\u0627\u0646\u0648\u0646\u064a",sub:1},{label:"4C \u0627\u0644\u0634\u0631\u0648\u0637",sub:2},{label:"4F \u0628\u0631\u0648\u062a\u0648\u0643\u0648\u0644",sub:5}] }
+    ],
+    gov:{ k1:"\u0627\u0644\u0647\u0648\u064a\u0629 \u0627\u0644\u0642\u0627\u0646\u0648\u0646\u064a\u0629 \u0648\u0627\u0644\u062a\u0633\u062c\u064a\u0644", p1:"\u0645\u0643\u062a\u0628 \u0627\u0644\u062a\u062f\u0642\u064a\u0642 \u0627\u0644\u0627\u0633\u062a\u0631\u0627\u062a\u064a\u062c\u064a \u0627\u0644\u0645\u0639\u0632\u0632 \u0648\u0627\u0644\u062a\u062d\u0643\u064a\u0645 \u0648\u0627\u0644\u062d\u0648\u0643\u0645\u0629 \u0627\u0644\u0633\u064a\u0627\u062f\u064a\u0629.", l1:"\u0627\u0644\u0634\u0643\u0644 \u0627\u0644\u0642\u0627\u0646\u0648\u0646\u064a:", v1:"\u0634\u0631\u0643\u0629 \u0645\u0633\u0627\u0647\u0645\u0629 \u0645\u0628\u0633\u0637\u0629 \u0630\u0627\u062a \u0634\u062e\u0635 \u0648\u0627\u062d\u062f (SASU)", l2:"\u0627\u0644\u0645\u0642\u0631 \u0627\u0644\u0631\u0626\u064a\u0633\u064a:", v2:"\u0645\u0642\u0627\u0628\u0644 \u0627\u0644\u0645\u0631\u0641\u0623\u060c \u0631\u0648\u0635\u0648\u060c \u0627\u0644\u0633\u0646\u063a\u0627\u0644", l3:"\u0627\u0644\u0645\u0643\u0627\u062a\u0628:", k2:"\u0627\u0644\u0642\u0646\u0648\u0627\u062a \u0627\u0644\u0645\u0624\u0633\u0633\u064a\u0629 \u0648\u0627\u0644\u0633\u064a\u0627\u062f\u0629", h2:"\u0627\u0644\u062a\u0648\u0627\u0635\u0644 \u0648\u0627\u0644\u0628\u0646\u064a\u0629 \u0627\u0644\u062a\u062d\u062a\u064a\u0629", c1:"\u0627\u0644\u0625\u062f\u0627\u0631\u0629 \u0648\u0627\u0644\u0645\u0647\u0627\u0645:", c2:"\u0627\u0644\u0627\u0645\u062a\u062b\u0627\u0644 \u0648\u0627\u0644\u062f\u0639\u0645:", p2:"\u0627\u0633\u062a\u0636\u0627\u0641\u0629 \u0633\u064a\u0627\u062f\u064a\u0629 \u0645\u0639\u0632\u0648\u0644\u0629 \u0648\u062a\u0648\u062b\u064a\u0642 \u0631\u0642\u0645\u064a SHA-256 / OpenTimestamps.", acts:"\u0627\u0644\u0648\u062b\u0627\u0626\u0642 \u0627\u0644\u0642\u0627\u0646\u0648\u0646\u064a\u0629 \u0648\u0627\u0644\u0639\u0642\u0648\u062f (\u062a\u0641\u062a\u062d \u062f\u0627\u062e\u0644 \u0627\u0644\u0625\u0637\u0627\u0631)", a1:"\u0627\u0644\u0625\u0634\u0639\u0627\u0631 \u0627\u0644\u0642\u0627\u0646\u0648\u0646\u064a", a2:"\u0627\u0644\u0634\u0631\u0648\u0637 \u0627\u0644\u0639\u0627\u0645\u0629 \u0644\u0644\u0628\u064a\u0639", a3:"\u0627\u0644\u0633\u0631\u064a\u0629 \u0648\u0633\u0631 \u0627\u0644\u0623\u0639\u0645\u0627\u0644", a4:"\u0633\u064a\u0627\u0633\u0629 \u0627\u0633\u062a\u0631\u062f\u0627\u062f \u0627\u0644\u0623\u0645\u0648\u0627\u0644", a5:"\u0628\u0631\u0648\u062a\u0648\u0643\u0648\u0644 \u062c\u0644\u0628 \u0627\u0644\u0623\u0639\u0645\u0627\u0644 \u0648\u0639\u062f\u0645 \u0627\u0644\u062a\u062d\u0627\u064a\u0644 (24 \u0634\u0647\u0631\u0627\u064b)" }
+  }
+};
+let activeFolder = 0;
+function getFolioLang(){ const l=(document.documentElement.lang||"fr").toLowerCase().slice(0,2); return FOLIO_I18N[l]?l:"fr"; }
+function applyFolioI18n(){
+  const lang = getFolioLang();
+  const d = FOLIO_I18N[lang];
+  const setTxt = (id, v) => { const el=document.getElementById(id); if(el && v!==undefined) el.textContent=v; };
+  setTxt("fc-spine-title", d.spineTitle); setTxt("fc-btn-saisine", d.saisine); setTxt("fc-btn-classic", d.classic);
+  for(let i=0;i<4;i++){ setTxt("fc-nav-t"+i, d.navT[i]); setTxt("fc-nav-s"+i, d.navS[i]); setTxt("fc-mb-"+i, d.mb[i]); setTxt("fc-dh-t"+i, d.dh[i]); setTxt("fc-dh-b"+i, d.dossierWord+" 0"+(i+1));
+    d.subs[i].forEach((lbl, sIdx)=> setTxt("fc-sub-"+i+"-"+sIdx, lbl)); }
+  const g = d.gov;
+  setTxt("fc-gov-k1",g.k1); setTxt("fc-gov-p1",g.p1); setTxt("fc-gov-l1",g.l1); setTxt("fc-gov-v1",g.v1); setTxt("fc-gov-l2",g.l2); setTxt("fc-gov-v2",g.v2); setTxt("fc-gov-l3",g.l3);
+  setTxt("fc-gov-k2",g.k2); setTxt("fc-gov-h2",g.h2); setTxt("fc-gov-c1",g.c1); setTxt("fc-gov-c2",g.c2); setTxt("fc-gov-p2",g.p2); setTxt("fc-gov-acts",g.acts);
+  setTxt("fc-act-1",g.a1); setTxt("fc-act-2",g.a2); setTxt("fc-act-3",g.a3); setTxt("fc-act-4",g.a4); setTxt("fc-act-5",g.a5);
+  document.querySelectorAll("iframe.folio-embed[src]").forEach(ifr=>{ const base=ifr.dataset.src; if(base){ const next=base+"?lang="+lang; if(ifr.getAttribute("src")!==next) ifr.setAttribute("src", next); } });
+  updateBanner(activeFolder);
+}
+const INTERNAL_ROUTES = { "app.html":[0,0], "index.html":[0,0], "tracker.html":[1,1], "expert.html":[2,1], "mentions-legales.html":[3,1], "cgv.html":[3,2], "confidentialite.html":[3,3], "remboursement.html":[3,4], "protocole-apport-affaires.html":[3,5] };
+function navigateFolioRoute(href){ if(!href) return false; const clean=href.split("#")[0].split("?")[0].replace(/^\.\//,""); if(INTERNAL_ROUTES[clean]){ const [f,s]=INTERNAL_ROUTES[clean]; openFolder(f); openSubfile(null,f,s); return true; } return false; }
+function styleEmbeddedFrame(ifr){
+  try{
+    const doc=ifr.contentDocument||ifr.contentWindow.document;
+    if(!doc)return;
+    if(!doc.getElementById("folio-embed-override")){
+      const st=doc.createElement("style");
+      st.id="folio-embed-override";
+      st.textContent="header,nav,.top-bar{display:none!important}body{padding:10px 12px 32px!important;background:#0a192f!important;overflow-x:hidden!important;max-width:100vw!important;box-sizing:border-box!important}main,section,article,div{max-width:100%!important;overflow-wrap:break-word!important}@media(max-width:640px){body{padding:8px 10px 28px!important}h1{font-size:1.32rem!important;line-height:1.25!important;word-break:break-word!important;margin-bottom:.55rem!important}h2{font-size:1.05rem!important;line-height:1.3!important}.p-8,.p-10,.p-12{padding:.85rem!important}.py-12,.py-16,.py-20{padding-top:.5rem!important;padding-bottom:.75rem!important}.mb-10,.mb-12{margin-bottom:.65rem!important}}";
+      doc.head.appendChild(st);
+    }
+    if(doc.body){
+      doc.querySelectorAll("div").forEach(el=>{
+        if(el.id==="folio-legal-governing-banner")return;
+        if(el.querySelector("h1,h2,form,input"))return;
+        const hasN=el.querySelector("a[href*='mentions-legales.html'],a[href*='cgv.html'],a[href*='confidentialite.html'],a[href*='remboursement.html'],a[href*='protocole-apport-affaires.html'],a[href*='app.html'],a[href*='index.html']");
+        if(hasN && el.querySelectorAll("*").length<=18){el.style.setProperty("display","none","important")}
+      });
+      if(ifr.closest(".embed-pane")?.dataset.legalDoc==="1")updateLegalNoticeInFrame(ifr);
+      if(!doc.body.dataset.folioHooked){
+        doc.body.dataset.folioHooked="1";
+        doc.addEventListener("click",e=>{const a=e.target.closest("a[href]");if(!a)return;const h=(a.getAttribute("href")||"").trim();if(navigateFolioRoute(h))e.preventDefault()});
+      }
+    }
+  }catch(e){}
+}
+function updateBanner(i){ const m=FOLIO_I18N[getFolioLang()].meta[i]; if(!m) return; document.getElementById("bannerKicker").textContent=m.kicker; document.getElementById("bannerDesc").textContent=m.desc; document.getElementById("bannerPills").innerHTML=m.pills.map(p=>`<button type="button" class="quick-pill" onclick="openFolder(${i});openSubfile(event,${i},${p.sub})">${p.label}</button>`).join(""); }
+function previewFolder(i){ updateBanner(i); } function resetBanner(){ updateBanner(activeFolder); }
+function openFolder(i){ activeFolder=i; const o=[i]; for(let k=0;k<4;k++) if(k!==i) o.push(k); document.querySelectorAll(".dossier").forEach(el=>el.dataset.depth=String(o.indexOf(Number(el.dataset.folder)))); document.querySelectorAll(".folder-tab,.thumb-btn").forEach(b=>b.classList.toggle("active",Number(b.dataset.folder)===i)); updateBanner(i); }
+function openSubfile(e,f,s){ if(e) e.stopPropagation(); const d=document.querySelector(`.dossier[data-folder="${f}"]`); if(!d) return; const body=d.querySelector(".dossier-body"); d.querySelectorAll(".subfile-tab").forEach((t,i)=>t.classList.toggle("active",i===s)); d.querySelectorAll(".subfile-pane").forEach((p,i)=>{ const act=(i===s); p.classList.toggle("active",act); if(act){ const ifr=p.querySelector("iframe[data-src]"); if(ifr && !ifr.getAttribute("src")) ifr.setAttribute("src", ifr.dataset.src+"?lang="+getFolioLang()); if(body){ body.classList.toggle("has-embed", p.classList.contains("embed-pane")); body.scrollTop=0; } } }); }
+function revealFolioElement(el){ if(!el) return false; const p=el.closest(".subfile-pane"), d=el.closest(".dossier"); if(!p||!d) return false; const f=Number(d.dataset.folder), s=Array.from(d.querySelectorAll(".subfile-pane")).indexOf(p); openFolder(f); if(s>=0) openSubfile(null,f,s); const b=d.querySelector(".dossier-body"); if(b && !p.classList.contains("embed-pane")) setTimeout(()=>b.scrollTo({top:Math.max(0,el.offsetTop-12),behavior:"smooth"}),60); return true; }
+const _origSIV=Element.prototype.scrollIntoView; Element.prototype.scrollIntoView=function(){ if(revealFolioElement(this)) return; return _origSIV.apply(this,arguments); };
+document.addEventListener("click",e=>{ const a=e.target.closest("a[href]"); if(!a) return; const href=(a.getAttribute("href")||"").trim(); if(href.startsWith("#") && href.length>1){ const t=document.getElementById(href.slice(1)); if(t&&revealFolioElement(t)) e.preventDefault(); return; } if(navigateFolioRoute(href)) e.preventDefault(); });
+new MutationObserver(()=>applyFolioI18n()).observe(document.documentElement,{attributes:true,attributeFilter:["lang","dir"]});
+document.addEventListener("DOMContentLoaded",()=>applyFolioI18n());
+applyFolioI18n();
+</script>
 <script id="emeta-copilot-script">
 (function(){
   const D = {
@@ -2433,6 +2433,34 @@ window.resetTerminalWorkspace = function () {
   window.addEventListener('load', () => {
     if (typeof selectPlan === 'function') selectPlan('tier1_name');
     syncCopilotI18n();
+  });
+})();
+</script>
+<script id="emeta-action-guard">
+(function(){
+  window.openSaisineModal = function(forcedPalier){
+    const m = document.getElementById('saisineModal');
+    if (!m) return;
+    const pMap = { tier1_name: 'Palier_1_Decouverte', tier2_name: 'Palier_2_Certifie', tier3_name: 'Palier_3_Chambre' };
+    const targetPalier = forcedPalier || (typeof selectedPlanKey !== 'undefined' ? pMap[selectedPlanKey] : null);
+    const sel = document.getElementById('modalPalierSelect');
+    if (sel && targetPalier) sel.value = targetPalier;
+    m.classList.remove('hidden');
+    m.style.display = 'flex';
+  };
+  window.closeSaisineModal = function(){
+    const m = document.getElementById('saisineModal');
+    if (!m) return;
+    m.classList.add('hidden');
+    m.style.display = 'none';
+  };
+  document.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('fc-btn-saisine');
+    if (btn) {
+      btn.classList.remove('hidden');
+      btn.style.display = 'inline-flex';
+      btn.onclick = (e) => { e.preventDefault(); window.openSaisineModal(); };
+    }
   });
 })();
 </script>
