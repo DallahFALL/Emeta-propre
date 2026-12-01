@@ -528,7 +528,7 @@
                             <li id="ui-st-2" class="flex items-center gap-2" data-i18n="offers.starter.item.2"><i data-lucide="check" class="w-4 h-4 text-gold shrink-0"></i> Jusqu'à 3 failles ou points de vigilance prioritaires</li>
                             <li id="ui-st-3" class="flex items-center gap-2" data-i18n="offers.starter.item.3"><i data-lucide="check" class="w-4 h-4 text-gold shrink-0"></i> Score de maturité sectorielle préliminaire</li>
                             <li id="ui-st-4" class="flex items-center gap-2" data-i18n="offers.starter.item.4"><i data-lucide="check" class="w-4 h-4 text-gold shrink-0"></i> Restitution par e-mail sécurisé</li>
-                            <li class="feature-warning flex items-center gap-2 text-slate-500" data-i18n="offers.starter.warning"><i data-lucide="x" class="w-4 h-4 text-rose-500 shrink-0"></i> Scellement probatoire OTS non inclus</li>
+                            <li class="feature-warning flex items-center gap-2 text-slate-500" data-i18n="offers.starter.warning"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg> Scellement probatoire OTS non inclus</li>
                         </ul>
                     </div>
                     <button class="button button-outline plan-button w-full py-3.5 rounded-xl bg-ebonyCard border border-gold/40 text-gold font-bold text-xs uppercase tracking-wider hover:bg-gold hover:text-ebony transition font-mono" id="ui-btn-starter" type="button" onclick="selectPlan('tier1_name', 'price-starter')" data-i18n="tier1_btn">
@@ -1002,7 +1002,7 @@
 <div id="saisineModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
         <div class="glass-card w-full max-w-lg p-8 rounded-3xl border border-gold/40 relative shadow-2xl max-h-[90vh] overflow-y-auto custom-scrollbar">
             <button onclick="closeSaisineModal()" class="absolute top-6 right-6 p-2 rounded-lg bg-ebony text-slate-400 hover:text-white border border-ebonyBorder" aria-label="Fermer la fenêtre" data-i18n-aria-label="a11y.close">
-                <i data-lucide="x" class="w-5 h-5"></i>
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
             </button>
             <div class="space-y-2 mb-6">
                 <span class="text-xs uppercase tracking-widest text-gold font-mono" data-i18n="modal_saisine_kicker">Saisine Exécutive</span>
@@ -1057,6 +1057,7 @@
                 <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-goldDark via-gold to-goldLight text-ebony font-bold text-xs uppercase tracking-wider shadow-lg hover:opacity-95 transition font-mono" data-i18n="form_btn_submit">
                     Sceller et transmettre le mandat (T+0)
                 </button>
+                <button type="button" id="btn-cancel-saisine" onclick="closeSaisineModal()" class="w-full py-3 rounded-xl bg-ebony border border-ebonyBorder text-slate-300 hover:text-white hover:border-gold/50 font-mono text-xs uppercase tracking-wider transition">&larr; Annuler / Retour</button>
             </form>
         </div>
     </div>
@@ -1065,7 +1066,7 @@
     <div class="modal-overlay fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4" id="autoDetectModal" role="dialog" aria-modal="true" aria-labelledby="ui-modal-secure-title" aria-hidden="true">
         <div class="modal-content glass-card w-full max-w-lg p-8 rounded-3xl border border-gold/40 relative shadow-2xl">
             <button class="modal-close absolute top-6 right-6 p-2 rounded-lg bg-ebony text-slate-400 hover:text-white border border-ebonyBorder" type="button" aria-label="Fermer la fenêtre" onclick="closeModal('autoDetectModal')">
-                <i data-lucide="x" class="w-5 h-5"></i>
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
             </button>
             <span class="section-number text-xs uppercase tracking-widest text-gold font-mono block mb-1" data-i18n="modal.channel.kicker">CANAL DE RESTITUTION</span>
             <h2 id="ui-modal-secure-title" class="font-serif text-2xl font-bold text-white mb-2" data-i18n="modal.channel.title">🛡️ Canal Sécurisé de Restitution</h2>
@@ -1111,7 +1112,7 @@
     <div class="modal-overlay fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4" id="matrixModal" role="dialog" aria-modal="true" aria-labelledby="matrix-title" aria-hidden="true">
         <div class="modal-content matrix-content glass-card w-full max-w-3xl p-8 rounded-3xl border border-gold/40 relative shadow-2xl max-h-[85vh] overflow-y-auto custom-scrollbar">
             <button class="modal-close absolute top-6 right-6 p-2 rounded-lg bg-ebony text-slate-400 hover:text-white border border-ebonyBorder" type="button" aria-label="Fermer la fenêtre" data-i18n-aria-label="a11y.close" onclick="closeModal('matrixModal')">
-                <i data-lucide="x" class="w-5 h-5"></i>
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
             </button>
             <span class="section-number text-xs uppercase tracking-widest text-gold font-mono block mb-1" data-i18n="matrix.kicker">RÉFÉRENTIEL SECTORIEL</span>
             <h2 id="matrix-title" class="font-serif text-2xl font-bold text-white mb-6" data-i18n="matrix.title">Matrice des 10 Secteurs d'Excellence</h2>
@@ -1125,7 +1126,7 @@
     <div id="sectorModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
         <div class="glass-card w-full max-w-2xl p-8 rounded-3xl border border-gold/40 relative shadow-2xl max-h-[90vh] overflow-y-auto custom-scrollbar">
             <button onclick="closeSectorModal()" class="absolute top-6 right-6 p-2 rounded-lg bg-ebony text-slate-400 hover:text-white border border-ebonyBorder" aria-label="Fermer la fenêtre" data-i18n-aria-label="a11y.close">
-                <i data-lucide="x" class="w-5 h-5"></i>
+                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
             </button>
             <div id="sectorModalContent" class="space-y-6">
             </div>
@@ -2455,6 +2456,43 @@ applyFolioI18n();
     if (typeof selectPlan === 'function') selectPlan('tier1_name');
     syncCopilotI18n();
   });
+  const CANCEL_I18N = {
+    fr: '\u2190 Annuler / Retour',
+    en: '\u2190 Cancel / Back',
+    es: '\u2190 Cancelar / Volver',
+    ar: '\u0631\u062c\u0648\u0639 / \u0625\u0644\u063a\u0627\u0621 \u2192'
+  };
+  function syncModalCancelLabel(){
+    const lang = (document.documentElement.lang || 'fr').slice(0, 2).toLowerCase();
+    const cBtn = document.getElementById('btn-cancel-saisine');
+    if (cBtn) cBtn.textContent = CANCEL_I18N[lang] || CANCEL_I18N.fr;
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    syncModalCancelLabel();
+    new MutationObserver(syncModalCancelLabel).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+    ['saisineModal', 'autoDetectModal'].forEach((id) => {
+      const m = document.getElementById(id);
+      if (m) {
+        m.addEventListener('click', (e) => {
+          if (e.target === m) {
+            m.classList.add('hidden');
+            m.style.display = 'none';
+          }
+        });
+      }
+    });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      ['saisineModal', 'autoDetectModal'].forEach((id) => {
+        const m = document.getElementById(id);
+        if (m && !m.classList.contains('hidden')) {
+          m.classList.add('hidden');
+          m.style.display = 'none';
+        }
+      });
+    }
+  });
 })();
 </script>
 <script id="emeta-action-guard">
@@ -2544,6 +2582,43 @@ applyFolioI18n();
         btn.parentElement.style.flexWrap = 'wrap';
         btn.parentElement.style.justifyContent = 'center';
       }
+    }
+  });
+  const CANCEL_I18N = {
+    fr: '\u2190 Annuler / Retour',
+    en: '\u2190 Cancel / Back',
+    es: '\u2190 Cancelar / Volver',
+    ar: '\u0631\u062c\u0648\u0639 / \u0625\u0644\u063a\u0627\u0621 \u2192'
+  };
+  function syncModalCancelLabel(){
+    const lang = (document.documentElement.lang || 'fr').slice(0, 2).toLowerCase();
+    const cBtn = document.getElementById('btn-cancel-saisine');
+    if (cBtn) cBtn.textContent = CANCEL_I18N[lang] || CANCEL_I18N.fr;
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    syncModalCancelLabel();
+    new MutationObserver(syncModalCancelLabel).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+    ['saisineModal', 'autoDetectModal'].forEach((id) => {
+      const m = document.getElementById(id);
+      if (m) {
+        m.addEventListener('click', (e) => {
+          if (e.target === m) {
+            m.classList.add('hidden');
+            m.style.display = 'none';
+          }
+        });
+      }
+    });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      ['saisineModal', 'autoDetectModal'].forEach((id) => {
+        const m = document.getElementById(id);
+        if (m && !m.classList.contains('hidden')) {
+          m.classList.add('hidden');
+          m.style.display = 'none';
+        }
+      });
     }
   });
 })();
