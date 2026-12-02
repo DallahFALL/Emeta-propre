@@ -955,6 +955,7 @@
 (function(){
   const DICT = {
     fr: {
+      statusLoading: "Interrogation du registre souverain n8n...",
       statusDeliverable: "Livrable strat\u00e9gique disponible",
       statusAnalyzing: "Analyse strat\u00e9gique IA en cours",
       statusSealed: "Mandat scell\u00e9 cryptographiquement",
@@ -984,6 +985,7 @@
       }
     },
     en: {
+      statusLoading: "Querying n8n sovereign registry...",
       statusDeliverable: "Strategic deliverable available",
       statusAnalyzing: "AI strategic analysis in progress",
       statusSealed: "Cryptographically sealed mandate",
@@ -1013,6 +1015,7 @@
       }
     },
     es: {
+      statusLoading: "Consultando registro soberano n8n...",
       statusDeliverable: "Entregable estrat\u00e9gico disponible",
       statusAnalyzing: "An\u00e1lisis estrat\u00e9gico IA en curso",
       statusSealed: "Mandato sellado criptogr\u00e1ficamente",
@@ -1042,6 +1045,7 @@
       }
     },
     ar: {
+      statusLoading: "\u062c\u0627\u0631\u064a \u0627\u0644\u0627\u0633\u062a\u0639\u0644\u0627\u0645 \u0645\u0646 \u0633\u062c\u0644 n8n...",
       statusDeliverable: "\u0627\u0644\u0645\u062e\u0631\u062c \u0627\u0644\u0627\u0633\u062a\u0631\u0627\u062a\u064a\u062c\u064a \u0645\u062a\u0627\u062d",
       statusAnalyzing: "\u062c\u0627\u0631\u064d \u0627\u0644\u062a\u062d\u0644\u064a\u0644 \u0627\u0644\u0627\u0633\u062a\u0631\u0627\u062a\u064a\u062c\u064a \u0628\u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064a",
       statusSealed: "\u0627\u0644\u0645\u0647\u0645\u0629 \u0645\u062e\u062a\u0648\u0645\u0629 \u0631\u0642\u0645\u064a\u0627\u064b",
@@ -1073,8 +1077,8 @@
   };
 
   function getLang(){
-    const u = (new URLSearchParams(window.location.search).get('lang') || '').slice(0, 2).toLowerCase();
     const d = (document.documentElement.lang || '').slice(0, 2).toLowerCase();
+    const u = (new URLSearchParams(window.location.search).get('lang') || '').slice(0, 2).toLowerCase();
     return DICT[d] ? d : (DICT[u] ? u : 'fr');
   }
 
@@ -1088,7 +1092,40 @@
       .trim();
   }
 
+  function resolveKeyByValues(raw, keyList){
+    const trimRaw = String(raw || '').trim();
+    for (const k of keyList) {
+      for (const l of ['fr', 'en', 'es', 'ar']) {
+        if (DICT[l][k] === trimRaw) return k;
+      }
+    }
+    return null;
+  }
+
+  function mapStatusLabel(raw, t){
+    const exactKey = resolveKeyByValues(raw, [
+      'statusLoading', 'statusDeliverable', 'statusAnalyzing',
+      'statusSealed', 'statusPendingPay', 'statusExpertAssigned', 'statusClosed'
+    ]);
+    if (exactKey) return t[exactKey];
+    const n = normAscii(raw);
+    if (/interrogation du registre|querying n8n|consultando registro/.test(n)) return t.statusLoading;
+    if (/livrable.*disponible|strategic deliverable|entregable estrat/.test(n)) return t.statusDeliverable;
+    if (/analyse.*cours|analysis in progress|analisis.*curso/.test(n)) return t.statusAnalyzing;
+    if (/scell|sealed|sellado/.test(n)) return t.statusSealed;
+    if (/attente de paiement|attente de reglement|awaiting settlement/.test(n)) return t.statusPendingPay;
+    if (/expert.*assign|expert.*mobilis|contrat accept/.test(n)) return t.statusExpertAssigned;
+    if (/receptionn|clotur|closed/.test(n)) return t.statusClosed;
+    return raw;
+  }
+
   function mapSectorLabel(raw, t){
+    const trimRaw = String(raw || '').trim();
+    for (const sKey of Object.keys(DICT.fr.sectors)) {
+      for (const l of ['fr', 'en', 'es', 'ar']) {
+        if (DICT[l].sectors[sKey] === trimRaw) return t.sectors[sKey];
+      }
+    }
     const n = normAscii(raw);
     if (/ener|mine|solair/.test(n)) return t.sectors.energy;
     if (/banq|fintech|assur|monet/.test(n)) return t.sectors.banking;
@@ -1104,21 +1141,12 @@
   }
 
   function mapTierLabel(raw, t){
+    const exactTier = resolveKeyByValues(raw, ['tier1', 'tier2', 'tier3']);
+    if (exactTier) return t[exactTier];
     const n = normAscii(raw);
     if (/palier[\s_]*0?3|chambre/.test(n)) return t.tier3;
     if (/palier[\s_]*0?2|certifi/.test(n)) return t.tier2;
     if (/palier[\s_]*0?1|decouverte/.test(n)) return t.tier1;
-    return raw;
-  }
-
-  function mapStatusLabel(raw, t){
-    const n = normAscii(raw);
-    if (/livrable.*disponible|strategic deliverable|entregable estrat/.test(n)) return t.statusDeliverable;
-    if (/analyse.*cours|analysis in progress|analisis.*curso/.test(n)) return t.statusAnalyzing;
-    if (/scell|sealed|sellado/.test(n)) return t.statusSealed;
-    if (/attente de paiement|attente de reglement|awaiting settlement/.test(n)) return t.statusPendingPay;
-    if (/expert.*assign|expert.*mobilis|contrat accept/.test(n)) return t.statusExpertAssigned;
-    if (/receptionn|clotur|closed/.test(n)) return t.statusClosed;
     return raw;
   }
 
@@ -1131,30 +1159,34 @@
 
       const stEl = document.getElementById('mission-status');
       if (stEl && stEl.textContent) {
-        if (!stEl.dataset.rawFr) stEl.dataset.rawFr = stEl.textContent.trim();
-        const mappedSt = mapStatusLabel(stEl.dataset.rawFr, t);
+        const mappedSt = mapStatusLabel(stEl.textContent, t);
         if (mappedSt && stEl.textContent !== mappedSt) stEl.textContent = mappedSt;
       }
 
       const secEl = document.getElementById('mission-sector-display');
       if (secEl && secEl.textContent && secEl.textContent.trim() !== '\u2014') {
-        if (!secEl.dataset.rawFr) secEl.dataset.rawFr = secEl.textContent.trim();
-        const parts = secEl.dataset.rawFr.split(/\s*\u2022\s*/);
+        const parts = secEl.textContent.trim().split(/\s*\u2022\s*/);
         const mappedParts = parts.map((p, idx) => idx === 0 ? mapSectorLabel(p, t) : mapTierLabel(p, t));
         const nextTxt = mappedParts.join(' \u2022 ');
         if (nextTxt && secEl.textContent !== nextTxt) secEl.textContent = nextTxt;
       }
 
-      const step3Sub = document.getElementById('step-3-sub');
-      if (step3Sub && /option b disponible|option b available|opcion b disponible/i.test(normAscii(step3Sub.textContent))) {
-        if (step3Sub.textContent !== t.optBAvailable) step3Sub.textContent = t.optBAvailable;
-      }
-
       const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
       let node;
       while ((node = walker.nextNode())) {
-        const n = normAscii(node.nodeValue);
-        if (!n) continue;
+        const rawVal = node.nodeValue;
+        const trimVal = rawVal.trim();
+        if (!trimVal) continue;
+
+        const keyMatch = resolveKeyByValues(trimVal, [
+          'optBAvailable', 'deliverableReady', 'optBKicker', 'optBSla', 'optBDesc', 'optBCta'
+        ]);
+        if (keyMatch) {
+          if (trimVal !== t[keyMatch]) node.nodeValue = t[keyMatch];
+          continue;
+        }
+
+        const n = normAscii(trimVal);
         let next = null;
         if (/option b disponible.*demande|option b available.*demand|opcion b disponible.*demanda/.test(n)) next = t.optBAvailable;
         else if (/livrable executif certifie pret|certified executive deliverable ready|entregable ejecutivo certificado listo/.test(n)) next = t.deliverableReady;
@@ -1162,7 +1194,7 @@
         else if (/sla attribution\s*:\s*2h|assignment sla\s*:\s*2h|sla asignacion\s*:\s*2h/.test(n)) next = t.optBSla;
         else if (/besoin d['’]un accompagnement operationnel|need operational support|necesita acompanamiento operativo/.test(n)) next = t.optBDesc;
         else if (/solliciter un expert accredite|request an accredited expert|solicitar un experto acreditado/.test(n)) next = t.optBCta;
-        if (next && node.nodeValue !== next) node.nodeValue = next;
+        if (next && trimVal !== next) node.nodeValue = next;
       }
     } finally {
       syncing = false;
