@@ -3277,8 +3277,8 @@ applyFolioI18n();
       formData.set('option_b', 'true');
     }
     formData.set('langue', getLang());
-    formData.set('currency', typeof selectedCurrency !== 'undefined' ? selectedCurrency : 'XOF');
-    formData.set('devise', typeof selectedCurrency !== 'undefined' ? selectedCurrency : 'XOF');
+    formData.set('currency', window.selectedCurrency || 'EUR');
+    formData.set('devise', window.selectedCurrency || 'EUR');
     formData.set('source', 'CORTEX_01');
     const file = document.getElementById('user-file')?.files?.[0];
     if (file) formData.set('piece_justificative', file, file.name);
@@ -3427,6 +3427,141 @@ applyFolioI18n();
       window.closeModal('saisineModal');
       window.closeModal('autoDetectModal');
     }
+  });
+})();
+</script>
+<script id="emeta-currency-guard">
+(function(){
+  const PRICES = {
+    EUR: { starter: '0 \u20ac', certified: '280 \u20ac', executive: '1 450 \u20ac', attr: 'data-eur' },
+    USD: { starter: '$0',       certified: '$305',       executive: '$1,580',       attr: 'data-usd' },
+    XOF: { starter: '0 XOF',    certified: '185 000 XOF', executive: '950 000 XOF', attr: 'data-xof' }
+  };
+
+  const EQ_I18N = {
+    fr: {
+      EUR: { cert: '\u00c9quivalent : 185 000 XOF', exec: '\u00c9quivalent : 950 000 XOF' },
+      USD: { cert: 'Soit env. 280 \u20ac \u2022 185 000 XOF', exec: 'Soit env. 1 450 \u20ac \u2022 950 000 XOF' },
+      XOF: { cert: 'Parit\u00e9 fixe BCEAO : 280 \u20ac', exec: 'Parit\u00e9 fixe BCEAO : 1 450 \u20ac' }
+    },
+    en: {
+      EUR: { cert: 'Equivalent: 185,000 XOF', exec: 'Equivalent: 950,000 XOF' },
+      USD: { cert: 'Approx. 280 \u20ac \u2022 185,000 XOF', exec: 'Approx. 1,450 \u20ac \u2022 950,000 XOF' },
+      XOF: { cert: 'Fixed BCEAO peg: 280 \u20ac', exec: 'Fixed BCEAO peg: 1,450 \u20ac' }
+    },
+    es: {
+      EUR: { cert: 'Equivalente: 185.000 XOF', exec: 'Equivalente: 950.000 XOF' },
+      USD: { cert: 'Aprox. 280 \u20ac \u2022 185.000 XOF', exec: 'Aprox. 1.450 \u20ac \u2022 950.000 XOF' },
+      XOF: { cert: 'Paridad fija BCEAO: 280 \u20ac', exec: 'Paridad fija BCEAO: 1.450 \u20ac' }
+    },
+    ar: {
+      EUR: { cert: '\u0627\u0644\u0645\u0639\u0627\u062f\u0644: 185,000 XOF', exec: '\u0627\u0644\u0645\u0639\u0627\u062f\u0644: 950,000 XOF' },
+      USD: { cert: '\u062d\u0648\u0627\u0644\u064a 280 \u20ac \u2022 185,000 XOF', exec: '\u062d\u0648\u0627\u0644\u064a 1,450 \u20ac \u2022 950,000 XOF' },
+      XOF: { cert: '\u0633\u0639\u0631 \u0627\u0644\u0635\u0631\u0641 \u0627\u0644\u062b\u0627\u0628\u062a (BCEAO): 280 \u20ac', exec: '\u0633\u0639\u0631 \u0627\u0644\u0635\u0631\u0641 \u0627\u0644\u062b\u0627\u0628\u062a (BCEAO): 1,450 \u20ac' }
+    }
+  };
+
+  const MODAL_TIER_I18N = {
+    fr: { p1: 'Palier 1 \u2014 Diagnostic D\u00e9couverte', p2: 'Palier 2 \u2014 Mandat Certifi\u00e9', p3: 'Palier 3 \u2014 Chambre Ex\u00e9cutive' },
+    en: { p1: 'Tier 1 \u2014 Discovery Diagnostic',       p2: 'Tier 2 \u2014 Certified Mandate',   p3: 'Tier 3 \u2014 Executive Chamber' },
+    es: { p1: 'Nivel 1 \u2014 Diagn\u00f3stico Descubrimiento', p2: 'Nivel 2 \u2014 Mandato Certificado', p3: 'Nivel 3 \u2014 C\u00e1mara Ejecutiva' },
+    ar: { p1: '\u0627\u0644\u0628\u0627\u0642\u0629 1 \u2014 \u062a\u0634\u062e\u064a\u0635 \u0627\u0633\u062a\u0643\u0634\u0627\u0641\u064a', p2: '\u0627\u0644\u0628\u0627\u0642\u0629 2 \u2014 \u062a\u0641\u0648\u064a\u0636 \u0645\u0639\u062a\u0645\u062f', p3: '\u0627\u0644\u0628\u0627\u0642\u0629 3 \u2014 \u0627\u0644\u063a\u0631\u0641\u0629 \u0627\u0644\u062a\u0646\u0641\u064a\u0630\u064a\u0629' }
+  };
+
+  function getLang(){
+    const d = (document.documentElement.lang || '').slice(0, 2).toLowerCase();
+    const u = (new URLSearchParams(window.location.search).get('lang') || '').slice(0, 2).toLowerCase();
+    return EQ_I18N[d] ? d : (EQ_I18N[u] ? u : 'fr');
+  }
+
+  function normalizeCurr(c){
+    const up = String(c || '').toUpperCase().trim();
+    if (up === 'FCFA' || up === 'XOF') return 'XOF';
+    if (up === 'USD') return 'USD';
+    return 'EUR';
+  }
+
+  window.setIndexCurrency = function(rawCurr){
+    const curr = normalizeCurr(rawCurr);
+    const cfg = PRICES[curr];
+    const lang = getLang();
+    window.selectedCurrency = curr;
+    try { localStorage.setItem('emeta_currency', curr); } catch(e) {}
+
+    // 1. Etat visuel des boutons EUR | USD | XOF
+    document.querySelectorAll('.curr-btn, [data-currency]').forEach((btn) => {
+      const bCurr = normalizeCurr(btn.getAttribute('data-currency') || btn.textContent);
+      const isAct = bCurr === curr;
+      btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+      btn.classList.toggle('text-gold', isAct);
+      btn.classList.toggle('text-slate-400', !isAct);
+      btn.classList.toggle('hover:text-gold', !isAct);
+    });
+
+    // 2. Mise a jour des montants sur les 3 cartes offres (1C) et elements data-eur/usd/xof
+    document.querySelectorAll('[data-eur], [data-usd], [data-xof]').forEach((el) => {
+      const val = el.getAttribute(cfg.attr);
+      if (val) el.textContent = val;
+    });
+
+    const p1El = document.getElementById('price-starter');
+    const p2El = document.getElementById('price-certified');
+    const p3El = document.getElementById('price-executive');
+    if (p1El) p1El.textContent = cfg.starter;
+    if (p2El) p2El.textContent = cfg.certified;
+    if (p3El) p3El.textContent = cfg.executive;
+
+    // 3. Mise a jour des equivalents de conversion sous les cartes Palier 02 et 03
+    const eqBundle = (EQ_I18N[lang] || EQ_I18N.fr)[curr];
+    const eqCert = document.getElementById('price-equivalent-certified');
+    const eqExec = document.getElementById('price-equivalent-executive');
+    if (eqCert) {
+      eqCert.removeAttribute('data-i18n');
+      eqCert.textContent = eqBundle.cert;
+    }
+    if (eqExec) {
+      eqExec.removeAttribute('data-i18n');
+      eqExec.textContent = eqBundle.exec;
+    }
+
+    // 4. Mise a jour des libelles du selecteur de palier dans la modale Saisine
+    const mSel = document.getElementById('modalPalierSelect');
+    if (mSel) {
+      const mt = MODAL_TIER_I18N[lang] || MODAL_TIER_I18N.fr;
+      Array.from(mSel.options).forEach((opt) => {
+        if (opt.value === 'Palier_1_Decouverte') opt.textContent = `${mt.p1} (${cfg.starter})`;
+        if (opt.value === 'Palier_2_Certifie')   opt.textContent = `${mt.p2} (${cfg.certified})`;
+        if (opt.value === 'Palier_3_Chambre')    opt.textContent = `${mt.p3} (${cfg.executive})`;
+      });
+    }
+
+    // 5. Actualiser le bandeau tarifaire du terminal 1D si un palier est affiche
+    const termStatus = document.getElementById('terminal-status');
+    if (termStatus && termStatus.textContent.includes('\u2014')) {
+      const prefix = termStatus.textContent.split('\u2014')[0].trim();
+      const mapPrice = /01|DECOUVERTE|D\u00c9COUVERTE|DISCOVERY|DESCUBRIMIENTO|\u0627\u0633\u062a\u0643\u0634\u0627\u0641\u064a/i.test(prefix)
+        ? cfg.starter
+        : (/03|CHAMBRE|EXECUTIVE|EJECUTIVA|\u0627\u0644\u062a\u0646\u0641\u064a\u0630\u064a\u0629/i.test(prefix) ? cfg.executive : cfg.certified);
+      termStatus.textContent = `${prefix} \u2014 ${mapPrice}`;
+    }
+  };
+
+  document.addEventListener('click', function(e){
+    const cBtn = e.target.closest('.curr-btn, [data-currency]');
+    if (cBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.setIndexCurrency(cBtn.getAttribute('data-currency') || cBtn.textContent);
+    }
+  }, true);
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const saved = localStorage.getItem('emeta_currency') || 'EUR';
+    window.setIndexCurrency(saved);
+    setTimeout(() => window.setIndexCurrency(window.selectedCurrency || saved), 150);
+    new MutationObserver(() => {
+      window.setIndexCurrency(window.selectedCurrency || 'EUR');
+    }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
   });
 })();
 </script>
