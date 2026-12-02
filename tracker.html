@@ -564,6 +564,7 @@
         return {
           ref: String(ref).trim(),
           statut: String(f.Statut_Mandat || f.statut || f.statut_brut || f.status || 'En cours').trim(),
+          statutBrut: String(f.statut_brut || f.Statut_Mandat || '').trim(),
           secteur: String(f.Secteur_Code || f.secteur || f.sector || '').trim(),
           palier: (window.__emetaCurrentPalier = String(f.Palier_Mandat || f.palier || '').trim()),
           hash: cleanHash,
@@ -652,11 +653,13 @@
           els.deliverableBox.classList.add('hidden');
         }
 
-        const isClosed = !isAwaitingPayment && (/clotur|termin|archiv/.test(statusNorm) || mission.etape >= 5);
-        const isDelivered = !isAwaitingPayment && (isClosed || /livr|restitu|rapport|contrat/.test(statusNorm) || mission.etape === 4);
-        const isInAudit = !isAwaitingPayment && (isDelivered || /audit|analyse|arbitrage|production/.test(statusNorm) || mission.etape >= 3);
-        const isExpertMobilized = !isAwaitingPayment && (isInAudit || mission.expertMobilise || /mobilis|assign|en mission/.test(statusNorm));
-        const isSealed = !isAwaitingPayment && !isPalier1 && (isExpertMobilized || Boolean(mission.hash) || /scell|qualifi|dispatch|en cours|valide/.test(statusNorm) || mission.etape >= 2);
+        const combinedStatusNorm = normalizeText(`${mission.statut} ${mission.statutBrut || ''}`);
+        const isClosed = !isAwaitingPayment && (/clotur|termin|archiv/.test(combinedStatusNorm) || mission.etape >= 5);
+        const isContractAccepted = !isAwaitingPayment && /contrat_accepte|contrat option b|en_mission|en mission|expert.*mobilis|expert.*assign/.test(combinedStatusNorm);
+        const isDelivered = !isAwaitingPayment && (isClosed || isContractAccepted || /livr|restitu|rapport|contrat/.test(combinedStatusNorm) || mission.etape === 4);
+        const isInAudit = !isAwaitingPayment && (isDelivered || /audit|analyse|arbitrage|production/.test(combinedStatusNorm) || mission.etape >= 3);
+        const isExpertMobilized = !isAwaitingPayment && (isContractAccepted || /mobilis|assign|en mission/.test(combinedStatusNorm));
+        const isSealed = !isAwaitingPayment && !isPalier1 && (isExpertMobilized || isDelivered || Boolean(mission.hash) || /scell|qualifi|dispatch|en cours|valide/.test(combinedStatusNorm) || mission.etape >= 2);
 
         // Étape 1 : Diagnostic IA
         setStepVisual(0, isAwaitingPayment ? 'active' : 'done', isAwaitingPayment ? 'Dossier enregistré — En attente de règlement' : dict.step1Sub);
@@ -675,6 +678,8 @@
         // Étape 3 : Déploiement Expert
         if (isPalier1) {
           setStepVisual(2, 'pending', 'Disponible dès le Palier 02');
+        } else if (isContractAccepted) {
+          setStepVisual(2, 'done', dict.step3SubMobilized);
         } else if (isDelivered) {
           setStepVisual(2, 'done', 'Option B disponible (à la demande)');
         } else if (isExpertMobilized) {
@@ -686,7 +691,7 @@
         }
 
         // Étape 4 : Recette & Clôture + Badge global + Bouton validation
-        setStatusBadge(isAwaitingPayment ? 'loading' : 'success', isAwaitingPayment ? 'En attente de règlement' : mission.statut);
+        setStatusBadge(isAwaitingPayment ? 'loading' : 'success', isAwaitingPayment ? 'En attente de règlement' : (isContractAccepted ? 'Expert accrédité mobilisé' : mission.statut));
 
         if (isClosed) {
           setStepVisual(3, 'done', dict.step4SubClosed);
@@ -735,7 +740,7 @@
             </a>
           `;
           els.validateBtn.parentNode.insertBefore(card, els.validateBtn);
-        } else {
+        } else if (!isContractAccepted) {
           card.innerHTML = `
             <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
               <span style="color:#d4af37;font-family:monospace;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;font-weight:700;">OPTION B • MISE EN ŒUVRE TERRAIN À LA DEMANDE</span>
