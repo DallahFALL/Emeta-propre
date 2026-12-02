@@ -522,7 +522,7 @@
         try {
           const res = await fetch(`${CLAIM_WEBHOOK}?token=${encodeURIComponent(token)}`, { method: 'GET' });
           const htmlBody = await res.text();
-          if (res.status === 409) {
+          if (res.status === 409 || /expir|invalide|d\u00e9j\u00e0 attribu|not found|impossible|erreur/i.test(htmlBody)) {
             fb.className = 'p-5 rounded-xl bg-amber-950/40 border border-amber-500/40 text-amber-200 space-y-2';
             fb.innerHTML = `<strong class="block text-sm">${curT.expiredTitle}</strong><p class="text-xs text-slate-300">${curT.expiredDesc}</p>`;
             fb.classList.remove('hidden');

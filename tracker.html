@@ -1215,5 +1215,46 @@
   });
 })();
 </script>
+<script id="emeta-tracker-sla-sync">
+(function(){
+  function syncTrackerSlaAndUpsell(){
+    const lang = (document.documentElement.lang || new URLSearchParams(window.location.search).get('lang') || 'fr').slice(0, 2).toLowerCase();
+    const secTxt = (document.getElementById('mission-sector-display')?.textContent || '').toLowerCase();
+    const isP3 = /chambre|executive chamber|c\u00e1mara ejecutiva|\u0627\u0644\u063a\u0631\u0641\u0629/.test(secTxt);
+
+    // 1. Adapter le libelle SLA (1h pour Palier 03 Chambre Executive, 2h sinon)
+    const slaLabels = {
+      fr: isP3 ? 'SLA Attribution : 1h (Prioritaire)' : 'SLA Attribution : 2h',
+      en: isP3 ? 'Assignment SLA: 1h (Priority)' : 'Assignment SLA: 2h',
+      es: isP3 ? 'SLA Asignaci\u00f3n: 1h (Prioritario)' : 'SLA Asignaci\u00f3n: 2h',
+      ar: isP3 ? '\u0645\u0647\u0644\u0629 \u0627\u0644\u062a\u0639\u064a\u064a\u0646: \u0633\u0627\u0639\u0629 \u0648\u0627\u062d\u062f\u0629 (SLA)' : '\u0645\u0647\u0644\u0629 \u0627\u0644\u062a\u0639\u064a\u064a\u0646: \u0633\u0627\u0639\u062a\u0627\u0646 (SLA)'
+    };
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    let n;
+    while ((n = walker.nextNode())) {
+      if (/SLA Attribution|Assignment SLA|SLA Asignaci|\u0645\u0647\u0644\u0629 \u0627\u0644\u062a\u0639\u064a\u064a\u0646/i.test(n.nodeValue)) {
+        const target = slaLabels[lang] || slaLabels.fr;
+        if (n.nodeValue.trim() !== target) n.nodeValue = target;
+      }
+    }
+
+    // 2. Si l'etape 3 indique un expert mobilise, masquer la carte de sollicitation Option B
+    const step3Txt = (document.getElementById('step-3-sub')?.textContent || '').toLowerCase();
+    const expertMobilized = /senior expert mobilized|expert senior mobilis|experto senior movilizado|\u062a\u0645 \u062a\u0639\u0628\u0626\u0629 \u0627\u0644\u062e\u0628\u064a\u0631/.test(step3Txt);
+    const optBtn = document.getElementById('btn-solliciter-option-b') || document.querySelector('[onclick*="optionB"], [onclick*="OptionB"]');
+    if (expertMobilized && optBtn) {
+      const card = optBtn.closest('div.rounded-2xl, div.rounded-xl');
+      if (card) card.style.display = 'none';
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    syncTrackerSlaAndUpsell();
+    setTimeout(syncTrackerSlaAndUpsell, 400);
+    setTimeout(syncTrackerSlaAndUpsell, 1200);
+    new MutationObserver(syncTrackerSlaAndUpsell).observe(document.body, { childList: true, subtree: true });
+  });
+})();
+</script>
 </body>
 </html>
