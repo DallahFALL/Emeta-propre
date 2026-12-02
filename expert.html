@@ -370,74 +370,106 @@
   const CLAIM_I18N = {
     fr: {
       badge: 'MANDAT OPTION B \u2022 ACCEPTATION & SCELLEMENT',
-      title: 'Acceptation & Scellement du Mandat',
-      desc: 'Vous avez \u00e9t\u00e9 s\u00e9lectionn\u00e9 par le Desk Ex\u00e9cutif e-META LABS pour conduire l\u2019ex\u00e9cution terrain de ce mandat. Confirmez votre prise en charge pour verrouiller l\u2019attribution et sceller l\u2019accord tripartite (NDA).',
+      title: 'Acceptation & Scellement du Contrat Tripartite',
+      desc: 'Vous avez \u00e9t\u00e9 s\u00e9lectionn\u00e9 par le Desk Ex\u00e9cutif e-META LABS pour conduire l\u2019ex\u00e9cution terrain de ce mandat. Consultez les clauses du contrat tripartite ci-dessous puis confirmez votre scellement.',
       lblRef: 'R\u00c9F\u00c9RENCE DU MANDAT',
       lblSla: 'FEN\u00caTRE SLA',
       lblEscrow: 'R\u00c9MUN\u00c9RATION S\u00c9QUESTRE',
       valEscrow: '85 % Net Expert / 15 % Desk',
-      chkText: 'Je confirme ma disponibilit\u00e9 imm\u00e9diate et j\u2019accepte les clauses de confidentialit\u00e9 tripartite (NDA) ainsi que le protocole d\u2019ex\u00e9cution e-META LABS.',
+      contractTitle: 'CONTRAT TRIPARTITE D\u2019EX\u00c9CUTION & ACCORD DE CONFIDENTIALIT\u00c9 (NDA)',
+      contractBody: `
+        <p><strong>Article 1 \u2014 Parties :</strong> Le pr\u00e9sent contrat tripartite lie (i) l\u2019Entit\u00e9 Cliente titulaire du mandat souverain susvis\u00e9, (ii) l\u2019Expert Accr\u00e9dit\u00e9 du Coll\u00e8ge e-META LABS signataire, et (iii) <strong>E-META LABS SASU</strong> (RCCM SN STL 2026 B768 \u2014 NINEA 012887553) en qualit\u00e9 d\u2019op\u00e9rateur de gouvernance et tiers s\u00e9questre.</p>
+        <p><strong>Article 2 \u2014 Objet & Ex\u00e9cution Terrain :</strong> L\u2019Expert s\u2019engage \u00e0 conduire la mise en \u0153uvre op\u00e9rationnelle des recommandations du dossier d\u2019audit certifi\u00e9 selon le calendrier et les livrables convenus sur devis direct valid\u00e9 par le Client.</p>
+        <p><strong>Article 3 \u2014 Consignation S\u00e9questre (85 % / 15 %) :</strong> Les honoraires convenus sont consign\u00e9s en s\u00e9questre avant d\u00e9marrage. \u00c0 la recette client sur le Cockpit Tracker Souverain, <strong>85 % net</strong> sont vers\u00e9s \u00e0 l\u2019Expert et <strong>15 %</strong> reviennent au Desk Ex\u00e9cutif au titre de l\u2019interm\u00e9diation, de la certification SHA-256/OTS et de l\u2019assurance qualit\u00e9.</p>
+        <p><strong>Article 4 \u2014 Confidentialit\u00e9 Tripartite (NDA) & Non-Contournement :</strong> L\u2019Expert s\u2019interdit toute divulgation des donn\u00e9es financi\u00e8res, juridiques ou strat\u00e9giques du Client ainsi que toute contractualisation directe hors plateforme avec le Client pendant vingt-quatre (24) mois.</p>
+      `,
+      chkText: 'J\u2019ai lu le Contrat Tripartite NDA ci-dessus, je confirme ma disponibilit\u00e9 imm\u00e9diate et j\u2019accepte ses clauses ainsi que le protocole d\u2019ex\u00e9cution e-META LABS.',
       btnSeal: 'ACCEPTER & SCELLER LE MANDAT TRIPARTITE \u2192',
       btnSealing: 'Scellement cryptographique et verrouillage en cours...',
-      errCheck: 'Veuillez cocher l\u2019engagement de disponibilit\u00e9 et de confidentialit\u00e9 (NDA) avant de sceller le mandat.',
+      errCheck: 'Veuillez cocher l\u2019engagement de lecture et de confidentialit\u00e9 (NDA) avant de sceller le mandat.',
       okTitle: 'Mandat Option B accept\u00e9 et scell\u00e9',
       okDesc: 'L\u2019attribution exclusive est enregistr\u00e9e au registre souverain et le contrat tripartite NDA est actif.',
       expiredTitle: 'D\u00e9lai SLA expir\u00e9 ou mandat d\u00e9j\u00e0 attribu\u00e9',
       expiredDesc: 'Ce jeton de r\u00e9clamation \u00e0 usage unique n\u2019est plus disponible.',
+      btnOpenContract: 'Ouvrir / Imprimer le Contrat Tripartite NDA \u2197',
       btnTracker: 'Ouvrir le Cockpit Tracker Souverain \u2192'
     },
     en: {
       badge: 'OPTION B MANDATE \u2022 ACCEPTANCE & SEALING',
-      title: 'Mandate Acceptance & Tripartite Sealing',
-      desc: 'You have been selected by the e-META LABS Executive Desk to lead field execution for this mandate. Confirm your acceptance to lock exclusive assignment and seal the tripartite NDA.',
+      title: 'Tripartite Contract Acceptance & Sealing',
+      desc: 'You have been selected by the e-META LABS Executive Desk to lead field execution for this mandate. Review the tripartite agreement clauses below and confirm sealing.',
       lblRef: 'MANDATE REFERENCE',
       lblSla: 'SLA WINDOW',
       lblEscrow: 'ESCROW REMUNERATION',
       valEscrow: '85% Net Expert / 15% Desk',
-      chkText: 'I confirm my immediate availability and accept the tripartite non-disclosure agreement (NDA) and e-META LABS field execution protocol.',
+      contractTitle: 'TRIPARTITE EXECUTION AGREEMENT & NON-DISCLOSURE AGREEMENT (NDA)',
+      contractBody: `
+        <p><strong>Article 1 \u2014 Parties:</strong> This tripartite agreement binds (i) the Client Entity holding the sovereign mandate referenced above, (ii) the signing Accredited Expert of the e-META LABS College, and (iii) <strong>E-META LABS SASU</strong> (RCCM SN STL 2026 B768) acting as governance operator and escrow agent.</p>
+        <p><strong>Article 2 \u2014 Scope & Field Execution:</strong> The Expert undertakes to lead operational implementation of the certified audit recommendations in accordance with the direct quote approved by the Client.</p>
+        <p><strong>Article 3 \u2014 Escrow Settlement (85% / 15%):</strong> Agreed fees are held in escrow prior to kickoff. Upon Client acceptance on the Sovereign Tracker Cockpit, <strong>85% net</strong> is disbursed to the Expert and <strong>15%</strong> is retained by the Executive Desk.</p>
+        <p><strong>Article 4 \u2014 Tripartite NDA & Non-Circumvention:</strong> All Client financial and strategic records remain strictly confidential, and direct off-platform contracting with the Client is prohibited for twenty-four (24) months.</p>
+      `,
+      chkText: 'I have read the Tripartite NDA Contract above, confirm my immediate availability, and accept its terms and the e-META LABS execution protocol.',
       btnSeal: 'ACCEPT & SEAL TRIPARTITE MANDATE \u2192',
       btnSealing: 'Cryptographic sealing and atomic lock in progress...',
-      errCheck: 'Please check the availability and confidentiality (NDA) commitment before sealing the mandate.',
+      errCheck: 'Please check the NDA and availability confirmation box before sealing the mandate.',
       okTitle: 'Option B Mandate Accepted & Sealed',
       okDesc: 'Exclusive assignment is recorded in the sovereign registry and the tripartite NDA is active.',
       expiredTitle: 'SLA window expired or mandate already claimed',
       expiredDesc: 'This single-use claim token is no longer active.',
+      btnOpenContract: 'Open / Print Tripartite NDA Contract \u2197',
       btnTracker: 'Open Sovereign Tracker Cockpit \u2192'
     },
     es: {
       badge: 'MANDATO OPCI\u00d3N B \u2022 ACEPTACI\u00d3N Y SELLADO',
-      title: 'Aceptaci\u00f3n y Sellado del Mandato',
-      desc: 'Ha sido seleccionado por el Desk Ejecutivo de e-META LABS para dirigir la ejecuci\u00f3n en terreno de este mandato. Confirme su aceptaci\u00f3n para bloquear la asignaci\u00f3n exclusiva y sellar el acuerdo tripartito (NDA).',
+      title: 'Aceptaci\u00f3n y Sellado del Contrato Tripartito',
+      desc: 'Ha sido seleccionado por el Desk Ejecutivo de e-META LABS para dirigir la ejecuci\u00f3n en terreno. Revise las cl\u00e1usulas del contrato tripartito y confirme el sellado.',
       lblRef: 'REFERENCIA DEL MANDATO',
       lblSla: 'VENTANA SLA',
       lblEscrow: 'REMUNERACI\u00d3N EN DEP\u00d3SITO',
       valEscrow: '85 % Neto Experto / 15 % Desk',
-      chkText: 'Confirmo mi disponibilidad inmediata y acepto el acuerdo de confidencialidad tripartito (NDA) y el protocolo de ejecuci\u00f3n e-META LABS.',
+      contractTitle: 'CONTRATO TRIPARTITO DE EJECUCI\u00d3N Y CONFIDENCIALIDAD (NDA)',
+      contractBody: `
+        <p><strong>Art\u00edculo 1 \u2014 Partes:</strong> Este contrato tripartito vincula a (i) la Entidad Cliente titular del mandato, (ii) el Experto Acreditado firmante y (iii) <strong>E-META LABS SASU</strong> (RCCM SN STL 2026 B768) como operador de gobernanza y agente de dep\u00f3sito en garant\u00eda.</p>
+        <p><strong>Art\u00edculo 2 \u2014 Objeto:</strong> El Experto ejecutar\u00e1 en terreno las recomendaciones del informe de auditor\u00eda certificado conforme al presupuesto directo aprobado por el Cliente.</p>
+        <p><strong>Art\u00edculo 3 \u2014 Dep\u00f3sito en Garant\u00eda (85 % / 15 %):</strong> Los honorarios se consignan antes del inicio; tras la recepci\u00f3n del Cliente, el <strong>85 % neto</strong> se abona al Experto y el <strong>15 %</strong> al Desk Ejecutivo.</p>
+        <p><strong>Art\u00edculo 4 \u2014 Confidencialidad NDA y No Elusi\u00f3n:</strong> Toda informaci\u00f3n del Cliente es estrictamente confidencial y queda prohibida la contrataci\u00f3n directa fuera de la plataforma durante veinticuatro (24) meses.</p>
+      `,
+      chkText: 'He le\u00eddo el Contrato Tripartito NDA anterior, confirmo mi disponibilidad inmediata y acepto sus cl\u00e1usulas y el protocolo e-META LABS.',
       btnSeal: 'ACEPTAR Y SELLAR MANDATO TRIPARTITO \u2192',
       btnSealing: 'Sellado criptogr\u00e1fico y bloqueo en curso...',
-      errCheck: 'Por favor marque el compromiso de disponibilidad y confidencialidad (NDA) antes de sellar el mandato.',
+      errCheck: 'Por favor marque la casilla de lectura y confidencialidad (NDA) antes de sellar el mandato.',
       okTitle: 'Mandato Opci\u00f3n B aceptado y sellado',
       okDesc: 'La asignaci\u00f3n exclusiva est\u00e1 registrada y el contrato tripartito NDA est\u00e1 activo.',
       expiredTitle: 'Plazo SLA expirado o mandato ya asignado',
       expiredDesc: 'Este enlace de reclamaci\u00f3n de un solo uso ya no est\u00e1 activo.',
+      btnOpenContract: 'Abrir / Imprimir Contrato Tripartito NDA \u2197',
       btnTracker: 'Abrir Panel Tracker Soberano \u2192'
     },
     ar: {
       badge: '\u062a\u0641\u0648\u064a\u0636 \u0627\u0644\u062e\u064a\u0627\u0631 \u0628 \u2022 \u0627\u0644\u0642\u0628\u0648\u0644 \u0648\u0627\u0644\u062e\u062a\u0645',
-      title: '\u0642\u0628\u0648\u0644 \u0648\u062e\u062a\u0645 \u0627\u0644\u062a\u0641\u0648\u064a\u0636 \u0627\u0644\u062a\u0646\u0641\u064a\u0630\u064a',
-      desc: '\u062a\u0645 \u0627\u062e\u062a\u064a\u0627\u0631\u0643 \u0645\u0646 \u0642\u0628\u0644 \u0627\u0644\u0645\u0643\u062a\u0628 \u0627\u0644\u062a\u0646\u0641\u064a\u0630\u064a e-META LABS \u0644\u0642\u064a\u0627\u062f\u0629 \u0627\u0644\u062a\u0646\u0641\u064a\u0630 \u0627\u0644\u0645\u064a\u062f\u0627\u0646\u064a \u0644\u0647\u0630\u0627 \u0627\u0644\u062a\u0641\u0648\u064a\u0636. \u0623\u0643\u0651\u062f \u0642\u0628\u0648\u0644\u0643 \u0644\u062a\u062b\u0628\u064a\u062a \u0627\u0644\u062a\u0639\u064a\u064a\u0646 \u0627\u0644\u062d\u0635\u0631\u064a \u0648\u062e\u062a\u0645 \u0627\u062a\u0641\u0627\u0642\u064a\u0629 \u0627\u0644\u0633\u0631\u064a\u0629 \u0627\u0644\u062b\u0644\u0627\u062b\u064a\u0629 (NDA).',
+      title: '\u0642\u0628\u0648\u0644 \u0648\u062e\u062a\u0645 \u0627\u0644\u0639\u0642\u062f \u0627\u0644\u062b\u0644\u0627\u062b\u064a',
+      desc: '\u062a\u0645 \u0627\u062e\u062a\u064a\u0627\u0631\u0643 \u0645\u0646 \u0642\u0628\u0644 \u0627\u0644\u0645\u0643\u062a\u0628 \u0627\u0644\u062a\u0646\u0641\u064a\u0630\u064a e-META LABS \u0644\u0642\u064a\u0627\u062f\u0629 \u0627\u0644\u062a\u0646\u0641\u064a\u0630 \u0627\u0644\u0645\u064a\u062f\u0627\u0646\u064a. \u064a\u0631\u062c\u0649 \u0645\u0631\u0627\u062c\u0639\u0629 \u0628\u0646\u0648\u062f \u0627\u0644\u0639\u0642\u062f \u0627\u0644\u062b\u0644\u0627\u062b\u064a \u0623\u062f\u0646\u0627\u0647 \u062b\u0645 \u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062e\u062a\u0645.',
       lblRef: '\u0645\u0631\u062c\u0639 \u0627\u0644\u062a\u0641\u0648\u064a\u0636',
       lblSla: '\u0646\u0627\u0641\u0630\u0629 \u0627\u0644\u0627\u0633\u062a\u062c\u0627\u0628\u0629 SLA',
       lblEscrow: '\u0627\u0644\u0623\u062a\u0639\u0627\u0628 \u0627\u0644\u0645\u0624\u0645\u0651\u0646\u0629 \u0628\u0627\u0644\u0636\u0645\u0627\u0646',
       valEscrow: '85% \u0635\u0627\u0641\u064a \u0644\u0644\u062e\u0628\u064a\u0631 / 15% \u0644\u0644\u0645\u0643\u062a\u0628',
-      chkText: '\u0623\u0624\u0643\u062f \u062c\u0627\u0647\u0632\u064a\u062a\u064a \u0627\u0644\u0641\u0648\u0631\u064a\u0629 \u0648\u0623\u0648\u0627\u0641\u0642 \u0639\u0644\u0649 \u0628\u0646\u0648\u062f \u0627\u0644\u0633\u0631\u064a\u0629 \u0627\u0644\u062b\u0644\u0627\u062b\u064a\u0629 (NDA) \u0648\u0628\u0631\u0648\u062a\u0648\u0643\u0648\u0644 \u0627\u0644\u062a\u0646\u0641\u064a\u0630 \u0644\u0640 e-META LABS.',
-      btnSeal: '\u0642\u0628\u0648\u0644 \u0648\u062e\u062a\u0645 \u0627\u0644\u062a\u0641\u0048\u064a\u0636 \u0627\u0644\u062b\u0644\u0627\u062b\u064a \u2190',
+      contractTitle: '\u0639\u0642\u062f \u0627\u0644\u062a\u0646\u0641\u064a\u0630 \u0627\u0644\u062b\u0644\u0627\u062b\u064a \u0648\u0627\u062a\u0641\u0627\u0642\u064a\u0629 \u0627\u0644\u0633\u0631\u064a\u0629 (NDA)',
+      contractBody: `
+        <p><strong>\u0627\u0644\u0645\u0627\u062f\u0629 1 \u2014 \u0627\u0644\u0623\u0637\u0631\u0627\u0641:</strong> \u064a\u064f\u0628\u0631\u0645 \u0647\u0630\u0627 \u0627\u0644\u0639\u0642\u062f \u0627\u0644\u062b\u0644\u0627\u062b\u064a \u0628\u064a\u0646 \u0627\u0644\u062c\u0647\u0629 \u0627\u0644\u0639\u0645\u064a\u0644\u0629 \u0648\u0627\u0644\u062e\u0628\u064a\u0631 \u0627\u0644\u0645\u0639\u062a\u0645\u062f \u0648\u0634\u0631\u0643\u0629 <strong>E-META LABS SASU</strong> (RCCM SN STL 2026 B768) \u0628\u0635\u0641\u062a\u0647\u0627 \u0637\u0631\u0641\u0627\u064b \u0636\u0627\u0645\u0646\u0627\u064b.</p>
+        <p><strong>\u0627\u0644\u0645\u0627\u062f\u0629 2 \u2014 \u0645\u0648\u0636\u0648\u0639 \u0627\u0644\u0645\u0647\u0645\u0629:</strong> \u064a\u0644\u062a\u0632\u0645 \u0627\u0644\u062e\u0628\u064a\u0631 \u0628\u062a\u0646\u0641\u064a\u0630 \u062a\u0648\u0635\u064a\u0627\u062a \u0627\u0644\u062a\u062f\u0642\u064a\u0642 \u0627\u0644\u0645\u0639\u062a\u0645\u062f \u0648\u0641\u0642 \u0639\u0631\u0636 \u0627\u0644\u0633\u0639\u0631 \u0627\u0644\u0645\u0648\u0627\u0641\u0642 \u0639\u0644\u064a\u0647.</p>
+        <p><strong>\u0627\u0644\u0645\u0627\u062f\u0629 3 \u2014 \u0627\u0644\u0636\u0645\u0627\u0646 \u0627\u0644\u0645\u0627\u0644\u064a (85% / 15%):</strong> \u062a\u064f\u0648\u062f\u0639 \u0627\u0644\u0623\u062a\u0639\u0627\u0628 \u0641\u064a \u062d\u0633\u0627\u0628 \u0627\u0644\u0636\u0645\u0627\u0646 \u0642\u0628\u0644 \u0627\u0644\u0628\u062f\u0621\u060c \u0648\u064a\u064f\u0635\u0631\u0641 <strong>85% \u0635\u0627\u0641\u064a</strong> \u0644\u0644\u062e\u0628\u064a\u0631 \u0639\u0646\u062f \u0627\u0644\u0627\u0633\u062a\u0644\u0627\u0645.</p>
+        <p><strong>\u0627\u0644\u0645\u0627\u062f\u0629 4 \u2014 \u0627\u0644\u0633\u0631\u064a\u0629 \u0648\u0639\u062f\u0645 \u0627\u0644\u062a\u062c\u0627\u0648\u0632:</strong> \u062a\u0638\u0644 \u0628\u064a\u0627\u0646\u0627\u062a \u0627\u0644\u0639\u0645\u064a\u0644 \u0633\u0631\u064a\u0629 \u0628\u0627\u0644\u0643\u0627\u0645\u0644 \u0645\u0639 \u062d\u0638\u0631 \u0627\u0644\u062a\u0639\u0627\u0642\u062f \u0627\u0644\u0645\u0628\u0627\u0634\u0631 \u0644\u0645\u062f\u0629 24 \u0634\u0647\u0631\u0627\u064b.</p>
+      `,
+      chkText: '\u0642\u0631\u0623\u062a \u0627\u0644\u0639\u0642\u062f \u0627\u0644\u062b\u0644\u0627\u062b\u064a NDA \u0623\u0639\u0644\u0627\u0647 \u0648\u0623\u0624\u0643\u062f \u062c\u0627\u0647\u0632\u064a\u062a\u064a \u0627\u0644\u0641\u0648\u0631\u064a\u0629 \u0648\u0645\u0648\u0627\u0641\u0642\u062a\u064a \u0639\u0644\u0649 \u0628\u0631\u0648\u062a\u0648\u0643\u0648\u0644 e-META LABS.',
+      btnSeal: '\u0642\u0628\u0648\u0644 \u0648\u062e\u062a\u0645 \u0627\u0644\u062a\u0641\u0648\u064a\u0636 \u0627\u0644\u062b\u0644\u0627\u062b\u064a \u2190',
       btnSealing: '\u062c\u0627\u0631\u064d \u0627\u0644\u062e\u062a\u0645 \u0627\u0644\u0631\u0642\u0645\u064a \u0648\u062a\u062b\u0628\u064a\u062a \u0627\u0644\u062a\u0641\u0648\u064a\u0636...',
-      errCheck: '\u064a\u0631\u062c\u0649 \u062a\u062d\u062f\u064a\u062f \u0645\u0631\u0628\u0639 \u0627\u0644\u062a\u0632\u0627\u0645 \u0627\u0644\u062c\u0627\u0647\u0632\u064a\u0629 \u0648\u0627\u0644\u0633\u0631\u064a\u0629 (NDA) \u0642\u0628\u0644 \u062e\u062a\u0645 \u0627\u0644\u062a\u0641\u0648\u064a\u0636.',
+      errCheck: '\u064a\u0631\u062c\u0649 \u062a\u062d\u062f\u064a\u062f \u0645\u0631\u0628\u0639 \u0627\u0644\u0645\u0648\u0627\u0641\u0642\u0629 \u0648\u0627\u0644\u0633\u0631\u064a\u0629 (NDA) \u0642\u0628\u0644 \u062e\u062a\u0645 \u0627\u0644\u062a\u0641\u0648\u064a\u0636.',
       okTitle: '\u062a\u0645 \u0642\u0628\u0648\u0644 \u0648\u062e\u062a\u0645 \u062a\u0641\u0648\u064a\u0636 \u0627\u0644\u062e\u064a\u0627\u0631 \u0628 \u0628\u0646\u062c\u0627\u062d',
       okDesc: '\u062a\u0645 \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062a\u0639\u064a\u064a\u0646 \u0627\u0644\u062d\u0635\u0631\u064a \u0641\u064a \u0627\u0644\u0633\u062c\u0644 \u0627\u0644\u0633\u064a\u0627\u062f\u064a \u0648\u062a\u0641\u0639\u064a\u0644 \u0627\u0644\u0639\u0642\u062f \u0627\u0644\u062b\u0644\u0627\u062b\u064a NDA.',
       expiredTitle: '\u0627\u0646\u062a\u0647\u062a \u0645\u0647\u0644\u0629 SLA \u0623\u0648 \u062a\u0645 \u062a\u0639\u064a\u064a\u0646 \u0627\u0644\u062a\u0641\u0648\u064a\u0636 \u0645\u0633\u0628\u0642\u0627\u064b',
       expiredDesc: '\u0631\u0645\u0632 \u0627\u0644\u062a\u0623\u0643\u064a\u062f \u0630\u0648 \u0627\u0644\u0627\u0633\u062a\u062e\u062f\u0627\u0645 \u0627\u0644\u0648\u0627\u062d\u062f \u0644\u0645 \u064a\u0639\u062f \u0646\u0634\u0637\u0627\u064b.',
+      btnOpenContract: '\u0641\u062a\u062d / \u0637\u0628\u0627\u0639\u0629 \u0627\u0644\u0639\u0642\u062f \u0627\u0644\u062b\u0644\u0627\u062b\u064a NDA \u2197',
       btnTracker: '\u0641\u062a\u062d \u0644\u0648\u062d\u0629 \u0627\u0644\u062a\u062a\u0628\u0639 \u0627\u0644\u0633\u064a\u0627\u062f\u064a\u0629 \u2190'
     }
   };
@@ -448,21 +480,42 @@
     return CLAIM_I18N[d] ? d : (CLAIM_I18N[u] ? u : 'fr');
   }
 
+  function openSealedContractWindow(serverHtml, ref, t){
+    const win = window.open('', '_blank');
+    if (!win) return;
+    if (serverHtml && /<html|<body|contrat/i.test(serverHtml)) {
+      win.document.open();
+      win.document.write(serverHtml);
+      win.document.close();
+      return;
+    }
+    const stamp = new Date().toISOString();
+    win.document.open();
+    win.document.write(`<!DOCTYPE html><html lang="${getLang()}"><head><meta charset="utf-8"><title>${t.contractTitle} - ${ref}</title>
+      <style>body{font-family:Georgia,serif;color:#0f172a;max-width:800px;margin:40px auto;padding:32px;border:2px solid #b45309;line-height:1.6}
+      .hdr{border-bottom:2px solid #0f172a;padding-bottom:16px;margin-bottom:24px;display:flex;justify-content:space-between;align-items:center}
+      .seal{margin-top:28px;padding:16px;background:#f8fafc;border:1px solid #cbd5e1;font-family:monospace;font-size:12px}
+      @media print{.no-print{display:none}}</style></head><body>
+      <div class="hdr"><div><strong>E-META LABS SASU</strong><br><small>RCCM SN STL 2026 B768 &bull; NINEA 012887553</small></div><div><strong>${ref}</strong><br><small>${stamp}</small></div></div>
+      <h2>${t.contractTitle}</h2>${t.contractBody}
+      <div class="seal"><strong>STATUT : CONTRAT TRIPARTITE ACCEPT&Eacute; &amp; SCELL&Eacute;</strong><br>Mandat : ${ref} &bull; R&eacute;partition s&eacute;questre : 85 % Net Expert / 15 % Desk Ex&eacute;cutif &bull; Horodatage : ${stamp}</div>
+      <p class="no-print" style="margin-top:24px;text-align:center"><button onclick="window.print()" style="padding:12px 24px;background:#0a192f;color:#d4af37;border:none;border-radius:8px;font-weight:bold;cursor:pointer">Imprimer / Enregistrer en PDF</button></p>
+      </body></html>`);
+    win.document.close();
+  }
+
   function initMandateClaimRoom(){
     const qs = new URLSearchParams(window.location.search);
     const token = (qs.get('token') || '').trim();
-    if (!token) return; // Sans token : on conserve strictement le formulaire d'accreditation
+    if (!token) return;
 
     const ref = (qs.get('ref') || 'MIS-2026').trim();
     const sla = (qs.get('sla') || '60').trim();
     const form = document.getElementById('expertForm');
     if (!form) return;
 
-    // Masquer les titres/descriptions d'accreditation dans la carte
     const card = form.parentElement;
-    Array.from(card.children).forEach((child) => {
-      if (child !== form) child.style.display = 'none';
-    });
+    Array.from(card.children).forEach((child) => { if (child !== form) child.style.display = 'none'; });
     form.style.display = 'none';
 
     const panel = document.createElement('div');
@@ -470,7 +523,11 @@
     panel.className = 'space-y-6';
     card.appendChild(panel);
 
+    let sealedHtmlCache = '';
+    let isAlreadySealed = false;
+
     function renderPanel(){
+      if (isAlreadySealed) return;
       const t = CLAIM_I18N[getLang()] || CLAIM_I18N.fr;
       panel.innerHTML = `
         <div class="text-center space-y-3 border-b border-ebonyBorder pb-6">
@@ -478,7 +535,6 @@
           <h1 class="font-serif text-2xl sm:text-3xl font-bold text-white">${t.title}</h1>
           <p class="text-slate-400 text-sm max-w-2xl mx-auto leading-relaxed">${t.desc}</p>
         </div>
-
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div class="p-4 rounded-xl bg-ebony border border-ebonyBorder">
             <span class="block text-[10px] font-mono text-slate-400 uppercase">${t.lblRef}</span>
@@ -493,14 +549,15 @@
             <strong class="text-white font-mono text-sm mt-1 block">${t.valEscrow}</strong>
           </div>
         </div>
-
+        <div class="p-5 rounded-xl bg-ebony border border-ebonyBorder space-y-3 max-h-64 overflow-y-auto text-xs sm:text-sm text-slate-300 leading-relaxed">
+          <div class="font-mono text-xs text-gold font-bold uppercase tracking-wider border-b border-ebonyBorder pb-2">${t.contractTitle}</div>
+          ${t.contractBody}
+        </div>
         <label class="flex items-start gap-3 p-4 rounded-xl bg-ebony/80 border border-gold/30 cursor-pointer">
           <input id="claim-nda-check" type="checkbox" class="mt-1 accent-amber-400 w-4 h-4 shrink-0" />
           <span class="text-xs sm:text-sm text-slate-200 leading-relaxed">${t.chkText}</span>
         </label>
-
         <div id="claim-feedback" class="hidden p-4 rounded-xl text-sm font-mono"></div>
-
         <button id="btn-seal-mandate" type="button" class="w-full py-4 rounded-xl bg-gradient-to-r from-goldDark via-gold to-goldLight text-ebony font-bold text-xs sm:text-sm uppercase tracking-wider shadow-xl gold-glow transition cursor-pointer font-mono">
           ${t.btnSeal}
         </button>
@@ -531,16 +588,20 @@
           }
           if (!res.ok) throw new Error('HTTP ' + res.status);
 
+          isAlreadySealed = true;
+          sealedHtmlCache = htmlBody;
           fb.className = 'p-5 rounded-xl bg-emerald-950/40 border border-emerald-500/40 text-emerald-200 space-y-3';
           fb.innerHTML = `
             <strong class="block text-base text-emerald-300">\u2713 ${curT.okTitle} (${ref})</strong>
             <p class="text-xs text-slate-200">${curT.okDesc}</p>
-            <div class="pt-2">
+            <div class="flex flex-wrap gap-3 pt-2">
+              <button id="btn-open-sealed-contract" type="button" class="px-5 py-2.5 rounded-xl bg-gold text-ebony font-bold text-xs uppercase tracking-wider cursor-pointer">${curT.btnOpenContract}</button>
               <a href="tracker.html?ref=${encodeURIComponent(ref)}&lang=${getLang()}" class="inline-block px-5 py-2.5 rounded-xl bg-emerald-500 text-ebony font-bold text-xs uppercase tracking-wider">${curT.btnTracker}</a>
             </div>
           `;
           fb.classList.remove('hidden');
           sealBtn.style.display = 'none';
+          document.getElementById('btn-open-sealed-contract').onclick = () => openSealedContractWindow(sealedHtmlCache, ref, curT);
         } catch (e) {
           fb.className = 'p-4 rounded-xl text-xs font-mono bg-rose-950/50 border border-rose-500/40 text-rose-300';
           fb.textContent = 'Erreur : ' + e.message;
