@@ -1,511 +1,525 @@
 {
-  "name": "03 - CORTEX Desk Telegram HITL",
-  "nodes": [
-    {
-      "parameters": {
-        "httpMethod": "POST",
-        "path": "cortex-desk-telegram-hitl",
-        "authentication": "headerAuth",
-        "options": {}
-      },
-      "id": "8216a1fe-8bbf-4996-b198-3e4296230caf",
-      "name": "Webhook Rapport",
-      "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
-      "position": [
-        -832,
-        128
-      ],
-      "webhookId": "cortex-desk-telegram-hitl",
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "AYFV4CoauevzSq4r",
-          "name": "Header Auth account 2"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "jsCode": "return [{ json: { urls: { nocodb_base: 'https://base.e-metalabs.com/api/v3/data/pch2k3ljr1ut4if', desk_portal: 'https://desk.e-metalabs.com', whatsapp_api: 'https://graph.facebook.com/v20.0', pdf_engine: 'http://pdf_engine:5000/generate-pdf' }, tables: { missions: 'mv1cb6xm00g6rf5', experts: 'm4705kfa0sqavqb', claims: 'cortex_mission_claims' }, sla: { delai_expiration_heures: 2, secret_signature: null }, mission: $input.first().json } }];"
-      },
-      "id": "97ac1507-b1a4-448b-962b-8cfb0085b8fd",
-      "name": "Initialisation standardisée",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        -672,
-        128
-      ]
-    },
-    {
-      "parameters": {
-        "jsCode": "try {\n  const mission = $json.mission?.body || $json.mission || $json;\n  const report = mission.report_text || 'Rapport disponible via le lien sécurisé.';\n  const summary = report.replace(/[#*_`>]/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, 850);\n  const chatId = String(mission.telegram_chat_id || $json.telegram_chat_id || '8878273150');\n  const pdfBase64 = mission.pdf_base64 || $json.pdf_base64 || '';\n  const pdfUrl = mission.pdf_url || mission.webViewLink || '';\n  const hasBinary = typeof $binary !== 'undefined' && $binary && Object.keys($binary).length > 0;\n\n  if (!pdfUrl && !pdfBase64 && !hasBinary) {\n    throw new Error('URL ou fichier binaire du rapport PDF manquant.');\n  }\n\n  const fileName = `${mission.reference_mission || mission.Code_Mission || 'Rapport_Audit_eMETA'}.pdf`;\n  const binaryOutput = pdfBase64\n    ? { data: { data: pdfBase64, mimeType: 'application/pdf', fileName } }\n    : (hasBinary ? $binary : undefined);\n\n  return [{\n    json: {\n      ...mission,\n      summary,\n      pdf_url: pdfUrl,\n      telegram_chat_id: chatId\n    },\n    ...(binaryOutput ? { binary: binaryOutput } : {})\n  }];\n} catch (err) {\n  throw new Error(`Préparation Desk impossible: ${err.message}`);\n}"
-      },
-      "id": "6702ffa8-7c80-443a-8661-e59013537a4f",
-      "name": "Préparer synthèse Desk",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        -496,
-        128
-      ]
-    },
-    {
-      "parameters": {
-        "operation": "sendDocument",
-        "chatId": "8878273150",
-        "binaryData": true,
-        "additionalFields": {
-          "caption": "={{ '📑 ' + ($json.reference_mission || $json.Code_Mission || 'Mission') + '\\n\\n' + $json.summary }}"
-        }
-      },
-      "id": "d4839e91-ee00-4d8a-a84b-ce9b5120624f",
-      "name": "Telegram sendDocument et synthèse",
-      "type": "n8n-nodes-base.telegram",
-      "typeVersion": 1.2,
-      "position": [
-        -304,
-        128
-      ],
-      "webhookId": "0af5638c-df04-4fdf-9ede-bcc631d0a086",
-      "credentials": {
-        "telegramApi": {
-          "id": "OZEJ1H3HWx6oPSiP",
-          "name": "Telegram account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "jsCode": "try {\n  const context = $('Préparer synthèse Desk').first().json;\n  return [{ json: { ...context, telegram_response: $input.first().json } }];\n} catch (err) { throw new Error(`Conservation du contexte HITL impossible: ${err.message}`); }"
-      },
-      "id": "99b1f8ee-3de9-4605-88e4-427a3f1e0127",
-      "name": "Conserver contexte initial HITL",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        -112,
-        128
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "=https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{\n  {\n    contents: [\n      {\n        parts: [\n          {\n            text: \"Tu es l'auditeur qualité senior d'e-META LABS. Évalue ce rapport d'audit stratégique. Vérifie qu'il est complet, structuré sur l'ensemble des chapitres, sans texte tronqué ni erreur manifeste. Réponds UNIQUEMENT en JSON valide avec la structure exacte : {\\\"action\\\": \\\"validate\\\", \\\"consignes\\\": \\\"\\\"} si le rapport est conforme, ou {\\\"action\\\": \\\"revise\\\", \\\"consignes\\\": \\\"<liste précise des corrections à apporter>\\\"} si une révision est nécessaire.\\n\\nRAPPORT À AUDITER :\\n\" + ($('Préparer synthèse Desk').first().json.report_text || '')\n          }\n        ]\n      }\n    ],\n    generationConfig: {\n      temperature: 0.1,\n      responseMimeType: \"application/json\"\n    }\n  }\n}}",
-        "options": {}
-      },
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.4,
-      "position": [
-        144,
-        128
-      ],
-      "id": "c1fd7b3f-de85-402c-a7f4-db5252047414",
-      "name": "AI Quality Gate",
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "Z8VXGCfru16faWm9",
-          "name": "Header Auth account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "conditions": {
-          "options": {
-            "caseSensitive": true,
-            "leftValue": "",
-            "typeValidation": "strict",
-            "version": 2
-          },
-          "conditions": [
-            {
-              "leftValue": "={{ $runIndex >= 1 ? 'validate' : JSON.parse($json.candidates[0].content.parts[0].text).action }}",
-              "rightValue": "validate",
-              "operator": {
-                "type": "string",
-                "operation": "equals"
-              },
-              "id": "66b93a0b-8c02-4c4e-b10f-916b192da262"
-            }
-          ],
-          "combinator": "and"
-        },
-        "options": {}
-      },
-      "id": "0eb2e317-b8a2-4c2f-bf40-7fcff8dad4bf",
-      "name": "Décision validation ou révision",
-      "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
-      "position": [
-        336,
-        128
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "https://automation.e-metalabs.com/webhook/cortex-04-delivrance-client",
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{\n  (() => {\n    const safeFirst = (name) => {\n      try { return $(name).first()?.json || {}; } catch (_) { return {}; }\n    };\n\n    const rawWebhook = safeFirst('Webhook Rapport');\n    const webhookBody = (rawWebhook.body && typeof rawWebhook.body === 'object') ? rawWebhook.body : rawWebhook;\n    const initData = safeFirst('Initialisation standardisée');\n    const initialCtx = safeFirst('Conserver contexte initial HITL');\n    const revisedCtx = safeFirst('Conserver contexte révisé');\n\n    const merged = {\n      ...webhookBody,\n      ...initData,\n      ...initialCtx,\n      ...revisedCtx\n    };\n\n    const ref = String(\n      merged.reference_mission ||\n      merged.mission_ref ||\n      merged.Mission_Ref ||\n      merged.reference ||\n      webhookBody.reference_mission ||\n      webhookBody.mission_ref ||\n      ''\n    ).trim();\n\n    return {\n      ...merged,\n      reference_mission: ref,\n      mission_ref: ref,\n      Mission_Ref: ref,\n      whatsapp: merged.whatsapp || merged.telephone || webhookBody.whatsapp || webhookBody.telephone || '',\n      telephone: merged.telephone || merged.whatsapp || webhookBody.telephone || webhookBody.whatsapp || '',\n      empreinte_sha256: merged.empreinte_sha256 || merged.sha256_hash || webhookBody.empreinte_sha256 || '',\n      quality_gate: $json,\n              action: 'validate',\n        pdf_base64: $('Préparer synthèse Desk').first().json.pdf_base64 || $('Initialisation standardisée').first().json.pdf_base64 || ''\n    };\n  })()\n}}",
-        "options": {}
-      },
-      "id": "e4cdb2e9-5f6d-4bfb-80cb-0d9cbb41725d",
-      "name": "Transmission délivrance client",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        704,
-        112
-      ],
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "AYFV4CoauevzSq4r",
-          "name": "Header Auth account 2"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "jsCode": "try {\n  const mission = $('Préparer synthèse Desk').first().json;\n\n  const rawCandidate = String(\n    $json.candidates?.[0]?.content?.parts?.[0]?.text ||\n    $json.text ||\n    $json.output ||\n    ''\n  ).trim();\n\n  let parsedGate = {};\n  if (rawCandidate) {\n    const cleanedJson = rawCandidate\n      .replace(/^```(?:json)?\\s*/i, '')\n      .replace(/\\s*```$/i, '')\n      .trim();\n    const jsonMatch = cleanedJson.match(/\\{[\\s\\S]*\\}/);\n    if (jsonMatch) {\n      try {\n        parsedGate = JSON.parse(jsonMatch[0]);\n      } catch (e) {\n        parsedGate = { consignes: cleanedJson };\n      }\n    } else {\n      parsedGate = { consignes: cleanedJson };\n    }\n  }\n\n  const instructions = String(\n    parsedGate.consignes ||\n    parsedGate.instructions ||\n    $json.consignes ||\n    $json.instructions ||\n    $json.query?.instructions ||\n    $json.query?.consigne ||\n    $json.body?.instructions ||\n    $json.body?.consigne ||\n    ''\n  ).trim();\n\n  if (!instructions) {\n    throw new Error('Une consigne de révision est obligatoire.');\n  }\n\n  const auditPrompt = [\n    'Révise le rapport d’audit ci-dessous en suivant uniquement les consignes, sans inventer de faits. Préserve l’intégralité des chapitres, complète toute section tronquée et termine OBLIGATOIREMENT par la section 19.2 complète et le Chapitre 20 intégral (Sources, Annexes et encadré final des Décisions Exécutives Recommandées à la Direction Générale). N’utilise JAMAIS de syntaxe LaTeX ($...$, <=, >=) : utilise uniquement ≤, ≥, ×, É, N°, m².',\n    '',\n    'Consignes : ' + instructions,\n    '',\n    'Rapport : ' + (mission.report_text || ''),\n    '',\n    'Contexte : ' + JSON.stringify({ reference_mission: mission.reference_mission, mission_nom: mission.mission_nom, palier_mandat: mission.palier_mandat, secteur_code: mission.secteur_code, mission_contexte: mission.mission_contexte })\n  ].join('\\n');\n\n  const geminiRevisionPayload = {\n    contents: [\n      {\n        role: 'user',\n        parts: [{ text: auditPrompt }]\n      }\n    ],\n    generationConfig: {\n      temperature: 0.2,\n      maxOutputTokens: 65536\n    }\n  };\n\n  return [{\n    json: {\n      ...mission,\n      revision_instructions: instructions,\n      audit_prompt: auditPrompt,\n      gemini_revision_payload: geminiRevisionPayload\n    }\n  }];\n} catch (err) {\n  throw new Error(`Capture des consignes impossible: ${err.message}`);\n}"
-      },
-      "id": "6c92040c-be76-437d-bc26-18da046d26ca",
-      "name": "Capturer consignes de révision",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        528,
-        336
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "=https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
-        "sendHeaders": true,
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        },
-        "sendBody": true,
-        "options": {},
-        "authentication": "genericCredentialType",
-        "genericAuthType": "httpHeaderAuth",
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify($json.gemini_revision_payload) }}"
-      },
-      "id": "bcd06bc0-31c4-4183-b6bf-f7509a4fa123",
-      "name": "Réinférence Gemini",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        688,
-        336
-      ],
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "Z8VXGCfru16faWm9",
-          "name": "Header Auth account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "jsCode": "try {\n  const mission = $('Capturer consignes de révision').first().json;\n  const response = $input.first().json;\n  const report = String(response.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();\n  if (!report) throw new Error('Gemini n\\u2019a retourn\\u00e9 aucun rapport r\\u00e9vis\\u00e9.');\n\n  const ref = String(mission.reference_mission || mission.mission_ref || 'MIS-2026-0000').trim();\n  const entity = String(mission.mission_nom || 'Entit\\u00e9 Audit\\u00e9e').trim();\n  const palierRaw = String(mission.palier_mandat || 'Palier_2_Certifie').trim();\n  const sha = String(mission.empreinte_sha256 || '').trim();\n  const dateStr = new Date().toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });\n\n  const isP3 = /palier_3|chambre|tier3|executive/i.test(palierRaw);\n  const isP1 = /palier_1|decouver/i.test(palierRaw);\n  const tierLabel = isP3\n    ? 'PALIER 03 \\u2014 CHAMBRE EX\\u00c9CUTIVE & CONSEIL'\n    : (isP1 ? 'PALIER 01 \\u2014 DIAGNOSTIC D\\u00c9COUVERTE' : 'PALIER 02 \\u2014 MANDAT CERTIFI\\u00c9');\n\n  const esc = (s) => String(s || '')\n    .replace(/<=/g, '\\u2264')\n    .replace(/>=/g, '\\u2265')\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;');\n\n  const cleanLatex = (expr) => String(expr || '')\n    .replace(/\\\\text\\{([^}]*)\\}/g, '$1')\n    .replace(/\\\\frac\\{([^}]*)\\}\\{([^}]*)\\}/g, '($1) / ($2)')\n    .replace(/\\\\times/g, '\\u00d7')\n    .replace(/\\\\le\\b|\\\\leq\\b/g, '\\u2264')\n    .replace(/\\\\ge\\b|\\\\geq\\b/g, '\\u2265')\n    .replace(/\\\\approx/g, '\\u2248')\n    .replace(/\\\\Delta/g, '\\u0394')\n    .replace(/\\\\infty/g, '\\u221e')\n    .replace(/\\\\hat\\{E\\}/g, '\\u00c9')\n    .replace(/_\\{([^}]*)\\}/g, '<sub>$1</sub>')\n    .replace(/_([A-Za-z0-9]+)/g, '<sub>$1</sub>')\n    .replace(/\\^\\{([^}]*)\\}/g, '<sup>$1</sup>')\n    .replace(/\\^([0-9]+)/g, '<sup>$1</sup>')\n    .replace(/[{}~]/g, '')\n    .trim();\n\n  const inlineFmt = (s) => {\n    let out = esc(s);\n    out = out.replace(/\\$\\$([^$]+)\\$\\$/g, (_, m) => `<span class=\"math-inline\">${cleanLatex(m)}</span>`);\n    out = out.replace(/\\\\infty/g, '\\u221e').replace(/\\$([^$\\n]+)\\$/g, (_, m) =>\n      /[=|\\[\\]]|\\\\theta|\\\\perp/.test(m)\n        ? esc(m.replace(/\\\\theta/g, '0').replace(/\\\\perp/g, ''))\n        : `<span class=\"math-inline\">${cleanLatex(m)}</span>`\n    );\n    out = out.replace(/\\*\\*([^*]+)\\*\\*/g, '<strong>$1</strong>');\n    out = out.replace(/(^|[^*])\\*([^*\\n]+)\\*(?!\\*)/g, '$1<em>$2</em>');\n    out = out.replace(/`([^`]+)`/g, '<code>$1</code>');\n    out = out.replace(/\\[FAIT(?:\\/HYPOTH[\\u00c8E]SE)?\\]/gi, '<span class=\"badge badge-fait\">FAIT</span>');\n    out = out.replace(/\\[HYPOTH[\\u00c8E]SE(?:\\/FAIT)?\\]/gi, '<span class=\"badge badge-hyp\">HYPOTH\\u00c8SE</span>');\n    out = out.replace(/\\[RECOMMANDATION\\]/gi, '<span class=\"badge badge-rec\">RECOMMANDATION</span>');\n    out = out.replace(/\\[INFO MANQUANTE\\]/gi, '<span class=\"badge badge-miss\">INFO MANQUANTE</span>');\n    return out;\n  };\n\n  const cleaned = report\n    .replace(/\\r\\n/g, '\\n')\n    .replace(/--\\s*$/gm, '')\n    .replace(/^\\s*---\\s*$/gm, '<hr class=\"sec-rule\" />');\n\n  const lines = cleaned.split('\\n');\n  const htmlParts = [];\n  let i = 0;\n\n  while (i < lines.length) {\n    const trimmed = lines[i].trim();\n    if (!trimmed) { i++; continue; }\n    if (/^Rapport d'audit strat\\u00e9gique\\s*[\\u2014-]\\s*e-META LABS/i.test(trimmed)) { i++; continue; }\n    if (/^\\*\\*(R\\u00e9f\\u00e9rence mission|Entit\\u00e9 audit\\u00e9e|Secteur|Date d'\\u00e9mission|Analyste|Empreinte cryptographique SHA-256)\\s*:\\*\\*/i.test(trimmed)) { i++; continue; }\n\n    if (trimmed.startsWith('$$') && trimmed.endsWith('$$') && trimmed.length > 4) {\n      htmlParts.push(`<div class=\"formula-box\">${cleanLatex(trimmed.slice(2, -2))}</div>`);\n      i++; continue;\n    }\n\n    if (trimmed.startsWith('```')) {\n      const codeLines = [];\n      i++;\n      while (i < lines.length && !lines[i].trim().startsWith('```')) {\n        codeLines.push(esc(lines[i]));\n        i++;\n      }\n      i++;\n      htmlParts.push(`<pre class=\"code-box\">${codeLines.join('\\n')}</pre>`);\n      continue;\n    }\n\n    if (trimmed.startsWith('|') && i + 1 < lines.length && /^\\|[\\s:|-]+\\|$/.test(lines[i + 1].trim())) {\n      const parseRow = (r) => r.trim().replace(/^\\|/, '').replace(/\\|$/, '').split('|').map((c) => c.trim());\n      const headers = parseRow(trimmed);\n      const aligns = parseRow(lines[i + 1]).map((sep) => {\n        if (sep.startsWith(':') && sep.endsWith(':')) return 'center';\n        if (sep.endsWith(':')) return 'right';\n        return 'left';\n      });\n      i += 2;\n      const bodyRows = [];\n      while (i < lines.length && lines[i].trim().startsWith('|')) {\n        bodyRows.push(parseRow(lines[i]));\n        i++;\n      }\n      const thHtml = headers.map((h, idx) => `<th style=\"text-align:${aligns[idx] || 'left'}\">${inlineFmt(h)}</th>`).join('');\n      const trHtml = bodyRows.map((cells) => {\n        const isHighlight = /\\*\\*|SC\\u00c9NARIO COMBIN\\u00c9|EBITDA|R\\u00e9sultat net|TOTAL/i.test(cells[0] || '');\n        const tds = headers.map((_, idx) => `<td style=\"text-align:${aligns[idx] || 'left'}\">${inlineFmt(cells[idx] || '')}</td>`).join('');\n        return `<tr class=\"${isHighlight ? 'row-highlight' : ''}\">${tds}</tr>`;\n      }).join('');\n      htmlParts.push(`<table class=\"audit-table\"><thead><tr>${thHtml}</tr></thead><tbody>${trHtml}</tbody></table>`);\n      continue;\n    }\n\n    if (/^#\\s+/.test(trimmed)) {\n      htmlParts.push(`<div class=\"exec-banner\">${inlineFmt(trimmed.replace(/^#\\s+/, ''))}</div>`);\n      i++; continue;\n    }\n    if (/^##\\s+/.test(trimmed)) {\n      const rawH2 = trimmed.replace(/^##\\s+/, '');\n      const m = rawH2.match(/^(\\d+)\\.\\s*(.+)$/);\n      if (m) {\n        const num = String(m[1]).padStart(2, '0');\n        htmlParts.push(`<div class=\"chapter-head\"><span class=\"chapter-num\">CHAPITRE ${num}</span><h2>${inlineFmt(m[2])}</h2></div>`);\n      } else {\n        htmlParts.push(`<div class=\"chapter-head\"><h2>${inlineFmt(rawH2)}</h2></div>`);\n      }\n      i++; continue;\n    }\n    if (/^###\\s+/.test(trimmed)) { htmlParts.push(`<h3>${inlineFmt(trimmed.replace(/^###\\s+/, ''))}</h3>`); i++; continue; }\n    if (/^####\\s+/.test(trimmed)) { htmlParts.push(`<h4>${inlineFmt(trimmed.replace(/^####\\s+/, ''))}</h4>`); i++; continue; }\n\n    if (/^[-*]\\s+/.test(trimmed)) {\n      const items = [];\n      while (i < lines.length && /^[-*]\\s+/.test(lines[i].trim())) {\n        items.push(`<li>${inlineFmt(lines[i].trim().replace(/^[-*]\\s+/, ''))}</li>`);\n        i++;\n      }\n      htmlParts.push(`<ul class=\"audit-list\">${items.join('')}</ul>`);\n      continue;\n    }\n\n    if (/^\\d+\\.\\s+/.test(trimmed)) {\n      const items = [];\n      while (i < lines.length && /^\\d+\\.\\s+/.test(lines[i].trim())) {\n        items.push(`<li>${inlineFmt(lines[i].trim().replace(/^\\d+\\.\\s+/, ''))}</li>`);\n        i++;\n      }\n      htmlParts.push(`<ol class=\"audit-olist\">${items.join('')}</ol>`);\n      continue;\n    }\n\n    htmlParts.push(`<p>${inlineFmt(trimmed)}</p>`);\n    i++;\n  }\n\n  const coverTitleSize = entity.length > 75 ? '17pt' : (entity.length > 42 ? '20pt' : '24pt');\n  const coverHtml = `\n  <section class=\"cover-page\">\n    <div class=\"cover-top\">\n      <div class=\"brand-lockup\">\n        <svg width=\"44\" height=\"44\" viewBox=\"0 0 100 100\">\n          <polygon points=\"50,5 95,25 95,75 50,95 5,75 5,25\" stroke=\"#d4af37\" stroke-width=\"5\" fill=\"#0a192f\"/>\n          <circle cx=\"50\" cy=\"50\" r=\"13\" fill=\"#d4af37\"/>\n        </svg>\n        <div>\n          <div class=\"brand-name\">e-META <span class=\"gold\">LABS</span> <span class=\"sasu-pill\">SASU</span></div>\n          <div class=\"brand-sub\">CABINET D'INTELLIGENCE STRAT\\u00c9GIQUE &amp; D'AUDIT SOUVERAIN</div>\n        </div>\n      </div>\n      <div class=\"tier-pill\">${esc(tierLabel)}</div>\n    </div>\n    <div class=\"cover-center\">\n      <div class=\"cover-kicker\">DOSSIER D'AUDIT D\\u00c9CISIONNEL &amp; MOD\\u00c9LISATION FINANCI\\u00c8RE</div>\n      <h1 class=\"cover-title\" style=\"font-size:${coverTitleSize};\">${esc(entity)}</h1>\n      <div class=\"cover-meta-grid\">\n        <div class=\"meta-card\"><span class=\"meta-lbl\">R\\u00c9F\\u00c9RENCE MANDAT</span><strong class=\"meta-val gold\">${esc(ref)}</strong></div>\n        <div class=\"meta-card\"><span class=\"meta-lbl\">DATE D'\\u00c9MISSION</span><strong class=\"meta-val\">${esc(dateStr)}</strong></div>\n        <div class=\"meta-card\"><span class=\"meta-lbl\">PROTOCOLE</span><strong class=\"meta-val\">${esc(palierRaw)}</strong></div>\n        <div class=\"meta-card\"><span class=\"meta-lbl\">JURIDICTION</span><strong class=\"meta-val\">RCCM SN STL 2026 B768</strong></div>\n      </div>\n    </div>\n    <div class=\"cover-seal\">\n      <div class=\"seal-head\">CERTIFICATION CRYPTOGRAPHIQUE &amp; ANCRAGE PROBATOIRE</div>\n      <div class=\"seal-row\"><span>Empreinte SHA-256 :</span><code>${esc(sha || 'Scell\\u00e9e au Registre Souverain e-META LABS')}</code></div>\n      <div class=\"seal-row\"><span>Horodatage :</span><span>OpenTimestamps (OTS) &bull; V\\u00e9rifiable sur e-metalabs.com/tracker.html</span></div>\n    </div>\n  </section>`;\n\n  const fullHtml = `<!DOCTYPE html>\n<html lang=\"fr\">\n<head>\n<meta charset=\"UTF-8\">\n<style>\n  @page { size: A4; margin: 18mm 15mm 18mm 15mm; }\n  @page :first { margin: 0; }\n  * { box-sizing: border-box; }\n  body { font-family: 'Segoe UI', Arial, Helvetica, sans-serif; color: #1e293b; font-size: 9.8pt; line-height: 1.54; margin: 0; padding: 0; background: #ffffff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }\n  .cover-page { width: 210mm; height: 297mm; background: linear-gradient(160deg, #060f1e 0%, #0a192f 55%, #112240 100%); color: #f8fafc; padding: 22mm 18mm; display: flex; flex-direction: column; justify-content: space-between; page-break-after: always; break-after: page; border-left: 6px solid #d4af37; }\n  .cover-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 1px solid rgba(212,175,55,0.3); padding-bottom: 16px; }\n  .brand-lockup { display: flex; align-items: center; gap: 12px; }\n  .brand-name { font-family: Georgia, serif; font-size: 20px; font-weight: bold; letter-spacing: 1px; color: #ffffff; }\n  .gold { color: #d4af37; }\n  .sasu-pill { font-family: monospace; font-size: 9px; padding: 2px 6px; border: 1px solid rgba(212,175,55,0.5); border-radius: 4px; color: #d4af37; vertical-align: middle; }\n  .brand-sub { font-family: monospace; font-size: 8.5px; letter-spacing: 1.4px; color: #94a3b8; margin-top: 3px; }\n  .tier-pill { font-family: monospace; font-size: 9px; font-weight: bold; color: #0a192f; background: #d4af37; padding: 6px 12px; border-radius: 999px; letter-spacing: 0.6px; white-space: nowrap; }\n  .cover-kicker { font-family: monospace; font-size: 10px; letter-spacing: 2px; color: #d4af37; margin-bottom: 12px; }\n  .cover-title { font-family: Georgia, serif; line-height: 1.28; color: #ffffff; margin: 0 0 26px 0; border-left: 4px solid #d4af37; padding-left: 16px; max-width: 100%; white-space: normal; word-wrap: break-word; overflow-wrap: break-word; }\n  .cover-meta-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }\n  .meta-card { background: rgba(255,255,255,0.04); border: 1px solid rgba(212,175,55,0.28); border-radius: 10px; padding: 12px 14px; }\n  .meta-lbl { display: block; font-family: monospace; font-size: 8.5px; letter-spacing: 1.2px; color: #94a3b8; margin-bottom: 4px; }\n  .meta-val { font-size: 13px; color: #ffffff; }\n  .cover-seal { background: rgba(6,13,26,0.85); border: 1px solid #d4af37; border-radius: 12px; padding: 14px 16px; font-family: monospace; font-size: 9.5px; }\n  .seal-head { color: #d4af37; font-weight: bold; letter-spacing: 1.2px; margin-bottom: 8px; }\n  .seal-row { color: #cbd5e1; margin-top: 4px; word-break: break-all; }\n  .seal-row code { color: #34d399; font-size: 9px; }\n  .exec-banner { background: #0a192f; color: #d4af37; font-family: Georgia, serif; font-size: 13.5pt; font-weight: bold; padding: 12px 16px; border-radius: 8px; border-left: 4px solid #d4af37; margin-bottom: 18px; }\n  .chapter-head { margin-top: 22px; margin-bottom: 10px; border-bottom: 2px solid #c59b27; padding-bottom: 6px; page-break-after: avoid; break-after: avoid; }\n  .chapter-num { display: inline-block; font-family: monospace; font-size: 8.5px; font-weight: bold; letter-spacing: 1.4px; color: #0a192f; background: #d4af37; padding: 2px 8px; border-radius: 4px; margin-bottom: 4px; }\n  h2 { font-family: Georgia, serif; font-size: 14pt; color: #0a192f; margin: 2px 0 0 0; line-height: 1.25; text-transform: uppercase; }\n  h3 { font-size: 11pt; color: #0f294a; border-left: 3.5px solid #c59b27; padding-left: 10px; margin: 15px 0 7px 0; page-break-after: avoid; break-after: avoid; }\n  h4 { font-size: 10pt; color: #1e3a5f; margin: 12px 0 6px 0; page-break-after: avoid; break-after: avoid; }\n  p { margin: 0 0 9px 0; text-align: justify; orphans: 3; widows: 3; }\n  .audit-list, .audit-olist { margin: 6px 0 12px 0; padding-left: 20px; }\n  .audit-list li, .audit-olist li { margin-bottom: 4px; }\n  .audit-table { width: 100%; border-collapse: collapse; margin: 12px 0 16px 0; font-size: 8.6pt; line-height: 1.38; page-break-inside: auto; }\n  .audit-table thead { display: table-header-group; }\n  .audit-table th { background: #0a192f; color: #ffffff; font-weight: 700; text-transform: uppercase; font-size: 7.8pt; letter-spacing: 0.04em; padding: 8px 9px; border: 1px solid #0a192f; }\n  .audit-table td { padding: 7px 9px; border: 1px solid #cbd5e1; vertical-align: top; }\n  .audit-table tbody tr:nth-child(even) { background: #f8fafc; }\n  .audit-table tbody tr { page-break-inside: avoid; break-inside: avoid; }\n  .audit-table tbody tr.row-highlight { background: #fef9e7; font-weight: 600; }\n  .formula-box { background: #f1f5f9; border-left: 4px solid #0a192f; border-radius: 6px; padding: 10px 14px; margin: 12px 0; font-family: Georgia, serif; font-size: 10.5pt; font-weight: bold; color: #0a192f; text-align: center; page-break-inside: avoid; }\n  .math-inline { font-family: Georgia, serif; font-weight: 600; color: #0f172a; }\n  .code-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px; font-family: Consolas, monospace; font-size: 8.5pt; white-space: pre-wrap; overflow-wrap: anywhere; page-break-inside: avoid; }\n  .badge { display: inline-block; font-family: monospace; font-size: 7.5pt; font-weight: bold; padding: 1px 6px; border-radius: 4px; vertical-align: middle; }\n  .badge-fait { background: #dcfce7; color: #166534; border: 1px solid #86efac; }\n  .badge-hyp { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }\n  .badge-rec { background: #0a192f; color: #d4af37; border: 1px solid #d4af37; }\n  .badge-miss { background: #ffe4e6; color: #9f1239; border: 1px solid #fda4af; }\n  .sec-rule { border: 0; border-top: 1px solid #e2e8f0; margin: 16px 0; }\n</style>\n</head>\n<body>\n  ${coverHtml}\n  <main class=\"report-body\">\n    ${htmlParts.join('\\n')}\n  </main>\n</body>\n</html>`;\n\n  const browserlessPayload = {\n    html: fullHtml,\n    options: {\n      format: 'A4',\n      printBackground: true,\n      displayHeaderFooter: true,\n      headerTemplate: `<div style=\"width:100%;font-family:Arial,sans-serif;font-size:7.5px;color:#64748b;padding:0 15mm;display:flex;justify-content:space-between;border-bottom:0.5px solid #e2e8f0;padding-bottom:3px;\"><span>E-META LABS SASU &bull; ${esc(tierLabel)}</span><span>R\\u00c9F. ${esc(ref)}</span></div>`,\n      footerTemplate: `<div style=\"width:100%;font-family:Arial,sans-serif;font-size:7.5px;color:#64748b;padding:0 15mm;display:flex;justify-content:space-between;border-top:0.5px solid #e2e8f0;padding-top:3px;\"><span>Confidentiel &bull; Scell\\u00e9 SHA-256 &amp; OpenTimestamps &bull; RCCM SN STL 2026 B768</span><span>Page <span class=\"pageNumber\"></span> / <span class=\"totalPages\"></span></span></div>`,\n      margin: { top: '20mm', right: '15mm', bottom: '20mm', left: '15mm' }\n    }\n  };\n\n  return [{\n    json: {\n      ...mission,\n      report_text: report,\n      html: fullHtml,\n      browserless_payload: browserlessPayload\n    }\n  }];\n} catch (err) {\n  throw new Error(`Mapping rapport r\\u00e9vis\\u00e9 impossible: ${err.message}`);\n}"
-      },
-      "id": "1d6c22ed-ecc2-455f-a6bc-3e64abd61af6",
-      "name": "Préparer contenu révisé",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        864,
-        336
-      ]
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "http://browserless:3000/pdf",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify($json.browserless_payload) }}",
-        "options": {
-          "response": {
-            "response": {
-              "responseFormat": "file",
-              "outputPropertyName": "=data"
-            }
-          }
-        },
-        "sendHeaders": true,
-        "specifyHeaders": "keypair",
-        "headerParameters": {
-          "parameters": [
-            {
-              "name": "Content-Type",
-              "value": "application/json"
-            }
-          ]
-        }
-      },
-      "id": "a351930d-3b9f-4bc0-b152-64240b94ab6f",
-      "name": "Recompiler PDF révisé",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [
-        1040,
-        336
-      ]
-    },
-    {
-      "parameters": {
-        "jsCode": "try {\n  const mission = $('Préparer contenu révisé').first().json;\n  const item = $input.first();\n  const result = item.json || {};\n  const hasBinaryPdf = Boolean(item.binary && item.binary.data);\n\n  let pdfBase64 = mission.pdf_base64 || '';\n  if (hasBinaryPdf) {\n    const pdfBuffer = await this.helpers.getBinaryDataBuffer(0, 'data');\n    pdfBase64 = pdfBuffer.toString('base64');\n  }\n\n  const rawCandidateUrl = String(result.webViewLink || result.url || mission.webViewLink || mission.pdf_url || '').trim();\n  const link = /^https?:\\/\\//i.test(rawCandidateUrl) ? rawCandidateUrl : '';\n  if (!link && !hasBinaryPdf) {\n    throw new Error('Le moteur PDF n’a retourné ni fichier binaire ni lien de consultation.');\n  }\n\n  const rawText = String(mission.report_text || mission.html || '').replace(/<[^>]+>/g, ' ');\n  const summary = rawText.replace(/[#*_`>]/g, ' ').replace(/\\s+/g, ' ').trim().slice(0, 850);\n  const fileName = mission.pdf_filename || `${mission.reference_mission || 'RAPPORT-AUDIT'}-revise.pdf`;\n\n  const outItem = {\n    json: {\n      ...mission,\n      pdf_base64: pdfBase64,\n      pdf_filename: fileName,\n      pdf_url: link,\n      webViewLink: link,\n      summary\n    }\n  };\n\n  if (hasBinaryPdf) {\n    outItem.binary = item.binary;\n  }\n\n  return [outItem];\n} catch (err) {\n  throw new Error(`Mapping PDF révisé impossible: ${err.message}`);\n}"
-      },
-      "id": "fe2273c8-427f-4654-bfeb-2dabe0a154ec",
-      "name": "Préparer renvoi Telegram révisé",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1216,
-        336
-      ]
-    },
-    {
-      "parameters": {
-        "operation": "sendDocument",
-        "chatId": "={{ $json.telegram_chat_id }}",
-        "additionalFields": {
-          "caption": "={{ '📑 Version révisée - ' + ($json.reference_mission || 'Mission') + '\\n\\n' + $json.summary }}"
-        },
-        "binaryData": true,
-        "binaryPropertyName": "data"
-      },
-      "id": "f6b6e4e6-1eab-4659-b8ff-b00edbace6a5",
-      "name": "Telegram renvoyer version révisée",
-      "type": "n8n-nodes-base.telegram",
-      "typeVersion": 1.2,
-      "position": [
-        1392,
-        336
-      ],
-      "webhookId": "873619de-b454-471d-a8d2-ecf94a60adc9",
-      "credentials": {
-        "telegramApi": {
-          "id": "OZEJ1H3HWx6oPSiP",
-          "name": "Telegram account"
-        }
-      }
-    },
-    {
-      "parameters": {
-        "jsCode": "try {\n  const context = $('Préparer renvoi Telegram révisé').first().json;\n  return [{ json: { ...context, telegram_response: $input.first().json } }];\n} catch (err) { throw new Error(`Conservation du contexte révisé impossible: ${err.message}`); }"
-      },
-      "id": "72f84c78-6979-467b-af8d-77533f6803d7",
-      "name": "Conserver contexte révisé",
-      "type": "n8n-nodes-base.code",
-      "typeVersion": 2,
-      "position": [
-        1600,
-        336
-      ]
-    }
-  ],
-  "pinData": {},
-  "connections": {
-    "Webhook Rapport": {
-      "main": [
-        [
-          {
-            "node": "Initialisation standardisée",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Initialisation standardisée": {
-      "main": [
-        [
-          {
-            "node": "Préparer synthèse Desk",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Préparer synthèse Desk": {
-      "main": [
-        [
-          {
-            "node": "Telegram sendDocument et synthèse",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Telegram sendDocument et synthèse": {
-      "main": [
-        [
-          {
-            "node": "Conserver contexte initial HITL",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Conserver contexte initial HITL": {
-      "main": [
-        [
-          {
-            "node": "AI Quality Gate",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "AI Quality Gate": {
-      "main": [
-        [
-          {
-            "node": "Décision validation ou révision",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Décision validation ou révision": {
-      "main": [
-        [
-          {
-            "node": "Transmission délivrance client",
-            "type": "main",
-            "index": 0
-          }
-        ],
-        [
-          {
-            "node": "Capturer consignes de révision",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Capturer consignes de révision": {
-      "main": [
-        [
-          {
-            "node": "Réinférence Gemini",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Réinférence Gemini": {
-      "main": [
-        [
-          {
-            "node": "Préparer contenu révisé",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Préparer contenu révisé": {
-      "main": [
-        [
-          {
-            "node": "Recompiler PDF révisé",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Recompiler PDF révisé": {
-      "main": [
-        [
-          {
-            "node": "Préparer renvoi Telegram révisé",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Préparer renvoi Telegram révisé": {
-      "main": [
-        [
-          {
-            "node": "Telegram renvoyer version révisée",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Telegram renvoyer version révisée": {
-      "main": [
-        [
-          {
-            "node": "Conserver contexte révisé",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Conserver contexte révisé": {
-      "main": [
-        [
-          {
-            "node": "AI Quality Gate",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    }
-  },
-  "active": true,
-  "settings": {
-    "executionOrder": "v1",
-    "binaryMode": "separate",
-    "availableInMCP": false
-  },
-  "versionId": "a9748ac0-0d35-4c65-81fb-d82a814ecb06",
-  "meta": {
-    "templateCredsSetupCompleted": true,
-    "instanceId": "ea8fa31aa22966a954dc961c81514f022c83fc78d659cee5ee3c2bdbd3975381"
-  },
-  "id": "pkV47fhjNFLbHRdO",
-  "tags": []
+    "name":  "03 - CORTEX Desk Telegram HITL",
+    "nodes":  [
+                  {
+                      "parameters":  {
+                                         "httpMethod":  "POST",
+                                         "path":  "cortex-desk-telegram-hitl",
+                                         "authentication":  "headerAuth",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "8216a1fe-8bbf-4996-b198-3e4296230caf",
+                      "name":  "Webhook Rapport",
+                      "type":  "n8n-nodes-base.webhook",
+                      "typeVersion":  2,
+                      "position":  [
+                                       -832,
+                                       128
+                                   ],
+                      "webhookId":  "cortex-desk-telegram-hitl",
+                      "credentials":  {
+                                          "httpHeaderAuth":  {
+                                                                 "id":  "AYFV4CoauevzSq4r",
+                                                                 "name":  "Header Auth account 2"
+                                                             }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "return [{ json: { urls: { nocodb_base: \u0027https://base.e-metalabs.com/api/v3/data/pch2k3ljr1ut4if\u0027, desk_portal: \u0027https://desk.e-metalabs.com\u0027, whatsapp_api: \u0027https://graph.facebook.com/v20.0\u0027, pdf_engine: \u0027http://pdf_engine:5000/generate-pdf\u0027 }, tables: { missions: \u0027mv1cb6xm00g6rf5\u0027, experts: \u0027m4705kfa0sqavqb\u0027, claims: \u0027cortex_mission_claims\u0027 }, sla: { delai_expiration_heures: 2, secret_signature: null }, mission: $input.first().json } }];"
+                                     },
+                      "id":  "97ac1507-b1a4-448b-962b-8cfb0085b8fd",
+                      "name":  "Initialisation standardisée",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       -672,
+                                       128
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "try {\n  const mission = $json.mission?.body || $json.mission || $json;\n  const report = mission.report_text || \u0027Rapport disponible via le lien sécurisé.\u0027;\n  const summary = report.replace(/[#*_`\u003e]/g, \u0027 \u0027).replace(/\\s+/g, \u0027 \u0027).trim().slice(0, 850);\n  const chatId = String(mission.telegram_chat_id || $json.telegram_chat_id || \u00278878273150\u0027);\n  const pdfBase64 = mission.pdf_base64 || $json.pdf_base64 || \u0027\u0027;\n  const pdfUrl = mission.pdf_url || mission.webViewLink || \u0027\u0027;\n  const hasBinary = typeof $binary !== \u0027undefined\u0027 \u0026\u0026 $binary \u0026\u0026 Object.keys($binary).length \u003e 0;\n\n  if (!pdfUrl \u0026\u0026 !pdfBase64 \u0026\u0026 !hasBinary) {\n    throw new Error(\u0027URL ou fichier binaire du rapport PDF manquant.\u0027);\n  }\n\n  const fileName = `${mission.reference_mission || mission.Code_Mission || \u0027Rapport_Audit_eMETA\u0027}.pdf`;\n  const binaryOutput = pdfBase64\n    ? { data: { data: pdfBase64, mimeType: \u0027application/pdf\u0027, fileName } }\n    : (hasBinary ? $binary : undefined);\n\n  return [{\n    json: {\n      ...mission,\n      summary,\n      pdf_url: pdfUrl,\n      telegram_chat_id: chatId\n    },\n    ...(binaryOutput ? { binary: binaryOutput } : {})\n  }];\n} catch (err) {\n  throw new Error(`Préparation Desk impossible: ${err.message}`);\n}"
+                                     },
+                      "id":  "6702ffa8-7c80-443a-8661-e59013537a4f",
+                      "name":  "Préparer synthèse Desk",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       -496,
+                                       128
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "operation":  "sendDocument",
+                                         "chatId":  "8878273150",
+                                         "binaryData":  true,
+                                         "additionalFields":  {
+                                                                  "caption":  "={{ \u0027📑 \u0027 + ($json.reference_mission || $json.Code_Mission || \u0027Mission\u0027) + \u0027\\n\\n\u0027 + $json.summary }}"
+                                                              }
+                                     },
+                      "id":  "d4839e91-ee00-4d8a-a84b-ce9b5120624f",
+                      "name":  "Telegram sendDocument et synthèse",
+                      "type":  "n8n-nodes-base.telegram",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       -304,
+                                       128
+                                   ],
+                      "webhookId":  "0af5638c-df04-4fdf-9ede-bcc631d0a086",
+                      "credentials":  {
+                                          "telegramApi":  {
+                                                              "id":  "OZEJ1H3HWx6oPSiP",
+                                                              "name":  "Telegram account"
+                                                          }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "try {\n  const context = $(\u0027Préparer synthèse Desk\u0027).first().json;\n  return [{ json: { ...context, telegram_response: $input.first().json } }];\n} catch (err) { throw new Error(`Conservation du contexte HITL impossible: ${err.message}`); }"
+                                     },
+                      "id":  "99b1f8ee-3de9-4605-88e4-427a3f1e0127",
+                      "name":  "Conserver contexte initial HITL",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       -112,
+                                       128
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "method":  "POST",
+                                         "url":  "=https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+                                         "authentication":  "genericCredentialType",
+                                         "genericAuthType":  "httpHeaderAuth",
+                                         "sendBody":  true,
+                                         "specifyBody":  "json",
+                                         "jsonBody":  "={{\n  {\n    contents: [\n      {\n        parts: [\n          {\n            text: \"Tu es l\u0027auditeur qualité senior d\u0027e-META LABS. Évalue ce rapport d\u0027audit stratégique. Vérifie qu\u0027il est complet, structuré sur l\u0027ensemble des chapitres, sans texte tronqué ni erreur manifeste. Réponds UNIQUEMENT en JSON valide avec la structure exacte : {\\\"action\\\": \\\"validate\\\", \\\"consignes\\\": \\\"\\\"} si le rapport est conforme, ou {\\\"action\\\": \\\"revise\\\", \\\"consignes\\\": \\\"\u003cliste précise des corrections à apporter\u003e\\\"} si une révision est nécessaire.\\n\\nRAPPORT À AUDITER :\\n\" + ($(\u0027Préparer synthèse Desk\u0027).first().json.report_text || \u0027\u0027)\n          }\n        ]\n      }\n    ],\n    generationConfig: {\n      temperature: 0.1,\n      responseMimeType: \"application/json\"\n    }\n  }\n}}",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.4,
+                      "position":  [
+                                       144,
+                                       128
+                                   ],
+                      "id":  "c1fd7b3f-de85-402c-a7f4-db5252047414",
+                      "name":  "AI Quality Gate",
+                      "credentials":  {
+                                          "httpHeaderAuth":  {
+                                                                 "id":  "Z8VXGCfru16faWm9",
+                                                                 "name":  "Header Auth account"
+                                                             }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "conditions":  {
+                                                            "options":  {
+                                                                            "caseSensitive":  true,
+                                                                            "leftValue":  "",
+                                                                            "typeValidation":  "strict",
+                                                                            "version":  2
+                                                                        },
+                                                            "conditions":  [
+                                                                               {
+                                                                                   "leftValue":  "={{ $runIndex \u003e= 1 ? \u0027validate\u0027 : JSON.parse($json.candidates[0].content.parts[0].text).action }}",
+                                                                                   "rightValue":  "validate",
+                                                                                   "operator":  {
+                                                                                                    "type":  "string",
+                                                                                                    "operation":  "equals"
+                                                                                                },
+                                                                                   "id":  "66b93a0b-8c02-4c4e-b10f-916b192da262"
+                                                                               }
+                                                                           ],
+                                                            "combinator":  "and"
+                                                        },
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "0eb2e317-b8a2-4c2f-bf40-7fcff8dad4bf",
+                      "name":  "Décision validation ou révision",
+                      "type":  "n8n-nodes-base.if",
+                      "typeVersion":  2.2,
+                      "position":  [
+                                       336,
+                                       128
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "method":  "POST",
+                                         "url":  "https://automation.e-metalabs.com/webhook/cortex-04-delivrance-client",
+                                         "authentication":  "genericCredentialType",
+                                         "genericAuthType":  "httpHeaderAuth",
+                                         "sendHeaders":  true,
+                                         "headerParameters":  {
+                                                                  "parameters":  [
+                                                                                     {
+                                                                                         "name":  "Content-Type",
+                                                                                         "value":  "application/json"
+                                                                                     }
+                                                                                 ]
+                                                              },
+                                         "sendBody":  true,
+                                         "specifyBody":  "json",
+                                         "jsonBody":  "={{\n  (() =\u003e {\n    const safeFirst = (name) =\u003e {\n      try { return $(name).first()?.json || {}; } catch (_) { return {}; }\n    };\n\n    const rawWebhook = safeFirst(\u0027Webhook Rapport\u0027);\n    const webhookBody = (rawWebhook.body \u0026\u0026 typeof rawWebhook.body === \u0027object\u0027) ? rawWebhook.body : rawWebhook;\n    const initData = safeFirst(\u0027Initialisation standardisée\u0027);\n    const initialCtx = safeFirst(\u0027Conserver contexte initial HITL\u0027);\n    const revisedCtx = safeFirst(\u0027Conserver contexte révisé\u0027);\n\n    const merged = {\n      ...webhookBody,\n      ...initData,\n      ...initialCtx,\n      ...revisedCtx\n    };\n\n    const ref = String(\n      merged.reference_mission ||\n      merged.mission_ref ||\n      merged.Mission_Ref ||\n      merged.reference ||\n      webhookBody.reference_mission ||\n      webhookBody.mission_ref ||\n      \u0027\u0027\n    ).trim();\n\n    return {\n      ...merged,\n      reference_mission: ref,\n      mission_ref: ref,\n      Mission_Ref: ref,\n      whatsapp: merged.whatsapp || merged.telephone || webhookBody.whatsapp || webhookBody.telephone || \u0027\u0027,\n      telephone: merged.telephone || merged.whatsapp || webhookBody.telephone || webhookBody.whatsapp || \u0027\u0027,\n      empreinte_sha256: merged.empreinte_sha256 || merged.sha256_hash || webhookBody.empreinte_sha256 || \u0027\u0027,\n      quality_gate: $json,\n              action: \u0027validate\u0027,\n        pdf_base64: $(\u0027Préparer synthèse Desk\u0027).first().json.pdf_base64 || $(\u0027Initialisation standardisée\u0027).first().json.pdf_base64 || \u0027\u0027\n    };\n  })()\n}}",
+                                         "options":  {
+
+                                                     }
+                                     },
+                      "id":  "e4cdb2e9-5f6d-4bfb-80cb-0d9cbb41725d",
+                      "name":  "Transmission délivrance client",
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.2,
+                      "position":  [
+                                       704,
+                                       112
+                                   ],
+                      "credentials":  {
+                                          "httpHeaderAuth":  {
+                                                                 "id":  "AYFV4CoauevzSq4r",
+                                                                 "name":  "Header Auth account 2"
+                                                             }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "try {\r\n  const mission = $(\u0027Préparer synthèse Desk\u0027).first().json;\r\n  const rawCandidate = String(\r\n    $json.candidates?.[0]?.content?.parts?.[0]?.text ||\r\n    $json.text ||\r\n    $json.output ||\r\n    \u0027\u0027\r\n  ).trim();\r\n\r\n  let parsedGate = {};\r\n  if (rawCandidate) {\r\n    const cleanedJson = rawCandidate\r\n      .replace(/^```(?:json)?\\s*/i, \u0027\u0027)\r\n      .replace(/\\s*```$/i, \u0027\u0027)\r\n      .trim();\r\n    const jsonMatch = cleanedJson.match(/\\{[\\s\\S]*\\}/);\r\n    if (jsonMatch) {\r\n      try { parsedGate = JSON.parse(jsonMatch[0]); } catch (e) { parsedGate = { consignes: cleanedJson }; }\r\n    } else {\r\n      parsedGate = { consignes: cleanedJson };\r\n    }\r\n  }\r\n\r\n  const instructions = String(\r\n    parsedGate.consignes ||\r\n    parsedGate.instructions ||\r\n    $json.consignes ||\r\n    $json.instructions ||\r\n    $json.query?.instructions ||\r\n    $json.query?.consigne ||\r\n    $json.body?.instructions ||\r\n    $json.body?.consigne ||\r\n    \u0027\u0027\r\n  ).trim();\r\n\r\n  if (!instructions) throw new Error(\u0027Une consigne de rÃ©vision est obligatoire.\u0027);\r\n\r\n  const existingReport = String(mission.report_text || \u0027\u0027).trim();\r\n  const isContinuation = /(?:tronqu|coup|incomplet|19\\.2|chapitre\\s*20)/i.test(instructions) || /(?:###?\\s*19\\.2\\s*|:\\s*)\\s*$/i.test(existingReport.slice(-200));\r\n\r\n  const lightContext = JSON.stringify({\r\n    reference_mission: mission.reference_mission,\r\n    mission_nom: mission.mission_nom,\r\n    palier_mandat: mission.palier_mandat,\r\n    secteur_code: mission.secteur_code,\r\n    mission_contexte: mission.mission_contexte\r\n  });\r\n\r\n  const auditPrompt = isContinuation\r\n    ? [\r\n        \u0027Le rapport d\\u2019audit ci-dessous est valid\\u00e9 du Chapitre 1 au Chapitre 19.1, mais il a \\u00e9t\\u00e9 interrompu \\u00e0 la fin (section 19.2 et Chapitre 20 manquants).\u0027,\r\n        \u0027CONSIGNE STRICTE : R\\u00e9dige UNIQUEMENT la suite manquante \\u00e0 partir de 19.2, SANS r\\u00e9\\u00e9crire les chapitres 1 \\u00e0 19.1.\u0027,\r\n        \u0027Commence directement par :\u0027,\r\n        \u0027### 19.2 Limites m\\u00e9thodologiques et informations manquantes\u0027,\r\n        \u0027puis r\\u00e9dige int\\u00e9gralement :\u0027,\r\n        \u0027## 20. Sources, Annexes et D\\u00e9cisions Ex\\u00e9cutives Recommand\\u00e9es\u0027,\r\n        \u0027(avec 20.1 Sources documentaires et 20.2 D\\u00e9cisions ex\\u00e9cutives formellement recommand\\u00e9es \\u00e0 la Direction G\\u00e9n\\u00e9rale / Conseil).\u0027,\r\n        \u0027N\\u2019utilise JAMAIS de balises LaTeX (ni dollar, ni \u003c=, ni \u003e=, ni \\\\times) : utilise uniquement \\u2264, \\u2265, \\u00d7, \\u00c9, N\\u00b0, m\\u00b2.\u0027,\r\n        \u0027\u0027,\r\n        \u0027Consignes Quality Gate : \u0027 + instructions,\r\n        \u0027\u0027,\r\n        \u0027Fin actuelle du rapport (Chapitres 17 \\u00e0 19.1) : \u0027 + existingReport.slice(-5500),\r\n        \u0027\u0027,\r\n        \u0027Contexte : \u0027 + lightContext\r\n      ].join(\u0027\\n\u0027)\r\n    : [\r\n        \u0027R\\u00e9vise le rapport d\\u2019audit ci-dessous en suivant uniquement les consignes, sans inventer de faits. Pr\\u00e9serve les 20 chapitres et termine par la section 19.2 et le Chapitre 20 complet. N\\u2019utilise JAMAIS de balises LaTeX (ni dollar, ni \u003c=, ni \u003e=) : utilise uniquement \\u2264, \\u2265, \\u00d7, \\u00c9, N\\u00b0, m\\u00b2.\u0027,\r\n        \u0027\u0027,\r\n        \u0027Consignes : \u0027 + instructions,\r\n        \u0027\u0027,\r\n        \u0027Rapport : \u0027 + existingReport,\r\n        \u0027\u0027,\r\n        \u0027Contexte : \u0027 + lightContext\r\n      ].join(\u0027\\n\u0027);\r\n\r\n  return [{\r\n    json: {\r\n      ...mission,\r\n      is_continuation_mode: isContinuation,\r\n      revision_instructions: instructions,\r\n      audit_prompt: auditPrompt,\r\n      gemini_revision_payload: {\r\n        contents: [{ role: \u0027user\u0027, parts: [{ text: auditPrompt }] }],\r\n        generationConfig: { temperature: 0.2, maxOutputTokens: 65536 }\r\n      }\r\n    }\r\n  }];\r\n} catch (err) {\r\n  throw new Error(\u0027Capture des consignes impossible: \u0027 + err.message);\r\n}"
+                                     },
+                      "id":  "6c92040c-be76-437d-bc26-18da046d26ca",
+                      "name":  "Capturer consignes de révision",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       528,
+                                       336
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "method":  "POST",
+                                         "url":  "=https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+                                         "sendHeaders":  true,
+                                         "headerParameters":  {
+                                                                  "parameters":  [
+                                                                                     {
+                                                                                         "name":  "Content-Type",
+                                                                                         "value":  "application/json"
+                                                                                     }
+                                                                                 ]
+                                                              },
+                                         "sendBody":  true,
+                                         "options":  {
+
+                                                     },
+                                         "authentication":  "genericCredentialType",
+                                         "genericAuthType":  "httpHeaderAuth",
+                                         "specifyBody":  "json",
+                                         "jsonBody":  "={{ JSON.stringify($json.gemini_revision_payload) }}"
+                                     },
+                      "id":  "bcd06bc0-31c4-4183-b6bf-f7509a4fa123",
+                      "name":  "Réinférence Gemini",
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.2,
+                      "position":  [
+                                       688,
+                                       336
+                                   ],
+                      "credentials":  {
+                                          "httpHeaderAuth":  {
+                                                                 "id":  "Z8VXGCfru16faWm9",
+                                                                 "name":  "Header Auth account"
+                                                             }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "try {\r\n  const mission = $(\u0027Capturer consignes de révision\u0027).first().json;\r\n  const response = $input.first().json;\r\n  const geminiOut = String(response.candidates?.[0]?.content?.parts?.[0]?.text || \u0027\u0027).trim();\r\n  if (!geminiOut) throw new Error(\u0027Gemini n\\u2019a retourn\\u00e9 aucun rapport r\\u00e9vis\\u00e9.\u0027);\r\n\r\n  const prevReport = String(mission.report_text || \u0027\u0027).trim();\r\n  let rawMd = geminiOut;\r\n  if (mission.is_continuation_mode || (/^(?:#{2,3}\\s*19\\.2|##\\s*20\\.)/m.test(geminiOut) \u0026\u0026 !/^##\\s*1\\./m.test(geminiOut))) {\r\n    const trimmedBase = prevReport.replace(/\\n*#{2,3}\\s*19\\.2[^\\n]*\\s*$/i, \u0027\u0027).trim();\r\n    rawMd = trimmedBase + \u0027\\n\\n\u0027 + geminiOut;\r\n  }\r\n\r\n  const ref = String(mission.reference_mission || mission.mission_ref || \u0027MIS-2026-0000\u0027).trim();\r\n  const entity = String(mission.mission_nom || \u0027Entit\\u00e9 Audit\\u00e9e\u0027).trim();\r\n  const palierRaw = String(mission.palier_mandat || \u0027Palier_2_Certifie\u0027).trim();\r\n  const sha = String(mission.empreinte_sha256 || \u0027\u0027).trim();\r\n  const dateStr = new Date().toLocaleDateString(\u0027fr-FR\u0027, { day: \u00272-digit\u0027, month: \u0027long\u0027, year: \u0027numeric\u0027 });\r\n  const isP3 = /palier_3|chambre|tier3|executive/i.test(palierRaw);\r\n  const isP1 = /palier_1|decouver/i.test(palierRaw);\r\n  const tierLabel = isP3\r\n    ? \u0027PALIER 03 \\u2014 CHAMBRE EX\\u00c9CUTIVE \u0026 CONSEIL\u0027\r\n    : (isP1 ? \u0027PALIER 01 \\u2014 DIAGNOSTIC D\\u00c9COUVERTE\u0027 : \u0027PALIER 02 \\u2014 MANDAT CERTIFI\\u00c9\u0027);\r\n\r\n  const esc = (s) =\u003e String(s || \u0027\u0027)\r\n    .replace(/\u003c=/g, \u0027\\u2264\u0027)\r\n    .replace(/\u003e=/g, \u0027\\u2265\u0027)\r\n    .replace(/\u0026/g, \u0027\u0026amp;\u0027)\r\n    .replace(/\u003c/g, \u0027\u0026lt;\u0027)\r\n    .replace(/\u003e/g, \u0027\u0026gt;\u0027);\r\n\r\n  const cleanLatex = (expr) =\u003e String(expr || \u0027\u0027)\r\n    .replace(/\\\\text\\{([^}]*)\\}/g, \u0027$1\u0027)\r\n    .replace(/\\\\frac\\{([^}]*)\\}\\{([^}]*)\\}/g, \u0027($1) / ($2)\u0027)\r\n    .replace(/\\\\dot\\{A\\}/g, \u0027\\u00c0\u0027)\r\n    .replace(/\\\\dot\\{a\\}/g, \u0027\\u00e0\u0027)\r\n    .replace(/\\\\hat\\{E\\}/g, \u0027\\u00c9\u0027)\r\n    .replace(/\\\\times/g, \u0027\\u00d7\u0027)\r\n    .replace(/\\\\le\\b|\\\\leq\\b/g, \u0027\\u2264\u0027)\r\n    .replace(/\\\\ge\\b|\\\\geq\\b/g, \u0027\\u2265\u0027)\r\n    .replace(/\\\\approx/g, \u0027\\u2248\u0027)\r\n    .replace(/\\\\Delta/g, \u0027\\u0394\u0027)\r\n    .replace(/\\\\infty/g, \u0027\\u221e\u0027)\r\n    .replace(/\\\\%/g, \u0027%\u0027)\r\n    .replace(/_\\{([^}]*)\\}/g, \u0027\u003csub\u003e$1\u003c/sub\u003e\u0027)\r\n    .replace(/_([A-Za-z0-9]+)/g, \u0027\u003csub\u003e$1\u003c/sub\u003e\u0027)\r\n    .replace(/\\^\\{([^}]*)\\}/g, \u0027\u003csup\u003e$1\u003c/sup\u003e\u0027)\r\n    .replace(/\\^([0-9]+)/g, \u0027\u003csup\u003e$1\u003c/sup\u003e\u0027)\r\n    .replace(/[{}~]/g, \u0027 \u0027)\r\n    .replace(/\\s{2,}/g, \u0027 \u0027)\r\n    .trim();\r\n\r\n  const reDoubleDollar = new RegExp(\u0027\\\\x24\\\\x24([^\\\\x24]+)\\\\x24\\\\x24\u0027, \u0027g\u0027);\r\n  const reSingleDollar = new RegExp(\u0027\\\\x24([^\\\\x24\\\\n]+)\\\\x24\u0027, \u0027g\u0027);\r\n  const reOrphanDollar = new RegExp(\u0027\\\\x24([A-Za-z0-9(\\\\\\\\[][^\\\\x24\\\\n\u003c]{1,60})\u0027, \u0027g\u0027);\r\n\r\n  const inlineFmt = (s) =\u003e {\r\n    let out = esc(s);\r\n    out = out.replace(reDoubleDollar, (_, m) =\u003e \u0027\u003cspan class=\"math-inline\"\u003e\u0027 + cleanLatex(m) + \u0027\u003c/span\u003e\u0027);\r\n    out = out.replace(reSingleDollar, (_, m) =\u003e \u0027\u003cspan class=\"math-inline\"\u003e\u0027 + cleanLatex(m) + \u0027\u003c/span\u003e\u0027);\r\n    out = out\r\n      .replace(/\\\\dot\\{A\\}/g, \u0027\\u00c0\u0027)\r\n      .replace(/\\\\dot\\{a\\}/g, \u0027\\u00e0\u0027)\r\n      .replace(/\\\\hat\\{E\\}/g, \u0027\\u00c9\u0027)\r\n      .replace(/\\\\times/g, \u0027\\u00d7\u0027)\r\n      .replace(/\\\\le(?:q)?\\b/g, \u0027\\u2264\u0027)\r\n      .replace(/\\\\ge(?:q)?\\b/g, \u0027\\u2265\u0027)\r\n      .replace(/\\\\%/g, \u0027%\u0027)\r\n      .replace(/~/g, \u0027 \u0027)\r\n      .replace(reOrphanDollar, (_, m) =\u003e cleanLatex(m));\r\n    out = out.replace(/\\*\\*([^*]+)\\*\\*/g, \u0027\u003cstrong\u003e$1\u003c/strong\u003e\u0027);\r\n    out = out.replace(/(^|[^*])\\*([^*\\n]+)\\*(?!\\*)/g, \u0027$1\u003cem\u003e$2\u003c/em\u003e\u0027);\r\n    out = out.replace(/`([^`]+)`/g, \u0027\u003ccode\u003e$1\u003c/code\u003e\u0027);\r\n    out = out.replace(/\\[FAIT(?:\\/HYPOTH[\\u00c8E]SE)?\\]/gi, \u0027\u003cspan class=\"badge badge-fait\"\u003eFAIT\u003c/span\u003e\u0027);\r\n    out = out.replace(/\\[HYPOTH[\\u00c8E]SE(?:\\/FAIT)?\\]/gi, \u0027\u003cspan class=\"badge badge-hyp\"\u003eHYPOTH\\u00c8SE\u003c/span\u003e\u0027);\r\n    out = out.replace(/\\[RECOMMANDATION\\]/gi, \u0027\u003cspan class=\"badge badge-rec\"\u003eRECOMMANDATION\u003c/span\u003e\u0027);\r\n    out = out.replace(/\\[INFO MANQUANTE\\]/gi, \u0027\u003cspan class=\"badge badge-miss\"\u003eINFO MANQUANTE\u003c/span\u003e\u0027);\r\n    return out;\r\n  };\r\n\r\n  const renderAsciiCard = (rawLines) =\u003e {\r\n    const steps = rawLines\r\n      .map(l =\u003e l.replace(/^[|\\s+=-]+|[|\\s+=-]+$/g, \u0027\u0027).trim())\r\n      .filter(l =\u003e l \u0026\u0026 !/^[vV\\u25bc\\u2193]+$/.test(l));\r\n    if (steps.length === 0) return \u0027\u0027;\r\n    const cardHtml = steps.map((st, idx) =\u003e {\r\n      const arrow = idx \u003c steps.length - 1 ? \u0027\u003cdiv class=\"exec-flow-arrow\"\u003e\\u2193\u003c/div\u003e\u0027 : \u0027\u0027;\r\n      return \u0027\u003cdiv class=\"exec-flow-step\"\u003e\u0027 + esc(st.replace(/^\\[|\\]$/g, \u0027\u0027)) + \u0027\u003c/div\u003e\u0027 + arrow;\r\n    }).join(\u0027\u0027);\r\n    return \u0027\u003cdiv class=\"exec-flow-card\"\u003e\u003cdiv class=\"exec-flow-title\"\u003eARCHITECTURE \u0026amp; SCH\\u00c9MA DE FLUX\u003c/div\u003e\u0027 + cardHtml + \u0027\u003c/div\u003e\u0027;\r\n  };\r\n\r\n  const cleaned = rawMd\r\n    .replace(/\\r\\n/g, \u0027\\n\u0027)\r\n    .replace(/--\\s*$/gm, \u0027\u0027)\r\n    .replace(/^\\s*---\\s*$/gm, \u0027\u003chr class=\"sec-rule\" /\u003e\u0027);\r\n\r\n  const lines = cleaned.split(\u0027\\n\u0027);\r\n  const htmlParts = [];\r\n  let i = 0;\r\n\r\n  while (i \u003c lines.length) {\r\n    const trimmed = lines[i].trim();\r\n    if (!trimmed) { i++; continue; }\r\n    if (/^Rapport d\u0027audit strat\\u00e9gique\\s*[\\u2014-]\\s*e-META LABS/i.test(trimmed)) { i++; continue; }\r\n    if (/^\\*\\*(R\\u00e9f\\u00e9rence mission|Entit\\u00e9 audit\\u00e9e|Secteur|Date d\u0027\\u00e9mission|Analyste|Empreinte cryptographique SHA-256)\\s*:\\*\\*/i.test(trimmed)) { i++; continue; }\r\n\r\n    if (trimmed.startsWith(\u0027```\u0027)) {\r\n      const rawCodeLines = [];\r\n      i++;\r\n      while (i \u003c lines.length \u0026\u0026 !lines[i].trim().startsWith(\u0027```\u0027)) {\r\n        rawCodeLines.push(lines[i]);\r\n        i++;\r\n      }\r\n      i++;\r\n      if (/\\+[-=]{3,}\\+|\\|\\s{2,}.*\\|/.test(rawCodeLines.join(\u0027\\n\u0027))) {\r\n        htmlParts.push(renderAsciiCard(rawCodeLines));\r\n      } else {\r\n        htmlParts.push(\u0027\u003cpre class=\"code-box\"\u003e\u0027 + rawCodeLines.map(esc).join(\u0027\\n\u0027) + \u0027\u003c/pre\u003e\u0027);\r\n      }\r\n      continue;\r\n    }\r\n\r\n    if (/^\\+[-=]{3,}\\+$/.test(trimmed)) {\r\n      const asciiLines = [];\r\n      while (i \u003c lines.length \u0026\u0026 (/^(\\+[-=]{3,}\\+|\\|.*\\|\\s*|[|\\s+vV\\u25bc-]+)$/.test(lines[i].trim()) || lines[i].trim() === \u0027\u0027)) {\r\n        if (lines[i].trim() === \u0027\u0027 \u0026\u0026 i + 1 \u003c lines.length \u0026\u0026 !/^(\\+[-=]{3,}\\+|\\|.*\\|)/.test(lines[i + 1].trim())) break;\r\n        asciiLines.push(lines[i]);\r\n        i++;\r\n      }\r\n      htmlParts.push(renderAsciiCard(asciiLines));\r\n      continue;\r\n    }\r\n\r\n    if (trimmed.startsWith(\u0027|\u0027) \u0026\u0026 i + 1 \u003c lines.length \u0026\u0026 lines[i + 1].trim().startsWith(\u0027|\u0027)) {\r\n      const parseRow = (r) =\u003e r.trim().replace(/^\\|/, \u0027\u0027).replace(/\\|$/, \u0027\u0027).split(\u0027|\u0027).map((c) =\u003e c.trim());\r\n      const hasSep = /^\\|[\\s:|-]+\\|$/.test(lines[i + 1].trim());\r\n      const headers = hasSep ? parseRow(trimmed) : parseRow(trimmed).map((_, idx) =\u003e idx === 0 ? \u0027SC\\u00c9NARIO / POSTE\u0027 : \u0027INDICATEUR \u0027 + idx);\r\n      const aligns = hasSep\r\n        ? parseRow(lines[i + 1]).map((sep) =\u003e (sep.startsWith(\u0027:\u0027) \u0026\u0026 sep.endsWith(\u0027:\u0027)) ? \u0027center\u0027 : (sep.endsWith(\u0027:\u0027) ? \u0027right\u0027 : \u0027left\u0027))\r\n        : headers.map(() =\u003e \u0027left\u0027);\r\n      const bodyRows = [];\r\n      if (hasSep) { i += 2; } else { bodyRows.push(parseRow(trimmed)); i += 1; }\r\n\r\n      while (i \u003c lines.length \u0026\u0026 lines[i].trim().startsWith(\u0027|\u0027)) {\r\n        bodyRows.push(parseRow(lines[i]));\r\n        i++;\r\n      }\r\n      const thHtml = headers.map((h, idx) =\u003e \u0027\u003cth style=\"text-align:\u0027 + (aligns[idx] || \u0027left\u0027) + \u0027\"\u003e\u0027 + inlineFmt(h) + \u0027\u003c/th\u003e\u0027).join(\u0027\u0027);\r\n      const trHtml = bodyRows.map((cells) =\u003e {\r\n        const isHighlight = /\\*\\*|SC\\u00c9NARIO COMBIN\\u00c9|EBITDA|R\\u00e9sultat net|TOTAL/i.test(cells[0] || \u0027\u0027);\r\n        const tds = headers.map((_, idx) =\u003e \u0027\u003ctd style=\"text-align:\u0027 + (aligns[idx] || \u0027left\u0027) + \u0027\"\u003e\u0027 + inlineFmt(cells[idx] || \u0027\u0027) + \u0027\u003c/td\u003e\u0027).join(\u0027\u0027);\r\n        return \u0027\u003ctr class=\"\u0027 + (isHighlight ? \u0027row-highlight\u0027 : \u0027\u0027) + \u0027\"\u003e\u0027 + tds + \u0027\u003c/tr\u003e\u0027;\r\n      }).join(\u0027\u0027);\r\n      htmlParts.push(\u0027\u003ctable class=\"audit-table\"\u003e\u003cthead\u003e\u003ctr\u003e\u0027 + thHtml + \u0027\u003c/tr\u003e\u003c/thead\u003e\u003ctbody\u003e\u0027 + trHtml + \u0027\u003c/tbody\u003e\u003c/table\u003e\u0027);\r\n      continue;\r\n    }\r\n\r\n    if (/^#\\s+/.test(trimmed)) {\r\n      htmlParts.push(\u0027\u003cdiv class=\"exec-banner\"\u003e\u0027 + inlineFmt(trimmed.replace(/^#\\s+/, \u0027\u0027)) + \u0027\u003c/div\u003e\u0027);\r\n      i++; continue;\r\n    }\r\n    if (/^##\\s+/.test(trimmed)) {\r\n      const rawH2 = trimmed.replace(/^##\\s+/, \u0027\u0027);\r\n      const m = rawH2.match(/^(\\d+)\\.\\s*(.+)$/);\r\n      if (m) {\r\n        const num = String(m[1]).padStart(2, \u00270\u0027);\r\n        htmlParts.push(\u0027\u003cdiv class=\"chapter-head\"\u003e\u003cspan class=\"chapter-num\"\u003eCHAPITRE \u0027 + num + \u0027\u003c/span\u003e\u003ch2\u003e\u0027 + inlineFmt(m[2]) + \u0027\u003c/h2\u003e\u003c/div\u003e\u0027);\r\n      } else {\r\n        htmlParts.push(\u0027\u003cdiv class=\"chapter-head\"\u003e\u003ch2\u003e\u0027 + inlineFmt(rawH2) + \u0027\u003c/h2\u003e\u003c/div\u003e\u0027);\r\n      }\r\n      i++; continue;\r\n    }\r\n    if (/^###\\s+/.test(trimmed)) { htmlParts.push(\u0027\u003ch3\u003e\u0027 + inlineFmt(trimmed.replace(/^###\\s+/, \u0027\u0027)) + \u0027\u003c/h3\u003e\u0027); i++; continue; }\r\n    if (/^####\\s+/.test(trimmed)) { htmlParts.push(\u0027\u003ch4\u003e\u0027 + inlineFmt(trimmed.replace(/^####\\s+/, \u0027\u0027)) + \u0027\u003c/h4\u003e\u0027); i++; continue; }\r\n\r\n    if (/^[-*]\\s+/.test(trimmed)) {\r\n      const items = [];\r\n      while (i \u003c lines.length \u0026\u0026 /^[-*]\\s+/.test(lines[i].trim())) {\r\n        items.push(\u0027\u003cli\u003e\u0027 + inlineFmt(lines[i].trim().replace(/^[-*]\\s+/, \u0027\u0027)) + \u0027\u003c/li\u003e\u0027);\r\n        i++;\r\n      }\r\n      htmlParts.push(\u0027\u003cul class=\"audit-list\"\u003e\u0027 + items.join(\u0027\u0027) + \u0027\u003c/ul\u003e\u0027);\r\n      continue;\r\n    }\r\n\r\n    if (/^\\d+\\.\\s+/.test(trimmed)) {\r\n      const items = [];\r\n      while (i \u003c lines.length \u0026\u0026 /^\\d+\\.\\s+/.test(lines[i].trim())) {\r\n        items.push(\u0027\u003cli\u003e\u0027 + inlineFmt(lines[i].trim().replace(/^\\d+\\.\\s+/, \u0027\u0027)) + \u0027\u003c/li\u003e\u0027);\r\n        i++;\r\n      }\r\n      htmlParts.push(\u0027\u003col class=\"audit-olist\"\u003e\u0027 + items.join(\u0027\u0027) + \u0027\u003c/ol\u003e\u0027);\r\n      continue;\r\n    }\r\n\r\n    htmlParts.push(\u0027\u003cp\u003e\u0027 + inlineFmt(trimmed) + \u0027\u003c/p\u003e\u0027);\r\n    i++;\r\n  }\r\n\r\n  const coverTitleSize = entity.length \u003e 75 ? \u002717.5pt\u0027 : (entity.length \u003e 42 ? \u002720pt\u0027 : \u002724pt\u0027);\r\n  const coverHtml = [\r\n    \u0027\u003csection class=\"cover-page\"\u003e\u0027,\r\n    \u0027  \u003cdiv class=\"cover-top\"\u003e\u0027,\r\n    \u0027    \u003cdiv class=\"brand-lockup\"\u003e\u0027,\r\n    \u0027      \u003csvg width=\"44\" height=\"44\" viewBox=\"0 0 100 100\"\u003e\u003cpolygon points=\"50,5 95,25 95,75 50,95 5,75 5,25\" stroke=\"#d4af37\" stroke-width=\"5\" fill=\"#0a192f\"/\u003e\u003ccircle cx=\"50\" cy=\"50\" r=\"13\" fill=\"#d4af37\"/\u003e\u003c/svg\u003e\u0027,\r\n    \u0027      \u003cdiv\u003e\u0027,\r\n    \u0027        \u003cdiv class=\"brand-name\"\u003ee-META \u003cspan class=\"gold\"\u003eLABS\u003c/span\u003e \u003cspan class=\"sasu-pill\"\u003eSASU\u003c/span\u003e\u003c/div\u003e\u0027,\r\n    \u0027        \u003cdiv class=\"brand-sub\"\u003eCABINET D\\\u0027INTELLIGENCE STRAT\\u00c9GIQUE \u0026amp; D\\\u0027AUDIT SOUVERAIN\u003c/div\u003e\u0027,\r\n    \u0027      \u003c/div\u003e\u0027,\r\n    \u0027    \u003c/div\u003e\u0027,\r\n    \u0027    \u003cdiv class=\"tier-pill\"\u003e\u0027 + esc(tierLabel) + \u0027\u003c/div\u003e\u0027,\r\n    \u0027  \u003c/div\u003e\u0027,\r\n    \u0027  \u003cdiv class=\"cover-center\"\u003e\u0027,\r\n    \u0027    \u003cdiv class=\"cover-kicker\"\u003eDOSSIER D\\\u0027AUDIT D\\u00c9CISIONNEL \u0026amp; MOD\\u00c9LISATION FINANCI\\u00c8RE\u003c/div\u003e\u0027,\r\n    \u0027    \u003cdiv class=\"cover-title-box\"\u003e\u0027,\r\n    \u0027      \u003cdiv class=\"cover-title\" style=\"color:#FFD166 !important;-webkit-text-fill-color:#FFD166 !important;font-size:\u0027 + coverTitleSize + \u0027;line-height:1.34;font-weight:700;font-family:Georgia,serif;white-space:normal;word-break:break-word;overflow-wrap:break-word;\"\u003e\u0027 + esc(entity) + \u0027\u003c/div\u003e\u0027,\r\n    \u0027    \u003c/div\u003e\u0027,\r\n    \u0027    \u003cdiv class=\"cover-meta-grid\"\u003e\u0027,\r\n    \u0027      \u003cdiv class=\"meta-card\"\u003e\u003cspan class=\"meta-lbl\"\u003eR\\u00c9F\\u00c9RENCE MANDAT\u003c/span\u003e\u003cstrong class=\"meta-val gold\"\u003e\u0027 + esc(ref) + \u0027\u003c/strong\u003e\u003c/div\u003e\u0027,\r\n    \u0027      \u003cdiv class=\"meta-card\"\u003e\u003cspan class=\"meta-lbl\"\u003eDATE D\\\u0027\\u00c9MISSION\u003c/span\u003e\u003cstrong class=\"meta-val\"\u003e\u0027 + esc(dateStr) + \u0027\u003c/strong\u003e\u003c/div\u003e\u0027,\r\n    \u0027      \u003cdiv class=\"meta-card\"\u003e\u003cspan class=\"meta-lbl\"\u003ePROTOCOLE\u003c/span\u003e\u003cstrong class=\"meta-val\"\u003e\u0027 + esc(palierRaw) + \u0027\u003c/strong\u003e\u003c/div\u003e\u0027,\r\n    \u0027      \u003cdiv class=\"meta-card\"\u003e\u003cspan class=\"meta-lbl\"\u003eJURIDICTION\u003c/span\u003e\u003cstrong class=\"meta-val\"\u003eRCCM SN STL 2026 B768\u003c/strong\u003e\u003c/div\u003e\u0027,\r\n    \u0027    \u003c/div\u003e\u0027,\r\n    \u0027  \u003c/div\u003e\u0027,\r\n    \u0027  \u003cdiv class=\"cover-seal\"\u003e\u0027,\r\n    \u0027    \u003cdiv class=\"seal-head\"\u003eCERTIFICATION CRYPTOGRAPHIQUE \u0026amp; ANCRAGE PROBATOIRE\u003c/div\u003e\u0027,\r\n    \u0027    \u003cdiv class=\"seal-row\"\u003e\u003cspan\u003eEmpreinte SHA-256 :\u003c/span\u003e\u003ccode\u003e\u0027 + esc(sha || \u0027Scell\\u00e9e au Registre Souverain e-META LABS\u0027) + \u0027\u003c/code\u003e\u003c/div\u003e\u0027,\r\n    \u0027    \u003cdiv class=\"seal-row\"\u003e\u003cspan\u003eHorodatage :\u003c/span\u003e\u003cspan\u003eOpenTimestamps (OTS) \u0026bull; V\\u00e9rifiable sur e-metalabs.com/tracker.html\u003c/span\u003e\u003c/div\u003e\u0027,\r\n    \u0027  \u003c/div\u003e\u0027,\r\n    \u0027\u003c/section\u003e\u0027\r\n  ].join(\u0027\\n\u0027);\r\n\r\n  const fullHtml = [\r\n    \u0027\u003c!DOCTYPE html\u003e\u003chtml lang=\"fr\"\u003e\u003chead\u003e\u003cmeta charset=\"UTF-8\"\u003e\u003cstyle\u003e\u0027,\r\n    \u0027@page { size: A4; margin: 18mm 15mm 18mm 15mm; }\u0027,\r\n    \u0027@page :first { margin: 0; }\u0027,\r\n    \u0027* { box-sizing: border-box; }\u0027,\r\n    \u0027body { font-family: \"Segoe UI\", Arial, Helvetica, sans-serif; color: #1e293b; font-size: 9.8pt; line-height: 1.54; margin: 0; padding: 0; background: #ffffff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }\u0027,\r\n    \u0027.cover-page { width: 100%; max-width: 210mm; height: 297mm; background: linear-gradient(160deg, #060f1e 0%, #0a192f 55%, #112240 100%); color: #f8fafc; padding: 20mm 16mm; display: flex; flex-direction: column; justify-content: space-between; page-break-after: always; break-after: page; border-left: 6px solid #d4af37; }\u0027,\r\n    \u0027.cover-top { width: 100%; display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; border-bottom: 1px solid rgba(212,175,55,0.3); padding-bottom: 16px; }\u0027,\r\n    \u0027.cover-center { width: 100%; }\u0027,\r\n    \u0027.brand-lockup { display: flex; align-items: center; gap: 12px; }\u0027,\r\n    \u0027.brand-name { font-family: Georgia, serif; font-size: 20px; font-weight: bold; letter-spacing: 1px; color: #ffffff; }\u0027,\r\n    \u0027.gold { color: #d4af37; }\u0027,\r\n    \u0027.sasu-pill { font-family: monospace; font-size: 9px; padding: 2px 6px; border: 1px solid rgba(212,175,55,0.5); border-radius: 4px; color: #d4af37; vertical-align: middle; }\u0027,\r\n    \u0027.brand-sub { font-family: monospace; font-size: 8.5px; letter-spacing: 1.4px; color: #94a3b8; margin-top: 3px; }\u0027,\r\n    \u0027.tier-pill { font-family: monospace; font-size: 9px; font-weight: bold; color: #0a192f; background: #d4af37; padding: 6px 12px; border-radius: 999px; letter-spacing: 0.6px; white-space: nowrap; }\u0027,\r\n    \u0027.cover-kicker { font-family: monospace; font-size: 10px; letter-spacing: 2px; color: #d4af37; margin-bottom: 14px; }\u0027,\r\n    \u0027.cover-title-box { width: 100%; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 209, 102, 0.35); border-left: 5px solid #FFD166; border-radius: 10px; padding: 16px 18px; margin: 0 0 24px 0; }\u0027,\r\n    \u0027.cover-title { font-family: Georgia, serif; font-weight: 700; color: #FFD166 !important; -webkit-text-fill-color: #FFD166 !important; width: 100%; max-width: 100%; white-space: normal; word-break: break-word; overflow-wrap: break-word; }\u0027,\r\n    \u0027.cover-meta-grid { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }\u0027,\r\n    \u0027.meta-card { background: rgba(255,255,255,0.04); border: 1px solid rgba(212,175,55,0.28); border-radius: 10px; padding: 12px 14px; }\u0027,\r\n    \u0027.meta-lbl { display: block; font-family: monospace; font-size: 8.5px; letter-spacing: 1.2px; color: #94a3b8; margin-bottom: 4px; }\u0027,\r\n    \u0027.meta-val { font-size: 13px; color: #ffffff; }\u0027,\r\n    \u0027.cover-seal { width: 100%; background: rgba(6,13,26,0.85); border: 1px solid #d4af37; border-radius: 12px; padding: 14px 16px; font-family: monospace; font-size: 9.5px; }\u0027,\r\n    \u0027.seal-head { color: #d4af37; font-weight: bold; letter-spacing: 1.2px; margin-bottom: 8px; }\u0027,\r\n    \u0027.seal-row { color: #cbd5e1; margin-top: 4px; word-break: break-all; }\u0027,\r\n    \u0027.seal-row code { color: #34d399; font-size: 9px; }\u0027,\r\n    \u0027.exec-banner { background: #0a192f; color: #d4af37; font-family: Georgia, serif; font-size: 13.5pt; font-weight: bold; padding: 12px 16px; border-radius: 8px; border-left: 4px solid #d4af37; margin-bottom: 18px; }\u0027,\r\n    \u0027.chapter-head { margin-top: 22px; margin-bottom: 10px; border-bottom: 2px solid #c59b27; padding-bottom: 6px; page-break-after: avoid; break-after: avoid; }\u0027,\r\n    \u0027.chapter-num { display: inline-block; font-family: monospace; font-size: 8.5px; font-weight: bold; letter-spacing: 1.4px; color: #0a192f; background: #d4af37; padding: 2px 8px; border-radius: 4px; margin-bottom: 4px; }\u0027,\r\n    \u0027.report-body h2 { font-family: Georgia, serif; font-size: 14pt; color: #0a192f; margin: 2px 0 0 0; line-height: 1.25; text-transform: uppercase; }\u0027,\r\n    \u0027.report-body h3 { font-size: 11pt; color: #0f294a; border-left: 3.5px solid #c59b27; padding-left: 10px; margin: 15px 0 7px 0; page-break-after: avoid; break-after: avoid; }\u0027,\r\n    \u0027.report-body h4 { font-size: 10pt; color: #1e3a5f; margin: 12px 0 6px 0; page-break-after: avoid; break-after: avoid; }\u0027,\r\n    \u0027p { margin: 0 0 9px 0; text-align: justify; orphans: 3; widows: 3; }\u0027,\r\n    \u0027.audit-list, .audit-olist { margin: 6px 0 12px 0; padding-left: 20px; }\u0027,\r\n    \u0027.audit-list li, .audit-olist li { margin-bottom: 4px; }\u0027,\r\n    \u0027.audit-table { width: 100%; border-collapse: collapse; margin: 12px 0 16px 0; font-size: 8.6pt; line-height: 1.38; page-break-inside: auto; }\u0027,\r\n    \u0027.audit-table thead { display: table-header-group; }\u0027,\r\n    \u0027.audit-table th { background: #0a192f; color: #ffffff; font-weight: 700; text-transform: uppercase; font-size: 7.8pt; letter-spacing: 0.04em; padding: 8px 9px; border: 1px solid #0a192f; }\u0027,\r\n    \u0027.audit-table td { padding: 7px 9px; border: 1px solid #cbd5e1; vertical-align: top; }\u0027,\r\n    \u0027.audit-table tbody tr:nth-child(even) { background: #f8fafc; }\u0027,\r\n    \u0027.audit-table tbody tr { page-break-inside: avoid; break-inside: avoid; }\u0027,\r\n    \u0027.audit-table tbody tr.row-highlight { background: #fef9e7; font-weight: 600; }\u0027,\r\n    \u0027.exec-flow-card { background: linear-gradient(135deg, #0a192f 0%, #112240 100%); color: #f8fafc; border: 1px solid #d4af37; border-radius: 8px; padding: 12px 16px; margin: 14px 0; page-break-inside: avoid; }\u0027,\r\n    \u0027.exec-flow-title { color: #d4af37; font-size: 8.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 8px; }\u0027,\r\n    \u0027.exec-flow-step { background: rgba(255,255,255,0.08); border-left: 3px solid #d4af37; padding: 5px 10px; border-radius: 4px; font-size: 8.8pt; color: #f8fafc; }\u0027,\r\n    \u0027.exec-flow-arrow { text-align: center; color: #d4af37; font-weight: 700; font-size: 9pt; margin: 2px 0; }\u0027,\r\n    \u0027.formula-box { background: #f1f5f9; border-left: 4px solid #0a192f; border-radius: 6px; padding: 10px 14px; margin: 12px 0; font-family: Georgia, serif; font-size: 10.5pt; font-weight: bold; color: #0a192f; text-align: center; page-break-inside: avoid; }\u0027,\r\n    \u0027.math-inline { font-family: Georgia, serif; font-weight: 600; color: #0f172a; }\u0027,\r\n    \u0027.code-box { background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 6px; padding: 10px; font-family: Consolas, monospace; font-size: 8.5pt; white-space: pre-wrap; overflow-wrap: anywhere; page-break-inside: avoid; }\u0027,\r\n    \u0027.badge { display: inline-block; font-family: monospace; font-size: 7.5pt; font-weight: bold; padding: 1px 6px; border-radius: 4px; vertical-align: middle; }\u0027,\r\n    \u0027.badge-fait { background: #dcfce7; color: #166534; border: 1px solid #86efac; }\u0027,\r\n    \u0027.badge-hyp { background: #fef3c7; color: #92400e; border: 1px solid #fcd34d; }\u0027,\r\n    \u0027.badge-rec { background: #0a192f; color: #d4af37; border: 1px solid #d4af37; }\u0027,\r\n    \u0027.badge-miss { background: #ffe4e6; color: #9f1239; border: 1px solid #fda4af; }\u0027,\r\n    \u0027.sec-rule { border: 0; border-top: 1px solid #e2e8f0; margin: 16px 0; }\u0027,\r\n    \u0027\u003c/style\u003e\u003c/head\u003e\u003cbody\u003e\u0027,\r\n    coverHtml,\r\n    \u0027\u003cmain class=\"report-body\"\u003e\u0027,\r\n    htmlParts.join(\u0027\\n\u0027),\r\n    \u0027\u003c/main\u003e\u003c/body\u003e\u003c/html\u003e\u0027\r\n  ].join(\u0027\\n\u0027);\r\n\r\n  const browserlessPayload = {\r\n    html: fullHtml,\r\n    options: {\r\n      format: \u0027A4\u0027,\r\n      printBackground: true,\r\n      displayHeaderFooter: true,\r\n      headerTemplate: \u0027\u003cdiv style=\"width:100%;font-family:Arial,sans-serif;font-size:7.5px;color:#64748b;padding:0 15mm;display:flex;justify-content:space-between;border-bottom:0.5px solid #e2e8f0;padding-bottom:3px;\"\u003e\u003cspan\u003eE-META LABS SASU \u0026bull; \u0027 + esc(tierLabel) + \u0027\u003c/span\u003e\u003cspan\u003eR\\u00c9F. \u0027 + esc(ref) + \u0027\u003c/span\u003e\u003c/div\u003e\u0027,\r\n      footerTemplate: \u0027\u003cdiv style=\"width:100%;font-family:Arial,sans-serif;font-size:7.5px;color:#64748b;padding:0 15mm;display:flex;justify-content:space-between;border-top:0.5px solid #e2e8f0;padding-top:3px;\"\u003e\u003cspan\u003eConfidentiel \u0026bull; Scell\\u00e9 SHA-256 \u0026amp; OpenTimestamps \u0026bull; RCCM SN STL 2026 B768\u003c/span\u003e\u003cspan\u003ePage \u003cspan class=\"pageNumber\"\u003e\u003c/span\u003e / \u003cspan class=\"totalPages\"\u003e\u003c/span\u003e\u003c/span\u003e\u003c/div\u003e\u0027,\r\n      margin: { top: \u002720mm\u0027, right: \u002715mm\u0027, bottom: \u002720mm\u0027, left: \u002715mm\u0027 }\r\n    }\r\n  };\r\n\r\n  return [{\r\n    json: {\r\n      ...mission,\r\n      report_text: rawMd,\r\n      html: fullHtml,\r\n      browserless_payload: browserlessPayload\r\n    }\r\n  }];\r\n} catch (err) {\r\n  throw new Error(\u0027Mapping rapport r\\u00e9vis\\u00e9 impossible: \u0027 + err.message);\r\n}"
+                                     },
+                      "id":  "1d6c22ed-ecc2-455f-a6bc-3e64abd61af6",
+                      "name":  "Préparer contenu révisé",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       864,
+                                       336
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "method":  "POST",
+                                         "url":  "http://browserless:3000/pdf",
+                                         "sendBody":  true,
+                                         "specifyBody":  "json",
+                                         "jsonBody":  "={{ JSON.stringify($json.browserless_payload) }}",
+                                         "options":  {
+                                                         "response":  {
+                                                                          "response":  {
+                                                                                           "responseFormat":  "file",
+                                                                                           "outputPropertyName":  "=data"
+                                                                                       }
+                                                                      }
+                                                     },
+                                         "sendHeaders":  true,
+                                         "specifyHeaders":  "keypair",
+                                         "headerParameters":  {
+                                                                  "parameters":  [
+                                                                                     {
+                                                                                         "name":  "Content-Type",
+                                                                                         "value":  "application/json"
+                                                                                     }
+                                                                                 ]
+                                                              }
+                                     },
+                      "id":  "a351930d-3b9f-4bc0-b152-64240b94ab6f",
+                      "name":  "Recompiler PDF révisé",
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.2,
+                      "position":  [
+                                       1040,
+                                       336
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "try {\n  const mission = $(\u0027Préparer contenu révisé\u0027).first().json;\n  const item = $input.first();\n  const result = item.json || {};\n  const hasBinaryPdf = Boolean(item.binary \u0026\u0026 item.binary.data);\n\n  let pdfBase64 = mission.pdf_base64 || \u0027\u0027;\n  if (hasBinaryPdf) {\n    const pdfBuffer = await this.helpers.getBinaryDataBuffer(0, \u0027data\u0027);\n    pdfBase64 = pdfBuffer.toString(\u0027base64\u0027);\n  }\n\n  const rawCandidateUrl = String(result.webViewLink || result.url || mission.webViewLink || mission.pdf_url || \u0027\u0027).trim();\n  const link = /^https?:\\/\\//i.test(rawCandidateUrl) ? rawCandidateUrl : \u0027\u0027;\n  if (!link \u0026\u0026 !hasBinaryPdf) {\n    throw new Error(\u0027Le moteur PDF n’a retourné ni fichier binaire ni lien de consultation.\u0027);\n  }\n\n  const rawText = String(mission.report_text || mission.html || \u0027\u0027).replace(/\u003c[^\u003e]+\u003e/g, \u0027 \u0027);\n  const summary = rawText.replace(/[#*_`\u003e]/g, \u0027 \u0027).replace(/\\s+/g, \u0027 \u0027).trim().slice(0, 850);\n  const fileName = mission.pdf_filename || `${mission.reference_mission || \u0027RAPPORT-AUDIT\u0027}-revise.pdf`;\n\n  const outItem = {\n    json: {\n      ...mission,\n      pdf_base64: pdfBase64,\n      pdf_filename: fileName,\n      pdf_url: link,\n      webViewLink: link,\n      summary\n    }\n  };\n\n  if (hasBinaryPdf) {\n    outItem.binary = item.binary;\n  }\n\n  return [outItem];\n} catch (err) {\n  throw new Error(`Mapping PDF révisé impossible: ${err.message}`);\n}"
+                                     },
+                      "id":  "fe2273c8-427f-4654-bfeb-2dabe0a154ec",
+                      "name":  "Préparer renvoi Telegram révisé",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       1216,
+                                       336
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "operation":  "sendDocument",
+                                         "chatId":  "={{ $json.telegram_chat_id }}",
+                                         "additionalFields":  {
+                                                                  "caption":  "={{ \u0027📑 Version révisée - \u0027 + ($json.reference_mission || \u0027Mission\u0027) + \u0027\\n\\n\u0027 + $json.summary }}"
+                                                              },
+                                         "binaryData":  true,
+                                         "binaryPropertyName":  "data"
+                                     },
+                      "id":  "f6b6e4e6-1eab-4659-b8ff-b00edbace6a5",
+                      "name":  "Telegram renvoyer version révisée",
+                      "type":  "n8n-nodes-base.telegram",
+                      "typeVersion":  1.2,
+                      "position":  [
+                                       1392,
+                                       336
+                                   ],
+                      "webhookId":  "873619de-b454-471d-a8d2-ecf94a60adc9",
+                      "credentials":  {
+                                          "telegramApi":  {
+                                                              "id":  "OZEJ1H3HWx6oPSiP",
+                                                              "name":  "Telegram account"
+                                                          }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "try {\n  const context = $(\u0027Préparer renvoi Telegram révisé\u0027).first().json;\n  return [{ json: { ...context, telegram_response: $input.first().json } }];\n} catch (err) { throw new Error(`Conservation du contexte révisé impossible: ${err.message}`); }"
+                                     },
+                      "id":  "72f84c78-6979-467b-af8d-77533f6803d7",
+                      "name":  "Conserver contexte révisé",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       1600,
+                                       336
+                                   ]
+                  }
+              ],
+    "pinData":  {
+
+                },
+    "connections":  {
+                        "Webhook Rapport":  {
+                                                "main":  [
+                                                             [
+                                                                 {
+                                                                     "node":  "Initialisation standardisée",
+                                                                     "type":  "main",
+                                                                     "index":  0
+                                                                 }
+                                                             ]
+                                                         ]
+                                            },
+                        "Initialisation standardisée":  {
+                                                            "main":  [
+                                                                         [
+                                                                             {
+                                                                                 "node":  "Préparer synthèse Desk",
+                                                                                 "type":  "main",
+                                                                                 "index":  0
+                                                                             }
+                                                                         ]
+                                                                     ]
+                                                        },
+                        "Préparer synthèse Desk":  {
+                                                       "main":  [
+                                                                    [
+                                                                        {
+                                                                            "node":  "Telegram sendDocument et synthèse",
+                                                                            "type":  "main",
+                                                                            "index":  0
+                                                                        }
+                                                                    ]
+                                                                ]
+                                                   },
+                        "Telegram sendDocument et synthèse":  {
+                                                                  "main":  [
+                                                                               [
+                                                                                   {
+                                                                                       "node":  "Conserver contexte initial HITL",
+                                                                                       "type":  "main",
+                                                                                       "index":  0
+                                                                                   }
+                                                                               ]
+                                                                           ]
+                                                              },
+                        "Conserver contexte initial HITL":  {
+                                                                "main":  [
+                                                                             [
+                                                                                 {
+                                                                                     "node":  "AI Quality Gate",
+                                                                                     "type":  "main",
+                                                                                     "index":  0
+                                                                                 }
+                                                                             ]
+                                                                         ]
+                                                            },
+                        "AI Quality Gate":  {
+                                                "main":  [
+                                                             [
+                                                                 {
+                                                                     "node":  "Décision validation ou révision",
+                                                                     "type":  "main",
+                                                                     "index":  0
+                                                                 }
+                                                             ]
+                                                         ]
+                                            },
+                        "Décision validation ou révision":  {
+                                                                "main":  [
+                                                                             [
+                                                                                 {
+                                                                                     "node":  "Transmission délivrance client",
+                                                                                     "type":  "main",
+                                                                                     "index":  0
+                                                                                 }
+                                                                             ],
+                                                                             [
+                                                                                 {
+                                                                                     "node":  "Capturer consignes de révision",
+                                                                                     "type":  "main",
+                                                                                     "index":  0
+                                                                                 }
+                                                                             ]
+                                                                         ]
+                                                            },
+                        "Capturer consignes de révision":  {
+                                                               "main":  [
+                                                                            [
+                                                                                {
+                                                                                    "node":  "Réinférence Gemini",
+                                                                                    "type":  "main",
+                                                                                    "index":  0
+                                                                                }
+                                                                            ]
+                                                                        ]
+                                                           },
+                        "Réinférence Gemini":  {
+                                                   "main":  [
+                                                                [
+                                                                    {
+                                                                        "node":  "Préparer contenu révisé",
+                                                                        "type":  "main",
+                                                                        "index":  0
+                                                                    }
+                                                                ]
+                                                            ]
+                                               },
+                        "Préparer contenu révisé":  {
+                                                        "main":  [
+                                                                     [
+                                                                         {
+                                                                             "node":  "Recompiler PDF révisé",
+                                                                             "type":  "main",
+                                                                             "index":  0
+                                                                         }
+                                                                     ]
+                                                                 ]
+                                                    },
+                        "Recompiler PDF révisé":  {
+                                                      "main":  [
+                                                                   [
+                                                                       {
+                                                                           "node":  "Préparer renvoi Telegram révisé",
+                                                                           "type":  "main",
+                                                                           "index":  0
+                                                                       }
+                                                                   ]
+                                                               ]
+                                                  },
+                        "Préparer renvoi Telegram révisé":  {
+                                                                "main":  [
+                                                                             [
+                                                                                 {
+                                                                                     "node":  "Telegram renvoyer version révisée",
+                                                                                     "type":  "main",
+                                                                                     "index":  0
+                                                                                 }
+                                                                             ]
+                                                                         ]
+                                                            },
+                        "Telegram renvoyer version révisée":  {
+                                                                  "main":  [
+                                                                               [
+                                                                                   {
+                                                                                       "node":  "Conserver contexte révisé",
+                                                                                       "type":  "main",
+                                                                                       "index":  0
+                                                                                   }
+                                                                               ]
+                                                                           ]
+                                                              },
+                        "Conserver contexte révisé":  {
+                                                          "main":  [
+                                                                       [
+                                                                           {
+                                                                               "node":  "AI Quality Gate",
+                                                                               "type":  "main",
+                                                                               "index":  0
+                                                                           }
+                                                                       ]
+                                                                   ]
+                                                      }
+                    },
+    "active":  true,
+    "settings":  {
+                     "executionOrder":  "v1",
+                     "binaryMode":  "separate",
+                     "availableInMCP":  false
+                 },
+    "versionId":  "a9748ac0-0d35-4c65-81fb-d82a814ecb06",
+    "meta":  {
+                 "templateCredsSetupCompleted":  true,
+                 "instanceId":  "ea8fa31aa22966a954dc961c81514f022c83fc78d659cee5ee3c2bdbd3975381"
+             },
+    "id":  "pkV47fhjNFLbHRdO",
+    "tags":  [
+
+             ]
 }
