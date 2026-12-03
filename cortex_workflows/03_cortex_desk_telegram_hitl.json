@@ -257,7 +257,7 @@
                   {
                       "parameters":  {
                                          "method":  "POST",
-                                         "url":  "={{ $(\u0027Initialisation standardisée\u0027).first().json.urls.pdf_engine }}",
+                                         "url":  "http://pdf_engine:5000/generate-pdf",
                                          "sendBody":  true,
                                          "specifyBody":  "json",
                                          "jsonBody":  "={{ { reference_mission: $(\u0027Préparer contenu révisé\u0027).first().json.reference_mission, title: \u0027Rapport d’audit e-META LABS - révisé\u0027, markdown: $(\u0027Préparer contenu révisé\u0027).first().json.report_text, format: \u0027pdf\u0027, quality: \u0027hd\u0027, vector: true } }}",
