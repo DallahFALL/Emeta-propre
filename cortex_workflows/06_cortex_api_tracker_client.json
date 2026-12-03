@@ -3,7 +3,7 @@
     "nodes":  [
                   {
                       "parameters":  {
-                                         "path":  "=statut-mission",
+                                         "path":  "statut-mission",
                                          "responseMode":  "responseNode",
                                          "options":  {
                                                          "allowedOrigins":  "https://e-metalabs.com,https://www.e-metalabs.com"

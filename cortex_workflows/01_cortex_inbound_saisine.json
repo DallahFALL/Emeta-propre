@@ -169,7 +169,7 @@
                                                               },
                                          "sendBody":  true,
                                          "specifyBody":  "json",
-                                         "jsonBody":  "={{\n  (() =\u003e {\n    const refNode = $(\u0027Référence canonique\u0027).first().json || {};\n    let parsed = {};\n    try {\n      parsed = typeof refNode.canonical_payload === \u0027string\u0027\n        ? JSON.parse(refNode.canonical_payload)\n        : (refNode.canonical_payload || {});\n    } catch (_) {}\n\n    const rec = $json.records?.[0] || {};\n    const fields = rec.fields || {};\n    const missionRef = fields.Mission_Ref || refNode.reference_mission;\n\n    return {\n      reference_mission: missionRef,\n      mission_ref: missionRef,\n      nocodb_record_id: rec.id || rec.id_fields?.Id || null,\n      statut_mandat: fields.Statut_Mandat || \u0027Saisine_Recue\u0027,\n      palier_mandat: fields.Palier_Mandat || \u0027Palier_2_Certifie\u0027,\n      secteur_code: fields.Secteur_Code || parsed.secteur_selectionne || \u0027agro\u0027,\n      langue: fields.Langue_Dossier || parsed.langue || \u0027fr\u0027,\n      empreinte_sha256: fields.Empreinte_SHA256 || refNode.empreinte_sha256 || null,\n      timestamp_t0: fields.Date_Saisine_T0 || refNode.timestamp_t0 || new Date().toISOString(),\n      mission_nom: parsed.mission_nom || fields.Title || \u0027Saisine CORTEX\u0027,\n      mission_contexte: parsed.mission_contexte || parsed.contexte || fields.Contexte_Extrait || \u0027\u0027,\n      option_b_detectee: Boolean(parsed.option_b_detectee),\n      email: parsed.email || \u0027\u0027,\n      whatsapp: parsed.whatsapp || parsed.telephone || \u0027\u0027,\n      tracker_url: \u0027https://e-metalabs.com/tracker.html?ref=\u0027 + encodeURIComponent(missionRef)\n    };\n  })()\n}}",
+                                         "jsonBody":  "={{\n  (() =\u003e {\n    const refNode = $(\u0027Référence canonique\u0027).first().json || {};\n    let parsed = {};\n    try {\n      parsed = typeof refNode.canonical_payload === \u0027string\u0027\n        ? JSON.parse(refNode.canonical_payload)\n        : (refNode.canonical_payload || {});\n    } catch (_) {}\n\n    const rec = $json.records?.[0] || ($json.fields ? $json : {});\n    const fields = rec.fields || {};\n    const missionRef = fields.Mission_Ref || refNode.reference_mission;\n\n    return {\n      reference_mission: missionRef,\n      mission_ref: missionRef,\n      nocodb_record_id: rec.id || rec.id_fields?.Id || null,\n      statut_mandat: fields.Statut_Mandat || \u0027Saisine_Recue\u0027,\n      palier_mandat: fields.Palier_Mandat || \u0027Palier_2_Certifie\u0027,\n      secteur_code: fields.Secteur_Code || parsed.secteur_selectionne || \u0027agro\u0027,\n      langue: fields.Langue_Dossier || parsed.langue || \u0027fr\u0027,\n      empreinte_sha256: fields.Empreinte_SHA256 || refNode.empreinte_sha256 || null,\n      timestamp_t0: fields.Date_Saisine_T0 || refNode.timestamp_t0 || new Date().toISOString(),\n      mission_nom: parsed.mission_nom || fields.Title || \u0027Saisine CORTEX\u0027,\n      mission_contexte: parsed.mission_contexte || parsed.contexte || fields.Contexte_Extrait || \u0027\u0027,\n      option_b_detectee: Boolean(parsed.option_b_detectee),\n      email: parsed.email || \u0027\u0027,\n      whatsapp: parsed.whatsapp || parsed.telephone || \u0027\u0027,\n      tracker_url: \u0027https://e-metalabs.com/tracker.html?ref=\u0027 + encodeURIComponent(missionRef)\n    };\n  })()\n}}",
                                          "options":  {
 
                                                      }
@@ -265,32 +265,27 @@
                       "parameters":  {
                                          "conditions":  {
                                                             "options":  {
-                                                                            "typeValidation":  "loose",
+                                                                            "caseSensitive":  true,
                                                                             "leftValue":  "",
-                                                                            "caseSensitive":  true
+                                                                            "typeValidation":  "loose"
                                                                         },
                                                             "conditions":  [
                                                                                {
+                                                                                   "id":  "allow-prepayment-all-tiers",
+                                                                                   "leftValue":  "={{ true }}",
+                                                                                   "rightValue":  true,
                                                                                    "operator":  {
-                                                                                                    "operation":  "equals",
-                                                                                                    "type":  "string"
-                                                                                                },
-                                                                                   "rightValue":  "Saisine_Recue",
-                                                                                   "id":  "cond-exec-saisine-recue",
-                                                                                   "leftValue":  "={{ String($json.records?.[0]?.fields?.Statut_Mandat || \"\") }}"
-                                                                               },
-                                                                               {
-                                                                                   "operator":  {
-                                                                                                    "operation":  "notEmpty",
-                                                                                                    "type":  "string"
-                                                                                                },
-                                                                                   "rightValue":  "",
-                                                                                   "id":  "cond-exec-ref-present",
-                                                                                   "leftValue":  "={{ String($json.records?.[0]?.fields?.Mission_Ref || \"\") }}"
+                                                                                                    "type":  "boolean",
+                                                                                                    "operation":  "true",
+                                                                                                    "singleValue":  true
+                                                                                                }
                                                                                }
                                                                            ],
                                                             "combinator":  "and"
-                                                        }
+                                                        },
+                                         "options":  {
+
+                                                     }
                                      },
                       "type":  "n8n-nodes-base.if",
                       "position":  [
