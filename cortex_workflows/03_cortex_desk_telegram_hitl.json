@@ -207,9 +207,7 @@
                   {
                       "parameters":  {
                                          "method":  "POST",
-                                         "url":  "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
-                                         "authentication":  "genericCredentialType",
-                                         "genericAuthType":  "httpHeaderAuth",
+                                         "url":  "=https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
                                          "sendHeaders":  true,
                                          "headerParameters":  {
                                                                   "parameters":  [
@@ -224,7 +222,9 @@
                                          "jsonBody":  "={{ JSON.stringify($json.gemini_revision_payload) }}",
                                          "options":  {
 
-                                                     }
+                                                     },
+                                         "authentication":  "genericCredentialType",
+                                         "genericAuthType":  "httpHeaderAuth"
                                      },
                       "id":  "bcd06bc0-31c4-4183-b6bf-f7509a4fa123",
                       "name":  "Réinférence Gemini",
@@ -236,8 +236,8 @@
                                    ],
                       "credentials":  {
                                           "httpHeaderAuth":  {
-                                                                 "id":  "AYFV4CoauevzSq4r",
-                                                                 "name":  "Header Auth account 2"
+                                                                 "id":  "Z8VXGCfru16faWm9",
+                                                                 "name":  "Header Auth account"
                                                              }
                                       }
                   },
