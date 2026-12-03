@@ -258,6 +258,14 @@
                       "parameters":  {
                                          "method":  "POST",
                                          "url":  "={{ $(\u0027Initialisation standardisée\u0027).first().json.urls.pdf_engine }}",
+                                         "sendBody":  true,
+                                         "specifyBody":  "json",
+                                         "jsonBody":  "={{ { reference_mission: $(\u0027Préparer contenu révisé\u0027).first().json.reference_mission, title: \u0027Rapport d’audit e-META LABS - révisé\u0027, markdown: $(\u0027Préparer contenu révisé\u0027).first().json.report_text, format: \u0027pdf\u0027, quality: \u0027hd\u0027, vector: true } }}",
+                                         "options":  {
+                                                         "response":  {
+
+                                                                      }
+                                                     },
                                          "sendHeaders":  true,
                                          "headerParameters":  {
                                                                   "parameters":  [
@@ -266,15 +274,7 @@
                                                                                          "value":  "application/json"
                                                                                      }
                                                                                  ]
-                                                              },
-                                         "sendBody":  true,
-                                         "specifyBody":  "json",
-                                         "jsonBody":  "={{ { reference_mission: $(\u0027Préparer contenu révisé\u0027).first().json.reference_mission, title: \u0027Rapport d’audit e-META LABS - révisé\u0027, markdown: $(\u0027Préparer contenu révisé\u0027).first().json.report_text, format: \u0027pdf\u0027, quality: \u0027hd\u0027, vector: true } }}",
-                                         "options":  {
-                                                         "response":  {
-
-                                                                      }
-                                                     }
+                                                              }
                                      },
                       "id":  "a351930d-3b9f-4bc0-b152-64240b94ab6f",
                       "name":  "Recompiler PDF révisé",
