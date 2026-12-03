@@ -3005,7 +3005,7 @@ applyFolioI18n();
 
   window.openSaisineModal = function(forcedPalier){
     const sel = document.getElementById('modalPalierSelect');
-    if (sel) sel.value = forcedPalier || PLAN_META[activePlan].code;
+    if (sel) { const targetCode = forcedPalier || (typeof selectedPlanKey !== "undefined" && PLAN_META[selectedPlanKey]?.code) || PLAN_META[activePlan]?.code || "Palier_2_Certifie"; sel.value = targetCode; }
     const mSec = document.getElementById('modalSectorSelect');
     if (mSec) mSec.value = activeSector;
     window.syncExtraBlocksLang();
