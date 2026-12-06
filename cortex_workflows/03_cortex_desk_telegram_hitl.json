@@ -170,7 +170,7 @@
                                                               },
                                          "sendBody":  true,
                                          "specifyBody":  "json",
-                                         "jsonBody":  "={{\n  (() =\u003e {\n    const safeFirst = (name) =\u003e {\n      try { return $(name).first()?.json || {}; } catch (_) { return {}; }\n    };\n\n    const rawWebhook = safeFirst(\u0027Webhook Rapport\u0027);\n    const webhookBody = (rawWebhook.body \u0026\u0026 typeof rawWebhook.body === \u0027object\u0027) ? rawWebhook.body : rawWebhook;\n    const initData = safeFirst(\u0027Initialisation standardisée\u0027);\n    const initialCtx = safeFirst(\u0027Conserver contexte initial HITL\u0027);\n    const revisedCtx = safeFirst(\u0027Conserver contexte révisé\u0027);\n\n    const merged = {\n      ...webhookBody,\n      ...initData,\n      ...initialCtx,\n      ...revisedCtx\n    };\n\n    const ref = String(\n      merged.reference_mission ||\n      merged.mission_ref ||\n      merged.Mission_Ref ||\n      merged.reference ||\n      webhookBody.reference_mission ||\n      webhookBody.mission_ref ||\n      \u0027\u0027\n    ).trim();\n\n    return {\n      ...merged,\n      reference_mission: ref,\n      mission_ref: ref,\n      Mission_Ref: ref,\n      whatsapp: merged.whatsapp || merged.telephone || webhookBody.whatsapp || webhookBody.telephone || \u0027\u0027,\n      telephone: merged.telephone || merged.whatsapp || webhookBody.telephone || webhookBody.whatsapp || \u0027\u0027,\n      empreinte_sha256: merged.empreinte_sha256 || merged.sha256_hash || webhookBody.empreinte_sha256 || \u0027\u0027,\n      quality_gate: $json,\n              action: \u0027validate\u0027,\n        pdf_base64: $(\u0027Préparer synthèse Desk\u0027).first().json.pdf_base64 || $(\u0027Initialisation standardisée\u0027).first().json.pdf_base64 || \u0027\u0027\n    };\n  })()\n}}",
+                                         "jsonBody":  "={{\n  (() =\u003e {\n    const safeFirst = (name) =\u003e {\n      try { return $(name).first()?.json || {}; } catch (_) { return {}; }\n    };\n\n    const rawWebhook = safeFirst(\u0027Webhook Rapport\u0027);\n    const webhookBody = (rawWebhook.body \u0026\u0026 typeof rawWebhook.body === \u0027object\u0027) ? rawWebhook.body : rawWebhook;\n    const initData = safeFirst(\u0027Initialisation standardisée\u0027);\n    const initialCtx = safeFirst(\u0027Conserver contexte initial HITL\u0027);\n    const revisedCtx = safeFirst(\u0027Conserver contexte révisé\u0027);\n    const approvedPdf = safeFirst(\u0027Prepare approved PDF for R2\u0027);\n\n    const merged = {\n      ...webhookBody,\n      ...initData,\n      ...initialCtx,\n      ...revisedCtx,\n      ...approvedPdf\n    };\n\n    const ref = String(\n      merged.reference_mission ||\n      merged.mission_ref ||\n      merged.Mission_Ref ||\n      merged.reference ||\n      webhookBody.reference_mission ||\n      webhookBody.mission_ref ||\n      \u0027\u0027\n    ).trim();\n\n    return {\n      ...merged,\n      reference_mission: ref,\n      mission_ref: ref,\n      Mission_Ref: ref,\n      whatsapp: merged.whatsapp || merged.telephone || webhookBody.whatsapp || webhookBody.telephone || \u0027\u0027,\n      telephone: merged.telephone || merged.whatsapp || webhookBody.telephone || webhookBody.whatsapp || \u0027\u0027,\n      empreinte_sha256: merged.empreinte_sha256 || merged.sha256_hash || webhookBody.empreinte_sha256 || \u0027\u0027,\n      quality_gate: $json,\n              action: \u0027validate\u0027,\n        pdf_base64: approvedPdf.pdf_base64\n    };\n  })()\n}}",
                                          "options":  {
 
                                                      }
@@ -180,7 +180,7 @@
                       "type":  "n8n-nodes-base.httpRequest",
                       "typeVersion":  4.2,
                       "position":  [
-                                       704,
+                                       896,
                                        112
                                    ],
                       "credentials":  {
@@ -342,7 +342,7 @@
                   },
                   {
                       "parameters":  {
-                                         "jsCode":  "const item = $input.item;\nconst reference = String(item.json.reference_mission || item.json.Mission_Ref || item.json.Code_Mission || '').trim();\nconst r2_key = String(item.json.r2_key || `audits/${new Date().getUTCFullYear()}/${reference}.pdf`).trim();\nif (!reference || !/^audits\\/\\d{4}\\/[A-Za-z0-9-]+\\.pdf$/.test(r2_key)) {\n  throw new Error('Référence ou clé R2 invalide pour le PDF révisé.');\n}\nconst buffer = await this.helpers.getBinaryDataBuffer(0, 'data');\nconst binaryData = await this.helpers.prepareBinaryData(buffer, `${reference}.pdf`, 'application/pdf');\nreturn [{\n  json: { ...item.json, r2_key, r2_url: `https://archives.e-metalabs.com/${r2_key}` },\n  binary: { ...item.binary, data: binaryData }\n}];"
+                                         "jsCode":  "const item = $input.item;\nconst reference = String(item.json.reference_mission || item.json.Mission_Ref || item.json.Code_Mission || \u0027\u0027).trim();\nif (!/^MIS-\\d{4}-[A-Z0-9]{2,12}$/i.test(reference)) {\n  throw new Error(\u0027Invalid mission reference for revised PDF staging.\u0027);\n}\nconst suffix = Date.now() + \u0027-\u0027 + Math.random().toString(36).slice(2, 10);\nconst r2_key = \u0027staging/\u0027 + new Date().getUTCFullYear() + \u0027/\u0027 + reference + \u0027/revision-\u0027 + suffix + \u0027.pdf\u0027;\nconst buffer = await this.helpers.getBinaryDataBuffer(0, \u0027data\u0027);\nconst binaryData = await this.helpers.prepareBinaryData(buffer, reference + \u0027.pdf\u0027, \u0027application/pdf\u0027);\nreturn [{\n  json: { ...item.json, r2_key, r2_url: \u0027https://archives.e-metalabs.com/\u0027 + r2_key },\n  binary: { ...item.binary, data: binaryData }\n}];"
                                      },
                       "id":  "becc4e47-e3e8-4870-9140-3dcb2864e152",
                       "name":  "Préparer PDF révisé pour R2",
@@ -361,7 +361,9 @@
                                          "fileName":  "={{ $json.r2_key }}",
                                          "binaryData":  true,
                                          "binaryPropertyName":  "data",
-                                         "additionalFields":  {}
+                                         "additionalFields":  {
+
+                                                              }
                                      },
                       "id":  "cdb980fd-0834-4ca0-927a-1e1cafcb3b6b",
                       "name":  "Archiver PDF révisé dans R2",
@@ -373,13 +375,13 @@
                                    ],
                       "credentials":  {
                                           "s3":  {
-                                                     "name":  "CLOUDFLARE R2"
+                                                     "name":  "N8N-Cortex-RW"
                                                  }
                                       }
                   },
                   {
                       "parameters":  {
-                                         "jsCode":  "const source = $('Préparer PDF révisé pour R2').first();\nreturn [{ json: source.json, binary: source.binary }];"
+                                         "jsCode":  "const source = $(\u0027Préparer PDF révisé pour R2\u0027).first();\nreturn [{ json: source.json, binary: source.binary }];"
                                      },
                       "id":  "a1b02930-4b79-4a0f-9afd-72f6b73d40ec",
                       "name":  "Restaurer contexte PDF R2",
@@ -400,7 +402,7 @@
                                                                  "parameters":  [
                                                                                     {
                                                                                         "name":  "where",
-                                                                                        "value":  "={{ '(Mission_Ref,eq,' + $('Conserver contexte initial HITL').first().json.reference_mission + ')' }}"
+                                                                                        "value":  "={{ \u0027(Mission_Ref,eq,\u0027 + $(\u0027Conserver contexte initial HITL\u0027).first().json.reference_mission + \u0027)\u0027 }}"
                                                                                     },
                                                                                     {
                                                                                         "name":  "limit",
@@ -408,14 +410,16 @@
                                                                                     }
                                                                                 ]
                                                              },
-                                         "options":  {}
+                                         "options":  {
+
+                                                     }
                                      },
                       "id":  "3f9f23ac-45e6-4158-a54d-eab24365898e",
                       "name":  "Lire mission pour archive R2",
                       "type":  "n8n-nodes-base.httpRequest",
                       "typeVersion":  4.4,
                       "position":  [
-                                       896,
+                                       1088,
                                        112
                                    ],
                       "credentials":  {
@@ -427,14 +431,14 @@
                   },
                   {
                       "parameters":  {
-                                         "jsCode":  "const safeFirst = (name) => { try { return $(name).first()?.json || {}; } catch (_) { return {}; } };\nconst context = { ...safeFirst('Conserver contexte initial HITL'), ...safeFirst('Conserver contexte révisé') };\nconst reference = String(context.reference_mission || context.Mission_Ref || context.Code_Mission || '').trim();\nconst r2_key = String(context.r2_key || '').trim();\nif (!reference || !/^audits\\/\\d{4}\\/[A-Za-z0-9-]+\\.pdf$/.test(r2_key)) {\n  throw new Error('Référence ou clé R2 invalide pour la mise à jour NocoDB.');\n}\nconst response = $input.first().json || {};\nconst records = Array.isArray(response.records) ? response.records : (Array.isArray(response.list) ? response.list : []);\nconst record = records.find((row) => {\n  const fields = row.fields && typeof row.fields === 'object' ? row.fields : row;\n  return String(fields.Mission_Ref || fields.Code_Mission || fields.reference_mission || '').trim().toUpperCase() === reference.toUpperCase();\n});\nif (!record) throw new Error(`Mission ${reference} absente de NocoDB pour archivage R2.`);\nconst fields = record.fields && typeof record.fields === 'object' ? record.fields : record;\nconst recordId = record.id || record.id_fields?.Id || fields.Id || fields.id;\nif (!Number.isSafeInteger(Number(recordId))) throw new Error('ID NocoDB manquant ou invalide pour archivage R2.');\nconst Rapport_URL = `https://archives.e-metalabs.com/${r2_key}`;\nreturn [{ json: { id: Number(recordId), fields: { r2_key, Rapport_URL } } }];"
+                                         "jsCode":  "const safeFirst = (name) =\u003e { try { return $(name).first()?.json || {}; } catch (_) { return {}; } };\nconst context = safeFirst(\u0027Prepare approved PDF for R2\u0027);\nconst reference = String(context.reference_mission || context.Mission_Ref || context.Code_Mission || \u0027\u0027).trim();\nconst r2_key = String(context.r2_key || \u0027\u0027).trim();\nif (!/^MIS-\\d{4}-[A-Z0-9]{2,12}$/i.test(reference) || r2_key !== (\u0027audits/\u0027 + new Date().getUTCFullYear() + \u0027/\u0027 + reference + \u0027.pdf\u0027)) {\n  throw new Error(\u0027Invalid approved mission reference or final R2 key.\u0027);\n}\nconst response = $input.first().json || {};\nconst records = Array.isArray(response.records) ? response.records : (Array.isArray(response.list) ? response.list : []);\nconst record = records.find((row) =\u003e {\n  const fields = row.fields \u0026\u0026 typeof row.fields === \u0027object\u0027 ? row.fields : row;\n  return String(fields.Mission_Ref || fields.Code_Mission || fields.reference_mission || \u0027\u0027).trim().toUpperCase() === reference.toUpperCase();\n});\nif (!record) throw new Error(\u0027Mission \u0027 + reference + \u0027 absent from NocoDB for R2 archive update.\u0027);\nconst fields = record.fields \u0026\u0026 typeof record.fields === \u0027object\u0027 ? record.fields : record;\nconst recordId = record.id || record.id_fields?.Id || fields.Id || fields.id;\nif (!Number.isSafeInteger(Number(recordId))) throw new Error(\u0027Missing or invalid NocoDB record ID for R2 archive update.\u0027);\nconst Rapport_URL = \u0027https://archives.e-metalabs.com/\u0027 + r2_key;\nreturn [{ json: { id: Number(recordId), fields: { r2_key, Rapport_URL } } }];"
                                      },
                       "id":  "90f699bf-fc69-4a14-9f2d-c72c001c83f0",
                       "name":  "Préparer PATCH archive R2",
                       "type":  "n8n-nodes-base.code",
                       "typeVersion":  2,
                       "position":  [
-                                       1104,
+                                       1280,
                                        112
                                    ]
                   },
@@ -455,15 +459,17 @@
                                                               },
                                          "sendBody":  true,
                                          "specifyBody":  "json",
-                                         "jsonBody":  "={{ $('Préparer PATCH archive R2').first().json }}",
-                                         "options":  {}
+                                         "jsonBody":  "={{ $(\u0027Préparer PATCH archive R2\u0027).first().json }}",
+                                         "options":  {
+
+                                                     }
                                      },
                       "id":  "481f595b-bc40-47ea-8b5a-2d55c49673be",
                       "name":  "PATCH NocoDB archive R2",
                       "type":  "n8n-nodes-base.httpRequest",
                       "typeVersion":  4.2,
                       "position":  [
-                                       1312,
+                                       1472,
                                        112
                                    ],
                       "credentials":  {
@@ -471,6 +477,45 @@
                                                                  "id":  "AYFV4CoauevzSq4r",
                                                                  "name":  "Header Auth account 2"
                                                              }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "const safeFirst = (name) =\u003e {\n  try { return $(name).first()?.json || {}; } catch (_) { return {}; }\n};\nconst initial = safeFirst(\u0027Conserver contexte initial HITL\u0027);\nconst revised = safeFirst(\u0027Conserver contexte révisé\u0027);\nconst context = { ...initial, ...revised };\nconst reference = String(context.reference_mission || context.mission_ref || context.Mission_Ref || context.Code_Mission || \u0027\u0027).trim();\nconst pdfBase64 = String(revised.pdf_base64 || initial.pdf_base64 || \u0027\u0027).trim();\nif (!/^MIS-\\d{4}-[A-Z0-9]{2,12}$/i.test(reference)) throw new Error(\u0027Invalid approved mission reference.\u0027);\nif (!/^[A-Za-z0-9+/]+={0,2}$/.test(pdfBase64) || pdfBase64.length % 4 === 1) throw new Error(\u0027Approved PDF Base64 is missing or invalid.\u0027);\nconst buffer = Buffer.from(pdfBase64, \u0027base64\u0027);\nif (!buffer.length) throw new Error(\u0027Approved PDF is empty.\u0027);\nconst r2_key = \u0027audits/\u0027 + new Date().getUTCFullYear() + \u0027/\u0027 + reference + \u0027.pdf\u0027;\nconst binaryData = await this.helpers.prepareBinaryData(buffer, reference + \u0027.pdf\u0027, \u0027application/pdf\u0027);\nreturn [{\n  json: { ...context, reference_mission: reference, pdf_base64: pdfBase64, r2_key, r2_url: \u0027https://archives.e-metalabs.com/\u0027 + r2_key },\n  binary: { data: binaryData }\n}];"
+                                     },
+                      "id":  "c86fcdfa-9990-44f5-9abe-00447fe2de92",
+                      "name":  "Prepare approved PDF for R2",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       528,
+                                       112
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "resource":  "file",
+                                         "operation":  "upload",
+                                         "bucketName":  "emeta-audits",
+                                         "fileName":  "={{ $json.r2_key }}",
+                                         "binaryData":  true,
+                                         "binaryPropertyName":  "data",
+                                         "additionalFields":  {
+
+                                                              }
+                                     },
+                      "id":  "a92f3195-c90f-482f-b769-ecbdd39ec8e4",
+                      "name":  "Upload approved PDF to R2",
+                      "type":  "n8n-nodes-base.s3",
+                      "typeVersion":  1,
+                      "position":  [
+                                       704,
+                                       112
+                                   ],
+                      "credentials":  {
+                                          "s3":  {
+                                                     "name":  "N8N-Cortex-RW"
+                                                 }
                                       }
                   }
               ],
@@ -548,7 +593,7 @@
                                                                 "main":  [
                                                                              [
                                                                                  {
-                                                                                     "node":  "Transmission délivrance client",
+                                                                                     "node":  "Prepare approved PDF for R2",
                                                                                      "type":  "main",
                                                                                      "index":  0
                                                                                  }
@@ -563,16 +608,16 @@
                                                                          ]
                                                             },
                         "Transmission délivrance client":  {
-                                                                "main":  [
-                                                                             [
-                                                                                 {
-                                                                                     "node":  "Lire mission pour archive R2",
-                                                                                     "type":  "main",
-                                                                                     "index":  0
-                                                                                 }
-                                                                             ]
-                                                                         ]
-                                                            },
+                                                               "main":  [
+                                                                            [
+                                                                                {
+                                                                                    "node":  "Lire mission pour archive R2",
+                                                                                    "type":  "main",
+                                                                                    "index":  0
+                                                                                }
+                                                                            ]
+                                                                        ]
+                                                           },
                         "Capturer consignes de révision":  {
                                                                "main":  [
                                                                             [
@@ -640,27 +685,27 @@
                                                                            ]
                                                               },
                         "Préparer PDF révisé pour R2":  {
-                                                             "main":  [
-                                                                          [
-                                                                              {
-                                                                                  "node":  "Archiver PDF révisé dans R2",
-                                                                                  "type":  "main",
-                                                                                  "index":  0
-                                                                              }
-                                                                          ]
-                                                                      ]
-                                                         },
+                                                            "main":  [
+                                                                         [
+                                                                             {
+                                                                                 "node":  "Archiver PDF révisé dans R2",
+                                                                                 "type":  "main",
+                                                                                 "index":  0
+                                                                             }
+                                                                         ]
+                                                                     ]
+                                                        },
                         "Archiver PDF révisé dans R2":  {
-                                                             "main":  [
-                                                                          [
-                                                                              {
-                                                                                  "node":  "Restaurer contexte PDF R2",
-                                                                                  "type":  "main",
-                                                                                  "index":  0
-                                                                              }
-                                                                          ]
-                                                                      ]
-                                                         },
+                                                            "main":  [
+                                                                         [
+                                                                             {
+                                                                                 "node":  "Restaurer contexte PDF R2",
+                                                                                 "type":  "main",
+                                                                                 "index":  0
+                                                                             }
+                                                                         ]
+                                                                     ]
+                                                        },
                         "Restaurer contexte PDF R2":  {
                                                           "main":  [
                                                                        [
@@ -672,17 +717,6 @@
                                                                        ]
                                                                    ]
                                                       },
-                        "Transmission délivrance client":  {
-                                                                "main":  [
-                                                                             [
-                                                                                 {
-                                                                                     "node":  "Lire mission pour archive R2",
-                                                                                     "type":  "main",
-                                                                                     "index":  0
-                                                                                 }
-                                                                             ]
-                                                                         ]
-                                                            },
                         "Lire mission pour archive R2":  {
                                                              "main":  [
                                                                           [
@@ -695,21 +729,43 @@
                                                                       ]
                                                          },
                         "Préparer PATCH archive R2":  {
-                                                           "main":  [
-                                                                        [
-                                                                            {
-                                                                                "node":  "PATCH NocoDB archive R2",
-                                                                                "type":  "main",
-                                                                                "index":  0
-                                                                            }
-                                                                        ]
-                                                                    ]
-                                                       },
+                                                          "main":  [
+                                                                       [
+                                                                           {
+                                                                               "node":  "PATCH NocoDB archive R2",
+                                                                               "type":  "main",
+                                                                               "index":  0
+                                                                           }
+                                                                       ]
+                                                                   ]
+                                                      },
                         "Conserver contexte révisé":  {
                                                           "main":  [
                                                                        [
                                                                            {
                                                                                "node":  "AI Quality Gate",
+                                                                               "type":  "main",
+                                                                               "index":  0
+                                                                           }
+                                                                       ]
+                                                                   ]
+                                                      },
+                        "Prepare approved PDF for R2":  {
+                                                            "main":  [
+                                                                         [
+                                                                             {
+                                                                                 "node":  "Upload approved PDF to R2",
+                                                                                 "type":  "main",
+                                                                                 "index":  0
+                                                                             }
+                                                                         ]
+                                                                     ]
+                                                        },
+                        "Upload approved PDF to R2":  {
+                                                          "main":  [
+                                                                       [
+                                                                           {
+                                                                               "node":  "Transmission délivrance client",
                                                                                "type":  "main",
                                                                                "index":  0
                                                                            }
