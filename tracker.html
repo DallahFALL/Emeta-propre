@@ -205,16 +205,15 @@
       <!-- Lien Livrable si disponible -->
       <div id="deliverable-box" class="hidden rounded-xl border border-emerald-500/30 bg-emerald-950/20 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
         <span class="text-xs font-mono text-emerald-300" data-i18n="deliverableReady">Livrable exécutif certifié prêt au téléchargement</span>
-        <a
+        <button
+          type="button"
           id="deliverable-link"
-          href="#"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-ebony font-semibold text-xs uppercase tracking-wider transition-colors"
+          class="px-4 py-2 rounded-lg bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 disabled:cursor-not-allowed text-ebony font-semibold text-xs uppercase tracking-wider transition-colors"
           data-i18n="openReport"
         >
           Ouvrir le rapport →
-        </a>
+        </button>
+        <span id="deliverable-status" class="w-full text-xs text-emerald-200" role="status" aria-live="polite"></span>
       </div>
 
             <!-- Mobilisation Expert Option B (Disponible après lecture du rapport) -->
@@ -289,6 +288,8 @@
           updatedPrefix: 'Dernière synchronisation :',
           deliverableReady: 'Livrable exécutif certifié prêt au téléchargement',
           openReport: 'Ouvrir le rapport →',
+          downloadLoading: 'Résolution sécurisée du lien...',
+          downloadError: 'Téléchargement impossible. Vérifiez le dossier ou réessayez.',
           btnUnavailable: 'VALIDATION INDISPONIBLE',
           btnConfirm: 'VALIDER LE JALON ACTUEL (RECETTE)',
           btnClosed: 'DOSSIER CLÔTURÉ & VALIDÉ',
@@ -326,6 +327,8 @@
           updatedPrefix: 'Last sync:',
           deliverableReady: 'Certified executive deliverable ready for download',
           openReport: 'Open report →',
+          downloadLoading: 'Resolving secure download link...',
+          downloadError: 'Download unavailable. Check the mission or try again.',
           btnUnavailable: 'VALIDATION UNAVAILABLE',
           btnConfirm: 'VALIDATE CURRENT MILESTONE (ACCEPTANCE)',
           btnClosed: 'MISSION CLOSED & VERIFIED',
@@ -363,6 +366,8 @@
           updatedPrefix: 'Última sincronización:',
           deliverableReady: 'Entregable ejecutivo certificado listo para descargar',
           openReport: 'Abrir informe →',
+          downloadLoading: 'Resolviendo el enlace seguro...',
+          downloadError: 'Descarga no disponible. Verifique la misión o inténtelo de nuevo.',
           btnUnavailable: 'VALIDACIÓN NO DISPONIBLE',
           btnConfirm: 'VALIDAR HITO ACTUAL (RECEPCIÓN)',
           btnClosed: 'EXPEDIENTE CERRADO Y VALIDADO',
@@ -400,6 +405,8 @@
           updatedPrefix: 'آخر تحديث:',
           deliverableReady: 'التقرير التنفيذي المعتمد جاهز للتحميل',
           openReport: 'فتح التقرير ←',
+          downloadLoading: 'جارٍ حل رابط التنزيل الآمن...',
+          downloadError: 'التنزيل غير متاح. تحقق من المهمة أو أعد المحاولة.',
           btnUnavailable: 'التحقق غير متاح',
           btnConfirm: 'اعتماد المرحلة الحالية (الاستلام)',
           btnClosed: 'تم إغلاق واعتماد الملف',
@@ -432,6 +439,7 @@
         copyBtn: document.getElementById('btn-copy-hash'),
         deliverableBox: document.getElementById('deliverable-box'),
         deliverableLink: document.getElementById('deliverable-link'),
+        deliverableStatus: document.getElementById('deliverable-status'),
         validateBtn: document.getElementById('btn-valider')
       };
 
@@ -532,7 +540,8 @@
         els.updatedDisplay.textContent = '';
         els.hashDisplay.textContent = '—';
         els.copyBtn.disabled = true;
-        els.deliverableLink.href = '#';
+        els.deliverableLink.disabled = true;
+        els.deliverableStatus.textContent = '';
         els.deliverableBox.classList.add('hidden');
         setStatusBadge(badgeType, badgeMessage);
         resetSteps();
@@ -641,7 +650,8 @@
 
         const deliverableLabel = els.deliverableBox.querySelector('span, p');
         if (!isAwaitingPayment && mission.link && /^https?:\/\//i.test(mission.link)) {
-          els.deliverableLink.href = mission.link;
+          els.deliverableLink.disabled = false;
+          els.deliverableStatus.textContent = '';
           els.deliverableBox.classList.remove('hidden');
           if (deliverableLabel) {
             deliverableLabel.textContent = isPalier1
@@ -649,7 +659,8 @@
               : 'Livrable exécutif certifié prêt au téléchargement';
           }
         } else {
-          els.deliverableLink.href = '#';
+          els.deliverableLink.disabled = true;
+          els.deliverableStatus.textContent = '';
           els.deliverableBox.classList.add('hidden');
         }
 
@@ -890,6 +901,51 @@
       els.form.addEventListener('submit', (e) => {
         e.preventDefault();
         loadMission(els.input.value);
+      });
+
+      els.deliverableLink.addEventListener('click', async () => {
+        if (!currentMission || els.deliverableLink.disabled) return;
+
+        const reference = currentMission.ref;
+        const dict = I18N[currentLang];
+        const reportWindow = window.open('about:blank', '_blank');
+        if (reportWindow) reportWindow.opener = null;
+        els.deliverableLink.disabled = true;
+        els.deliverableStatus.textContent = dict.downloadLoading;
+
+        try {
+          const response = await fetch(`${TRACKER_WEBHOOK_URL}?ref=${encodeURIComponent(reference)}`, {
+            method: 'GET',
+            cache: 'no-store'
+          });
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+          const payload = await response.json();
+          if (String(payload.reference || '').trim().toUpperCase() !== reference.toUpperCase()) {
+            throw new Error('La référence retournée ne correspond pas à la mission.');
+          }
+
+          const reportUrl = new URL(String(payload.link || '').trim());
+          const allowedHost = reportUrl.hostname === 'archives.e-metalabs.com'
+            || reportUrl.hostname === 'rapports.e-metalabs.com'
+            || reportUrl.hostname.endsWith('.r2.cloudflarestorage.com');
+          if (reportUrl.protocol !== 'https:' || !allowedHost || reportUrl.username || reportUrl.password) {
+            throw new Error('URL de rapport non autorisée.');
+          }
+
+          if (reportWindow && !reportWindow.closed) {
+            reportWindow.location.replace(reportUrl.href);
+          } else {
+            window.location.assign(reportUrl.href);
+          }
+          els.deliverableStatus.textContent = '';
+        } catch (err) {
+          if (reportWindow && !reportWindow.closed) reportWindow.close();
+          console.error('[TRACKER_DOWNLOAD_ERROR]', err);
+          els.deliverableStatus.textContent = dict.downloadError;
+        } finally {
+          els.deliverableLink.disabled = false;
+        }
       });
 
       document.querySelectorAll('.lang-btn').forEach((btn) => {

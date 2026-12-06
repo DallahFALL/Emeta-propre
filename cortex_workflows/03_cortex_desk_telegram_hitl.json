@@ -339,6 +339,139 @@
                                        1600,
                                        336
                                    ]
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "const item = $input.item;\nconst reference = String(item.json.reference_mission || item.json.Mission_Ref || item.json.Code_Mission || '').trim();\nconst r2_key = String(item.json.r2_key || `audits/${new Date().getUTCFullYear()}/${reference}.pdf`).trim();\nif (!reference || !/^audits\\/\\d{4}\\/[A-Za-z0-9-]+\\.pdf$/.test(r2_key)) {\n  throw new Error('Référence ou clé R2 invalide pour le PDF révisé.');\n}\nconst buffer = await this.helpers.getBinaryDataBuffer(0, 'data');\nconst binaryData = await this.helpers.prepareBinaryData(buffer, `${reference}.pdf`, 'application/pdf');\nreturn [{\n  json: { ...item.json, r2_key, r2_url: `https://archives.e-metalabs.com/${r2_key}` },\n  binary: { ...item.binary, data: binaryData }\n}];"
+                                     },
+                      "id":  "becc4e47-e3e8-4870-9140-3dcb2864e152",
+                      "name":  "Préparer PDF révisé pour R2",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       1408,
+                                       528
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "resource":  "file",
+                                         "operation":  "upload",
+                                         "bucketName":  "emeta-audits",
+                                         "fileName":  "={{ $json.r2_key }}",
+                                         "binaryData":  true,
+                                         "binaryPropertyName":  "data",
+                                         "additionalFields":  {}
+                                     },
+                      "id":  "cdb980fd-0834-4ca0-927a-1e1cafcb3b6b",
+                      "name":  "Archiver PDF révisé dans R2",
+                      "type":  "n8n-nodes-base.s3",
+                      "typeVersion":  1,
+                      "position":  [
+                                       1600,
+                                       528
+                                   ],
+                      "credentials":  {
+                                          "s3":  {
+                                                     "name":  "CLOUDFLARE R2"
+                                                 }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "const source = $('Préparer PDF révisé pour R2').first();\nreturn [{ json: source.json, binary: source.binary }];"
+                                     },
+                      "id":  "a1b02930-4b79-4a0f-9afd-72f6b73d40ec",
+                      "name":  "Restaurer contexte PDF R2",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       1792,
+                                       528
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "url":  "https://base.e-metalabs.com/api/v3/data/pch2k3ljr1ut4if/mv1cb6xm00g6rf5/records",
+                                         "authentication":  "genericCredentialType",
+                                         "genericAuthType":  "httpHeaderAuth",
+                                         "sendQuery":  true,
+                                         "queryParameters":  {
+                                                                 "parameters":  [
+                                                                                    {
+                                                                                        "name":  "where",
+                                                                                        "value":  "={{ '(Mission_Ref,eq,' + $('Conserver contexte initial HITL').first().json.reference_mission + ')' }}"
+                                                                                    },
+                                                                                    {
+                                                                                        "name":  "limit",
+                                                                                        "value":  "1"
+                                                                                    }
+                                                                                ]
+                                                             },
+                                         "options":  {}
+                                     },
+                      "id":  "3f9f23ac-45e6-4158-a54d-eab24365898e",
+                      "name":  "Lire mission pour archive R2",
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.4,
+                      "position":  [
+                                       896,
+                                       112
+                                   ],
+                      "credentials":  {
+                                          "httpHeaderAuth":  {
+                                                                 "id":  "AYFV4CoauevzSq4r",
+                                                                 "name":  "Header Auth account 2"
+                                                             }
+                                      }
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "const safeFirst = (name) => { try { return $(name).first()?.json || {}; } catch (_) { return {}; } };\nconst context = { ...safeFirst('Conserver contexte initial HITL'), ...safeFirst('Conserver contexte révisé') };\nconst reference = String(context.reference_mission || context.Mission_Ref || context.Code_Mission || '').trim();\nconst r2_key = String(context.r2_key || '').trim();\nif (!reference || !/^audits\\/\\d{4}\\/[A-Za-z0-9-]+\\.pdf$/.test(r2_key)) {\n  throw new Error('Référence ou clé R2 invalide pour la mise à jour NocoDB.');\n}\nconst response = $input.first().json || {};\nconst records = Array.isArray(response.records) ? response.records : (Array.isArray(response.list) ? response.list : []);\nconst record = records.find((row) => {\n  const fields = row.fields && typeof row.fields === 'object' ? row.fields : row;\n  return String(fields.Mission_Ref || fields.Code_Mission || fields.reference_mission || '').trim().toUpperCase() === reference.toUpperCase();\n});\nif (!record) throw new Error(`Mission ${reference} absente de NocoDB pour archivage R2.`);\nconst fields = record.fields && typeof record.fields === 'object' ? record.fields : record;\nconst recordId = record.id || record.id_fields?.Id || fields.Id || fields.id;\nif (!Number.isSafeInteger(Number(recordId))) throw new Error('ID NocoDB manquant ou invalide pour archivage R2.');\nconst Rapport_URL = `https://archives.e-metalabs.com/${r2_key}`;\nreturn [{ json: { id: Number(recordId), fields: { r2_key, Rapport_URL } } }];"
+                                     },
+                      "id":  "90f699bf-fc69-4a14-9f2d-c72c001c83f0",
+                      "name":  "Préparer PATCH archive R2",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       1104,
+                                       112
+                                   ]
+                  },
+                  {
+                      "parameters":  {
+                                         "method":  "PATCH",
+                                         "url":  "https://base.e-metalabs.com/api/v3/data/pch2k3ljr1ut4if/mv1cb6xm00g6rf5/records",
+                                         "authentication":  "genericCredentialType",
+                                         "genericAuthType":  "httpHeaderAuth",
+                                         "sendHeaders":  true,
+                                         "headerParameters":  {
+                                                                  "parameters":  [
+                                                                                     {
+                                                                                         "name":  "Content-Type",
+                                                                                         "value":  "application/json"
+                                                                                     }
+                                                                                 ]
+                                                              },
+                                         "sendBody":  true,
+                                         "specifyBody":  "json",
+                                         "jsonBody":  "={{ $('Préparer PATCH archive R2').first().json }}",
+                                         "options":  {}
+                                     },
+                      "id":  "481f595b-bc40-47ea-8b5a-2d55c49673be",
+                      "name":  "PATCH NocoDB archive R2",
+                      "type":  "n8n-nodes-base.httpRequest",
+                      "typeVersion":  4.2,
+                      "position":  [
+                                       1312,
+                                       112
+                                   ],
+                      "credentials":  {
+                                          "httpHeaderAuth":  {
+                                                                 "id":  "AYFV4CoauevzSq4r",
+                                                                 "name":  "Header Auth account 2"
+                                                             }
+                                      }
                   }
               ],
     "pinData":  {
@@ -429,6 +562,17 @@
                                                                              ]
                                                                          ]
                                                             },
+                        "Transmission délivrance client":  {
+                                                                "main":  [
+                                                                             [
+                                                                                 {
+                                                                                     "node":  "Lire mission pour archive R2",
+                                                                                     "type":  "main",
+                                                                                     "index":  0
+                                                                                 }
+                                                                             ]
+                                                                         ]
+                                                            },
                         "Capturer consignes de révision":  {
                                                                "main":  [
                                                                             [
@@ -477,7 +621,7 @@
                                                                 "main":  [
                                                                              [
                                                                                  {
-                                                                                     "node":  "Telegram renvoyer version révisée",
+                                                                                     "node":  "Préparer PDF révisé pour R2",
                                                                                      "type":  "main",
                                                                                      "index":  0
                                                                                  }
@@ -495,6 +639,72 @@
                                                                                ]
                                                                            ]
                                                               },
+                        "Préparer PDF révisé pour R2":  {
+                                                             "main":  [
+                                                                          [
+                                                                              {
+                                                                                  "node":  "Archiver PDF révisé dans R2",
+                                                                                  "type":  "main",
+                                                                                  "index":  0
+                                                                              }
+                                                                          ]
+                                                                      ]
+                                                         },
+                        "Archiver PDF révisé dans R2":  {
+                                                             "main":  [
+                                                                          [
+                                                                              {
+                                                                                  "node":  "Restaurer contexte PDF R2",
+                                                                                  "type":  "main",
+                                                                                  "index":  0
+                                                                              }
+                                                                          ]
+                                                                      ]
+                                                         },
+                        "Restaurer contexte PDF R2":  {
+                                                          "main":  [
+                                                                       [
+                                                                           {
+                                                                               "node":  "Telegram renvoyer version révisée",
+                                                                               "type":  "main",
+                                                                               "index":  0
+                                                                           }
+                                                                       ]
+                                                                   ]
+                                                      },
+                        "Transmission délivrance client":  {
+                                                                "main":  [
+                                                                             [
+                                                                                 {
+                                                                                     "node":  "Lire mission pour archive R2",
+                                                                                     "type":  "main",
+                                                                                     "index":  0
+                                                                                 }
+                                                                             ]
+                                                                         ]
+                                                            },
+                        "Lire mission pour archive R2":  {
+                                                             "main":  [
+                                                                          [
+                                                                              {
+                                                                                  "node":  "Préparer PATCH archive R2",
+                                                                                  "type":  "main",
+                                                                                  "index":  0
+                                                                              }
+                                                                          ]
+                                                                      ]
+                                                         },
+                        "Préparer PATCH archive R2":  {
+                                                           "main":  [
+                                                                        [
+                                                                            {
+                                                                                "node":  "PATCH NocoDB archive R2",
+                                                                                "type":  "main",
+                                                                                "index":  0
+                                                                            }
+                                                                        ]
+                                                                    ]
+                                                       },
                         "Conserver contexte révisé":  {
                                                           "main":  [
                                                                        [

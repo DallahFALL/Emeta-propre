@@ -21,7 +21,7 @@
                   },
                   {
                       "parameters":  {
-                                         "jsCode":  "const query = $input.first().json.query || {};\nconst rawRef = String(query.ref || \u0027\u0027).trim().toUpperCase();\n\nif (!/^MIS-\\d{4}-\\d{3,6}$/.test(rawRef)) {\n  return [\n    {\n      json: {\n        valid: false,\n        httpStatus: 400,\n        error: \u0027Format de référence mission invalide.\u0027\n      }\n    }\n  ];\n}\n\nreturn [\n  {\n    json: {\n      valid: true,\n      mission_ref: rawRef\n    }\n  }\n];"
+                                         "jsCode":  "const query = $input.first().json.query || {};\nconst rawRef = String(query.ref || \u0027\u0027).trim().toUpperCase();\n\nif (!/^MIS-20\\d{2}-[A-Z0-9]{2,12}$/.test(rawRef)) {\n  return [\n    {\n      json: {\n        valid: false,\n        httpStatus: 400,\n        error: \u0027Format de référence mission invalide.\u0027\n      }\n    }\n  ];\n}\n\nreturn [\n  {\n    json: {\n      valid: true,\n      mission_ref: rawRef\n    }\n  }\n];"
                                      },
                       "type":  "n8n-nodes-base.code",
                       "typeVersion":  2,
@@ -171,6 +171,19 @@
                                    ],
                       "id":  "04adbd80-cad7-47a5-bc8f-72fce9947f42",
                       "name":  "Réponse JSON 404 Introuvable"
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "const data = $input.first().json || {};\nconst collection = Array.isArray(data.records) ? 'records' : (Array.isArray(data.list) ? 'list' : '');\nif (!collection || data[collection].length === 0) return [{ json: data }];\nconst record = data[collection][0];\nconst fields = record.fields && typeof record.fields === 'object' ? record.fields : record;\nconst r2_key = String(fields.r2_key || fields.R2_Key || '').trim();\nif (!/^audits\\/\\d{4}\\/MIS-[A-Z0-9-]+\\.pdf$/i.test(r2_key)) return [{ json: data }];\nconst Rapport_URL = `https://archives.e-metalabs.com/${r2_key.split('/').map(encodeURIComponent).join('/')}`;\nconst updatedRecord = record.fields && typeof record.fields === 'object'\n  ? { ...record, fields: { ...record.fields, Rapport_URL } }\n  : { ...record, Rapport_URL };\nreturn [{ json: { ...data, [collection]: [updatedRecord, ...data[collection].slice(1)] } }];"
+                                     },
+                      "id":  "ff4d935a-63d8-4357-8793-60dff8d724a1",
+                      "name":  "Résoudre URL archive R2",
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       -288,
+                                       0
+                                   ]
                   }
               ],
     "pinData":  {
@@ -203,13 +216,24 @@
                                                        "main":  [
                                                                     [
                                                                         {
-                                                                            "node":  "Construire DTO Public Zéro-PII",
+                                                                            "node":  "Résoudre URL archive R2",
                                                                             "type":  "main",
                                                                             "index":  0
                                                                         }
                                                                     ]
                                                                 ]
                                                    },
+                        "Résoudre URL archive R2":  {
+                                                         "main":  [
+                                                                      [
+                                                                          {
+                                                                              "node":  "Construire DTO Public Zéro-PII",
+                                                                              "type":  "main",
+                                                                              "index":  0
+                                                                          }
+                                                                      ]
+                                                                  ]
+                                                    },
                         "Construire DTO Public Zéro-PII":  {
                                                                "main":  [
                                                                             [

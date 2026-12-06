@@ -15,16 +15,16 @@ $NocoDbBaseUrl  = "https://base.e-metalabs.com/api/v3/data/pch2k3ljr1ut4if/mv1cb
 
 $SimulatedRef   = "MIS-2026-" + (Get-Random -Minimum 1000 -Maximum 9999)
 $TimestampT0    = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
-$Contexte       = "AUDIT-TEST-2026 : Demande d'investigation stratégique approfondie concernant la sécurisation d'une unité agro-industrielle de transformation et de stockage frigorifique dans la vallée du fleuve Sénégal. Nous observons des pertes post-récolte de 22% liées à des ruptures de chaîne du froid et sollicitons une Option B avec arbitrage terrain contradictoire par un expert senior afin de valider les contraintes hydrauliques, thermiques et topographiques avant déblocage des investissements."
+$Contexte = "Holding industrielle ouest-africaine détenant 3 filiales opérationnelles : (1) AtlanPower Sénégal SA (production solaire/thermique IPP, 45 MW installés, CA 18,4 Mds FCFA, EBITDA 6,8 Mds, dette projet 24,0 Mds à 7,25%) ; (2) AtlanPort Logistics CI SA (terminaux secs et entrepôts frigorifiques à Abidjan, CA 14,2 Mds FCFA, EBITDA 3,1 Mds, dette 11,5 Mds à 8,50%) ; (3) AtlanAgro Fleuve SA (usinage rizicole et stockage maraîcher au Sénégal/Mali, CA 7,4 Mds FCFA, EBITDA -0,4 Md en raison de 21% de pertes post-récolte et de surcoûts diesel, dette court terme 6,5 Mds à 9,75%). Consolidé Groupe Exercice N (HT) : CA 40,0 Mds FCFA, EBITDA consolidé 9,5 Mds (23,75%), Amortissements 4,1 Mds, EBIT 5,4 Mds, Charges financières totales 3,68 Mds FCFA (dont 3,35 Mds d'intérêts nominaux sur 42,0 Mds de dette brute consolidée + 0,33 Md de commissions/agios), IS 0,62 Md, Résultat Net consolidé 1,10 Md FCFA. Trésorerie consolidée libre : 2,8 Mds FCFA. Covenant bancaire syndiqué menacé : Dette Nette / EBITDA <= 4,0x (actuellement 4,13x) et DSCR consolidé >= 1,25x (actuellement 1,18x). Décision souveraine soumise au Conseil d'Administration : arbitrage d'allocation de capital sur 5 ans entre (A) un plan d'expansion CAPEX de 28,0 Mds FCFA financé à 75% par dette commerciale, (B) la cession d'AtlanAgro Fleuve SA + désendettement prioritaire, ou (C) un plan souverain hybride combinant restructuration opérationnelle décentralisée d'AtlanAgro, refinancement vert BOAD/IFC de 18,0 Mds FCFA à 5,50% (substituant la dette à 8,50%-9,75%) et ouverture minoritaire de 20% du capital de la filiale AtlanPower pour 12,0 Mds FCFA. Exiger : projections 5 ans (Années 1 à 5), 5 stress-tests quantifiés (hausse taux, défaut client Senelec/CIE, choc carburant, retard CAPEX, baisse prix agro), matrice des risques (P x I), feuille de route 30/60/90/180 jours et encadré final de délibération du Conseil d'Administration (3 résolutions prêtes au vote)."
 
 $Payload = [ordered]@{
     reference           = $SimulatedRef
     mission_ref         = $SimulatedRef
-    mission_nom         = "AUDIT-TEST-2026 — Complexe Agro-Industriel du Fleuve"
+    mission_nom         = "GROUPE ATLANTIQUE INFRASTRUCTURES & ÉNERGIE SA (HOLDING UEMOA)"
     entreprise          = "AUDIT-TEST-2026 — Complexe Agro-Industriel du Fleuve"
     secteur_selectionne = "agro"
-    secteur_nom         = "Agro-industrie & Souveraineté Alimentaire"
-    palier              = "MANDAT CERTIFIÉ"
+    secteur_nom         = "Holding diversifiée — Énergie hybride, Logistique portuaire & Agro-industrie (UEMOA)"
+    palier              = "Palier_3_Chambre_Executive"
     montant_eur         = 280
     devise              = "EUR"
     mission_contexte    = $Contexte

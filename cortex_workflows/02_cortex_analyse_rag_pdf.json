@@ -297,7 +297,7 @@
                                                               },
                                          "sendBody":  true,
                                          "specifyBody":  "json",
-                                         "jsonBody":  "={{\n  {\n    ...$(\u0027Assembler contexte et audit 20 chapitres\u0027).first().json,\n    report_text: $(\u0027Inférence Google Gemini\u0027).first().json.candidates[0].content.parts[0].text,\n    pdf_url: $json.webViewLink || $json.url || \u0027\u0027,\n    webViewLink: $json.webViewLink || $json.url || \u0027\u0027,\n    pdf_base64: $(\u0027Encoder PDF Base64\u0027).first().json.pdf_base64,\n    telegram_chat_id: \u00278878273150\u0027\n  }\n}}",
+                                         "jsonBody":  "={{\n  {\n    ...$(\u0027Assembler contexte et audit 20 chapitres\u0027).first().json,\n    report_text: $(\u0027Inférence Google Gemini\u0027).first().json.candidates[0].content.parts[0].text,\n    pdf_url: $(\u0027Préparer métadonnées R2\u0027).first().json.r2_url,\n    webViewLink: $(\u0027Préparer métadonnées R2\u0027).first().json.r2_url,\n    r2_key: $(\u0027Préparer métadonnées R2\u0027).first().json.r2_key,\n    pdf_base64: $(\u0027Encoder PDF Base64\u0027).first().json.pdf_base64,\n    telegram_chat_id: \u00278878273150\u0027\n  }\n}}",
                                          "options":  {
 
                                                      }
@@ -307,7 +307,7 @@
                       "type":  "n8n-nodes-base.httpRequest",
                       "typeVersion":  4.2,
                       "position":  [
-                                       7088,
+                                       7440,
                                        -4752
                                    ],
                       "credentials":  {
@@ -319,7 +319,7 @@
                   },
                   {
                       "parameters":  {
-                                         "jsCode":  "const buffer = await this.helpers.getBinaryDataBuffer(0, \u0027data\u0027);\nreturn [{\n  json: {\n    ...$input.item.json,\n    pdf_base64: buffer.toString(\u0027base64\u0027)\n  }\n}];"
+                                         "jsCode":  "const item = $input.item;\nconst buffer = await this.helpers.getBinaryDataBuffer(0, \u0027data\u0027);\nconst binaryData = await this.helpers.prepareBinaryData(buffer, item.binary.data.fileName || \u0027rapport.pdf\u0027, \u0027application/pdf\u0027);\nreturn [{\n  json: {\n    ...item.json,\n    pdf_base64: buffer.toString(\u0027base64\u0027)\n  },\n  binary: { ...item.binary, data: binaryData }\n}];"
                                      },
                       "type":  "n8n-nodes-base.code",
                       "typeVersion":  2,
@@ -329,6 +329,43 @@
                                    ],
                       "id":  "edf4465a-f0d9-42e5-9a90-285e290066f9",
                       "name":  "Encoder PDF Base64"
+                  },
+                  {
+                      "parameters":  {
+                                         "jsCode":  "const source = $(\u0027Assembler contexte et audit 20 chapitres\u0027).first().json || {};\nconst reference = String(source.reference_mission || source.Mission_Ref || source.Code_Mission || \u0027\u0027).trim();\nif (!/^MIS-\\d{4}-[A-Z0-9]{2,12}$/i.test(reference)) {\n  throw new Error(\u0027Référence mission invalide pour archivage R2.\u0027);\n}\nconst r2_key = `audits/${new Date().getUTCFullYear()}/${reference}.pdf`;\nreturn [{\n  json: { ...$input.item.json, reference_mission: reference, r2_key, r2_url: `https://archives.e-metalabs.com/${r2_key}` },\n  binary: $input.item.binary\n}];"
+                                     },
+                      "type":  "n8n-nodes-base.code",
+                      "typeVersion":  2,
+                      "position":  [
+                                       7088,
+                                       -4752
+                                   ],
+                      "id":  "3c5014b9-7dd2-4d15-b955-2b9e36fbce01",
+                      "name":  "Préparer métadonnées R2"
+                  },
+                  {
+                      "parameters":  {
+                                         "resource":  "file",
+                                         "operation":  "upload",
+                                         "bucketName":  "emeta-audits",
+                                         "fileName":  "={{ $json.r2_key }}",
+                                         "binaryData":  true,
+                                         "binaryPropertyName":  "data",
+                                         "additionalFields":  {}
+                                     },
+                      "id":  "271bb19b-0e61-4ea6-9aa3-e05de7e6de2a",
+                      "name":  "Archiver PDF dans R2",
+                      "type":  "n8n-nodes-base.s3",
+                      "typeVersion":  1,
+                      "position":  [
+                                       7264,
+                                       -4752
+                                   ],
+                      "credentials":  {
+                                          "s3":  {
+                                                     "name":  "CLOUDFLARE R2"
+                                                 }
+                                      }
                   }
               ],
     "pinData":  {
@@ -405,13 +442,35 @@
                                                    "main":  [
                                                                 [
                                                                     {
-                                                                        "node":  "Transmettre au Desk HITL",
+                                                                        "node":  "Préparer métadonnées R2",
                                                                         "type":  "main",
                                                                         "index":  0
                                                                     }
                                                                 ]
                                                             ]
                                                },
+                        "Préparer métadonnées R2":  {
+                                                         "main":  [
+                                                                      [
+                                                                          {
+                                                                              "node":  "Archiver PDF dans R2",
+                                                                              "type":  "main",
+                                                                              "index":  0
+                                                                          }
+                                                                      ]
+                                                                  ]
+                                                    },
+                        "Archiver PDF dans R2":  {
+                                                     "main":  [
+                                                                  [
+                                                                      {
+                                                                          "node":  "Transmettre au Desk HITL",
+                                                                          "type":  "main",
+                                                                          "index":  0
+                                                                      }
+                                                                  ]
+                                                              ]
+                                                },
                         "Inférence Google Gemini":  {
                                                         "main":  [
                                                                      [
