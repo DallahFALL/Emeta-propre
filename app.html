@@ -4626,5 +4626,63 @@ applyFolioI18n();
 <!-- ========================================================================= -->
 <!-- FIN PATCH UX e-META LABS V2                                               -->
 <!-- ========================================================================= -->
+    <script id="emeta-fix-sector-modal-cta">
+(function () {
+  'use strict';
+
+  const SECTOR_MAP = [
+    { code: 'agro',          rx: /agro|alimentaire|agribusiness|الزراعية/i },
+    { code: 'energy',        rx: /[eé]nergie|mines|energy|energ[ií]a|الطاقة/i },
+    { code: 'banking',       rx: /banque|fintech|assurance|banking|banca|البنوك/i },
+    { code: 'logistics',     rx: /logistique|ports?|approvisionnement|logistics|log[ií]stica|اللوجستيات/i },
+    { code: 'health',        rx: /sant[eé]|pharma|biotech|health|salud|الصحة/i },
+    { code: 'telecom',       rx: /t[eé]l[eé]com|cloud|infrastructure|الاتصالات/i },
+    { code: 'property',      rx: /immobilier|btp|travaux|real\s+estate|inmobiliaria|العقارات/i },
+    { code: 'manufacturing', rx: /industrie|manufactur|transformation|التحويلية/i },
+    { code: 'public',        rx: /public|parapublic|p[uú]blico|العام/i },
+    { code: 'retail',        rx: /distribution|retail|n[eé]goce|comercio|التوزيع/i }
+  ];
+
+  document.addEventListener('click', function (ev) {
+    const btn = ev.target.closest('button, a');
+    if (!btn) return;
+    const txt = (btn.textContent || '').trim();
+    if (!/s[eé]lectionner\s+ce\s+secteur|select\s+this\s+sector|seleccionar\s+este\s+sector|اختيار\s+هذا\s+القطاع/i.test(txt)) return;
+
+    ev.preventDefault();
+    const modal = btn.closest('[role="dialog"], .modal, [id*="modal" i], .fixed') || btn.parentElement;
+    const modalTitle = (modal?.querySelector('h2, h3, .font-serif')?.textContent || modal?.textContent || '').trim();
+    const found = SECTOR_MAP.find((s) => s.rx.test(modalTitle));
+
+    // 1. Sélectionner le secteur dans le formulaire 1D
+    if (found) {
+      const selects = document.querySelectorAll('select');
+      for (const sel of selects) {
+        const matchOpt = Array.from(sel.options).find((o) => o.value.toLowerCase() === found.code);
+        if (matchOpt) {
+          sel.value = matchOpt.value;
+          sel.dispatchEvent(new Event('change', { bubbles: true }));
+          break;
+        }
+      }
+    }
+
+    // 2. Fermer la modale
+    const closeBtn = modal?.querySelector('button[aria-label*="close" i], button[aria-label*="fermer" i], [id*="close" i]');
+    if (closeBtn && closeBtn !== btn) {
+      closeBtn.click();
+    } else if (modal) {
+      const xBtn = Array.from(modal.querySelectorAll('button')).find((b) => /^[×✕x]$/i.test((b.textContent || '').trim()));
+      if (xBtn) xBtn.click();
+      else modal.classList.add('hidden');
+    }
+
+    // 3. Basculer vers l'onglet 1D • Terminal & Option B
+    const tab1D = Array.from(document.querySelectorAll('button, a')).find((b) => /1D\s*[•·-]|Terminal\s*&\s*Option\s*B|1D\s+Terminal/i.test(b.textContent || ''));
+    if (tab1D) tab1D.click();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, true);
+})();
+</script>
 </body>
 </html>
