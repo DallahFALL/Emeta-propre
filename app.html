@@ -4116,19 +4116,19 @@ applyFolioI18n();
 })();
 </script>
     <!-- ========================================================================= -->
-<!-- DÉBUT PATCH UX e-META LABS : COPIER/COLLER RÉFÉRENCE + CAPSULE JURIDICTION -->
-<!-- À coller dans app.html juste avant </body>                                 -->
+<!-- DÉBUT PATCH UX e-META LABS V2 : LIVRAISON T+0/2B + DOUBLE VISA IA/HUMAIN  -->
+<!-- Remplace l'ancien patch dans app.html juste avant </body>                 -->
 <!-- ========================================================================= -->
-<style id="emeta-ux-ref-juris-styles">
+<style id="emeta-ux-v2-styles">
   .emeta-ux-btn {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
-    padding: 4px 10px;
+    gap: 6px;
+    padding: 5px 11px;
     margin-inline-start: 8px;
     border-radius: 6px;
     border: 1px solid rgba(212, 175, 55, 0.55);
-    background: rgba(10, 25, 47, 0.92);
+    background: rgba(10, 25, 47, 0.94);
     color: #f3e5ab;
     font-family: "JetBrains Mono", "Cairo", sans-serif;
     font-size: 11px;
@@ -4138,30 +4138,124 @@ applyFolioI18n();
     vertical-align: middle;
     white-space: nowrap;
     flex-shrink: 0;
-    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    transition: all 0.16s ease;
   }
   .emeta-ux-btn:hover {
-    background: rgba(212, 175, 55, 0.18);
+    background: rgba(212, 175, 55, 0.2);
     border-color: #d4af37;
     color: #ffffff;
   }
   .emeta-ux-btn.is-done {
-    background: rgba(15, 118, 110, 0.25);
+    background: rgba(15, 118, 110, 0.28);
     border-color: #34d399;
     color: #6ee7b7;
   }
-  .emeta-paste-btn {
-    padding: 8px 12px;
-    margin-inline-start: 6px;
-    font-size: 12px;
+  .emeta-ux-btn-gold {
+    background: linear-gradient(135deg, #f3e5ab 0%, #d4af37 100%);
+    color: #050c18;
+    border-color: #d4af37;
   }
-  html[dir="rtl"] .emeta-ux-btn {
+  .emeta-ux-btn-gold:hover {
+    filter: brightness(1.06);
+    color: #050c18;
+  }
+
+  /* Panneau complémentarité IA + Expert Humain à la livraison */
+  .emeta-hybrid-card {
+    margin: 14px 0 6px 0;
+    padding: 14px 16px;
+    border-radius: 12px;
+    border: 1px solid rgba(212, 175, 55, 0.38);
+    border-inline-start: 4px solid #d4af37;
+    background: linear-gradient(155deg, rgba(5, 12, 24, 0.96) 0%, rgba(10, 25, 47, 0.95) 100%);
+    color: #e2e8f0;
+    text-align: start;
+  }
+  .emeta-hybrid-top {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid rgba(212, 175, 55, 0.22);
+  }
+  .emeta-hybrid-kicker {
+    font-family: "JetBrains Mono", "Cairo", sans-serif;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.9px;
+    color: #d4af37;
+    text-transform: uppercase;
+  }
+  .emeta-visa-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .emeta-visa-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 600;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    color: #f8fafc;
+  }
+  .emeta-visa-pill.is-ia {
+    border-color: rgba(52, 211, 153, 0.45);
+    color: #6ee7b7;
+  }
+  .emeta-visa-pill.is-hitl {
+    border-color: rgba(212, 175, 55, 0.5);
+    color: #f3e5ab;
+  }
+  .emeta-roles-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .emeta-role-box {
+    padding: 9px 11px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    font-size: 11.5px;
+    line-height: 1.45;
+  }
+  .emeta-role-box strong {
+    display: block;
+    font-size: 11px;
+    color: #f3e5ab;
+    margin-bottom: 3px;
+  }
+  .emeta-hybrid-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+  .emeta-hybrid-actions .emeta-ux-btn {
+    margin-inline-start: 0;
+    padding: 7px 12px;
+    font-size: 11.5px;
+  }
+
+  html[dir="rtl"] .emeta-ux-btn,
+  html[dir="rtl"] .emeta-hybrid-kicker,
+  html[dir="rtl"] .emeta-visa-pill {
     font-family: "Cairo", "Inter", sans-serif;
     letter-spacing: 0 !important;
   }
 </style>
 
-<script id="emeta-ux-ref-juris-script">
+<script id="emeta-ux-v2-script">
 (function () {
   'use strict';
 
@@ -4169,10 +4263,62 @@ applyFolioI18n();
   const REF_RX = /\bMIS-20\d{2}-\d{4}\b/;
 
   const I18N = {
-    fr: { copy: 'Copier', copied: 'Copié ✓', paste: 'Coller', pasted: 'Collé ✓' },
-    en: { copy: 'Copy',   copied: 'Copied ✓', paste: 'Paste',  pasted: 'Pasted ✓' },
-    es: { copy: 'Copiar', copied: 'Copiado ✓', paste: 'Pegar', pasted: 'Pegado ✓' },
-    ar: { copy: 'نسخ',    copied: 'تم النسخ ✓', paste: 'لصق',  pasted: 'تم اللصق ✓' }
+    fr: {
+      copyRef: 'Copier la référence',
+      copied: 'Copié ✓',
+      copyBoard: 'Lien Salle de Conseil',
+      boardCopied: 'Lien copié ✓',
+      mandateExpert: 'Mandater un Expert Certifié →',
+      kicker: 'COMPLÉMENTARITÉ SOUVERAINE • IA CORTEX + DESK EXÉCUTIF (85/15)',
+      visaIa: '✓ Visa Algorithmique CORTEX (SHA-256 / OTS)',
+      visaHitl: '★ Visa Exécutif Humain (Revue & Arbitrage HITL)',
+      iaTitle: '5 min — Intelligence Souveraine (IA)',
+      iaDesc: 'Modélisation financière 20 chapitres, stress-tests, 4 graphiques vectoriels et ancrage probatoire sans biais.',
+      hitlTitle: '2 h — Mobilisation Humaine (Desk Exécutif)',
+      hitlDesc: 'Négociation bancaire/réglementaire, levée des conditions suspensives et exécution terrain sécurisée.'
+    },
+    en: {
+      copyRef: 'Copy Reference',
+      copied: 'Copied ✓',
+      copyBoard: 'Boardroom Brief Link',
+      boardCopied: 'Link Copied ✓',
+      mandateExpert: 'Engage a Certified Expert →',
+      kicker: 'SOVEREIGN COMPLEMENTARITY • CORTEX AI + EXECUTIVE DESK (85/15)',
+      visaIa: '✓ CORTEX Algorithmic Seal (SHA-256 / OTS)',
+      visaHitl: '★ Human Executive Review (HITL Arbitration)',
+      iaTitle: '5 min — Sovereign Intelligence (AI)',
+      iaDesc: '20-chapter financial modeling, stress tests, 4 vector charts and tamper-proof cryptographic sealing.',
+      hitlTitle: '2 h — Human Mobilization (Executive Desk)',
+      hitlDesc: 'Banking & regulatory negotiation, clearing conditions precedent and on-the-ground execution.'
+    },
+    es: {
+      copyRef: 'Copiar referencia',
+      copied: 'Copiado ✓',
+      copyBoard: 'Enlace Sala del Consejo',
+      boardCopied: 'Enlace copiado ✓',
+      mandateExpert: 'Activar Experto Certificado →',
+      kicker: 'COMPLEMENTARIEDAD SOBERANA • IA CORTEX + DESK EJECUTIVO (85/15)',
+      visaIa: '✓ Visado Algorítmico CORTEX (SHA-256 / OTS)',
+      visaHitl: '★ Visado Ejecutivo Humano (Revisión HITL)',
+      iaTitle: '5 min — Inteligencia Soberana (IA)',
+      iaDesc: 'Modelado financiero en 20 capítulos, pruebas de estrés, 4 gráficos vectoriales y sellado probatorio.',
+      hitlTitle: '2 h — Movilización Humana (Desk Ejecutivo)',
+      hitlDesc: 'Negociación bancaria/regulatoria, levantamiento de condiciones suspensivas y ejecución en terreno.'
+    },
+    ar: {
+      copyRef: 'نسخ مرجع المهمة',
+      copied: 'تم النسخ ✓',
+      copyBoard: 'رابط غرفة مجلس الإدارة',
+      boardCopied: 'تم نسخ الرابط ✓',
+      mandateExpert: 'تعيين خبير معتمد للتنفيذ ←',
+      kicker: 'التكامل السيادي • ذكاء CORTEX الاصطناعي + المكتب التنفيذي البشري (85/15)',
+      visaIa: '✓ التأشيرة الخوارزمية CORTEX (توثيق SHA-256 / OTS)',
+      visaHitl: '★ التأشيرة التنفيذية البشرية (مراجعة وتحكيم HITL)',
+      iaTitle: '5 دقائق — الذكاء السيادي (AI)',
+      iaDesc: 'نمذجة مالية من 20 فصلاً، اختبارات ضغط، 4 رسوم بيانية متجهية وختم تشفيري غير قابل للتلاعب.',
+      hitlTitle: 'ساعتان — التعبئة البشرية (المكتب التنفيذي)',
+      hitlDesc: 'التفاوض المصرفي والتنظيمي، استيفاء الشروط الواقفة والتنفيذ الميداني المؤمّن.'
+    }
   };
 
   const JURIS_CAPSULE = {
@@ -4257,15 +4403,63 @@ applyFolioI18n();
     return true;
   }
 
-  // 1. Bouton "Copier" automatique à côté de toute référence MIS-2026-XXXX affichée
-  function bindCopyButtons() {
-    const L = I18N[getLang()];
-    const candidates = document.querySelectorAll('span, strong, div, code, p, dd, td');
-    for (const el of candidates) {
-      if (el.dataset.emetaCopyBound === '1') continue;
-      if (el.closest('button, input, textarea, select, script, style, .emeta-ux-btn')) continue;
+  // 1. Nettoyage strict de 2A : aucun bouton parasite, pré-remplissage silencieux uniquement
+  function cleanAndPrefill2A() {
+    document.querySelectorAll('.emeta-paste-btn').forEach((b) => b.remove());
+    const saved = getLastRef();
+    if (!saved) return;
+    const inputs = document.querySelectorAll('input[type="text"], input[type="search"], input:not([type])');
+    for (const inp of inputs) {
+      const hint = ((inp.placeholder || '') + ' ' + (inp.id || '') + ' ' + (inp.name || '')).toLowerCase();
+      if (!/r[eé]f[eé]rence\s+de\s+mission|mission\s+ref|referencia|مرجع\s+المهمة|tracker.*ref|verify.*ref/i.test(hint)) continue;
+      if (!inp.value.trim() && !inp.dataset.emetaPrefilled) {
+        inp.value = saved;
+        inp.dataset.emetaPrefilled = '1';
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
+  }
 
-      // Ne cibler que les nœuds feuilles contenant directement la référence
+  // Vérifie si un élément appartient exclusivement à un écran de livraison (Modale T+0 ou 2B / Résultat livrable)
+  function getDeliveryContainer(el) {
+    if (!el || el.closest('input, textarea, select, button, script, style, .emeta-hybrid-card')) return null;
+
+    // Cas 1 : Modale de confirmation T+0 / livraison
+    const modal = el.closest('[role="dialog"], .modal, [id*="modal" i], [id*="confirm" i], [id*="success" i], [id*="receipt" i]');
+    if (modal && modal.offsetParent !== null) return modal;
+
+    // Cas 2 : Écran 2B Cockpit Tracker ou carte de résultat contenant le statut livrable / lien PDF
+    const trackerZone = el.closest('[id*="2b" i], [id*="cockpit" i], [id*="tracker" i], [id*="result" i], [id*="delivery" i], [id*="livrable" i], [data-panel*="2b" i]');
+    if (trackerZone && trackerZone.offsetParent !== null) {
+      const txt = trackerZone.textContent || '';
+      const hasDeliverable = /livrable|t[eé]l[eé]charger|rapport|pdf|download|descargar|تحميل|التقرير|scell[eé]|sha-256/i.test(txt);
+      const has2AInput = trackerZone.querySelector('input[placeholder*="mission" i], input[placeholder*="مرجع"]');
+      if (hasDeliverable && !has2AInput) return trackerZone;
+    }
+    return null;
+  }
+
+  // Ouvre le Desk Exécutif (onglet 03 Manifeste & Experts ou expert.html) avec la référence en contexte
+  function triggerExpertHandoff(ref) {
+    saveLastRef(ref);
+    const navButtons = Array.from(document.querySelectorAll('a, button'));
+    const deskTab = navButtons.find((b) => /03\s+manifeste|desk\s+ex[eé]cutif|experts/i.test(b.textContent || ''));
+    if (deskTab) {
+      deskTab.click();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    window.open('https://e-metalabs.com/expert.html?ref=' + encodeURIComponent(ref) + '&lang=' + encodeURIComponent(getLang()), '_blank', 'noopener');
+  }
+
+  // 2. Bouton "Copier" + Carte Double Visa IA/Humain exclusivement sur T+0 et 2B
+  function enhanceDeliveryScreens() {
+    const lang = getLang();
+    const L = I18N[lang];
+    const seenContainers = new Set();
+
+    const nodes = document.querySelectorAll('span, strong, div, code, p, dd');
+    for (const el of nodes) {
       let directText = '';
       for (const n of el.childNodes) {
         if (n.nodeType === Node.TEXT_NODE) directText += n.textContent;
@@ -4275,82 +4469,85 @@ applyFolioI18n();
 
       const ref = m[0];
       saveLastRef(ref);
-      el.dataset.emetaCopyBound = '1';
 
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'emeta-ux-btn emeta-copy-btn';
-      btn.dataset.ref = ref;
-      btn.textContent = L.copy;
-      btn.addEventListener('click', async (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        const curL = I18N[getLang()];
-        await copyTextSafe(ref);
-        saveLastRef(ref);
-        flashButton(btn, curL.copied, curL.copy);
-      });
-      el.insertAdjacentElement('afterend', btn);
+      const container = getDeliveryContainer(el);
+      if (!container) continue;
+
+      // Bouton Copier inline à côté de la référence dans T+0 / 2B
+      if (el.dataset.emetaDeliveryCopy !== '1') {
+        el.dataset.emetaDeliveryCopy = '1';
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'emeta-ux-btn emeta-copy-btn';
+        copyBtn.dataset.ref = ref;
+        copyBtn.textContent = L.copyRef;
+        copyBtn.addEventListener('click', async (ev) => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const curL = I18N[getLang()];
+          await copyTextSafe(ref);
+          saveLastRef(ref);
+          flashButton(copyBtn, curL.copied, curL.copyRef);
+        });
+        el.insertAdjacentElement('afterend', copyBtn);
+      }
+
+      // Carte Complémentarité IA + Expert Humain (une seule par écran de livraison)
+      if (!seenContainers.has(container)) {
+        seenContainers.add(container);
+        let card = container.querySelector('.emeta-hybrid-card');
+        if (!card) {
+          card = document.createElement('div');
+          card.className = 'emeta-hybrid-card';
+          container.appendChild(card);
+        }
+        if (card.dataset.ref !== ref || card.dataset.lang !== lang) {
+          card.dataset.ref = ref;
+          card.dataset.lang = lang;
+          const boardUrl = 'https://e-metalabs.com/app.html?ref=' + encodeURIComponent(ref) + '&lang=' + encodeURIComponent(lang);
+
+          card.innerHTML = [
+            '<div class="emeta-hybrid-top">',
+            '  <span class="emeta-hybrid-kicker">' + L.kicker + '</span>',
+            '  <span style="font-family:\'JetBrains Mono\',monospace;font-size:11px;color:#f3e5ab;" dir="ltr">' + ref + '</span>',
+            '</div>',
+            '<div class="emeta-visa-row">',
+            '  <span class="emeta-visa-pill is-ia">' + L.visaIa + '</span>',
+            '  <span class="emeta-visa-pill is-hitl">' + L.visaHitl + '</span>',
+            '</div>',
+            '<div class="emeta-roles-grid">',
+            '  <div class="emeta-role-box"><strong>' + L.iaTitle + '</strong>' + L.iaDesc + '</div>',
+            '  <div class="emeta-role-box"><strong>' + L.hitlTitle + '</strong>' + L.hitlDesc + '</div>',
+            '</div>',
+            '<div class="emeta-hybrid-actions">',
+            '  <button type="button" class="emeta-ux-btn" data-act="copy-ref">' + L.copyRef + '</button>',
+            '  <button type="button" class="emeta-ux-btn" data-act="copy-board">' + L.copyBoard + '</button>',
+            '  <button type="button" class="emeta-ux-btn emeta-ux-btn-gold" data-act="mandate-expert">' + L.mandateExpert + '</button>',
+            '</div>'
+          ].join('');
+
+          const btnRef = card.querySelector('[data-act="copy-ref"]');
+          const btnBoard = card.querySelector('[data-act="copy-board"]');
+          const btnExpert = card.querySelector('[data-act="mandate-expert"]');
+
+          btnRef.addEventListener('click', async () => {
+            const curL = I18N[getLang()];
+            await copyTextSafe(ref);
+            flashButton(btnRef, curL.copied, curL.copyRef);
+          });
+          btnBoard.addEventListener('click', async () => {
+            const curL = I18N[getLang()];
+            await copyTextSafe(boardUrl);
+            flashButton(btnBoard, curL.boardCopied, curL.copyBoard);
+          });
+          btnExpert.addEventListener('click', () => triggerExpertHandoff(ref));
+        }
+      }
     }
 
-    // Mettre à jour le libellé en cas de changement de langue
     document.querySelectorAll('.emeta-copy-btn:not(.is-done)').forEach((b) => {
-      b.textContent = L.copy;
+      b.textContent = L.copyRef;
     });
-  }
-
-  // 2. Bouton "Coller" + pré-remplissage dans le champ "Référence de mission" (2A Vérification SHA-256)
-  function bindPasteButton() {
-    const L = I18N[getLang()];
-    const inputs = document.querySelectorAll('input[type="text"], input[type="search"], input:not([type])');
-    for (const inp of inputs) {
-      const hint = ((inp.placeholder || '') + ' ' + (inp.id || '') + ' ' + (inp.name || '')).toLowerCase();
-      const isRefField = /r[eé]f[eé]rence\s+de\s+mission|mission\s+ref|referencia|مرجع\s+المهمة|tracker.*ref|verify.*ref/i.test(hint);
-      if (!isRefField) continue;
-
-      // Pré-remplir avec la dernière référence connue si le champ est vide
-      const saved = getLastRef();
-      if (saved && !inp.value.trim() && !inp.dataset.emetaPrefilled) {
-        inp.value = saved;
-        inp.dataset.emetaPrefilled = '1';
-        inp.dispatchEvent(new Event('input', { bubbles: true }));
-      }
-
-      if (inp.dataset.emetaPasteBound === '1') {
-        const existingBtn = inp.parentElement?.querySelector('.emeta-paste-btn');
-        if (existingBtn && !existingBtn.classList.contains('is-done')) {
-          existingBtn.textContent = L.paste;
-        }
-        continue;
-      }
-
-      inp.dataset.emetaPasteBound = '1';
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.className = 'emeta-ux-btn emeta-paste-btn';
-      btn.textContent = L.paste;
-      btn.addEventListener('click', async (ev) => {
-        ev.preventDefault();
-        ev.stopPropagation();
-        const curL = I18N[getLang()];
-        let val = '';
-        try {
-          if (navigator.clipboard && navigator.clipboard.readText) {
-            val = (await navigator.clipboard.readText() || '').trim();
-          }
-        } catch (_) {}
-        if (!val) val = getLastRef();
-        if (val) {
-          const m = val.match(REF_RX);
-          inp.value = m ? m[0] : val;
-          inp.dispatchEvent(new Event('input', { bubbles: true }));
-          inp.dispatchEvent(new Event('change', { bubbles: true }));
-          inp.focus();
-          flashButton(btn, curL.pasted, curL.paste);
-        }
-      });
-      inp.insertAdjacentElement('afterend', btn);
-    }
   }
 
   // 3. Capsule "Conformité réglementaire / OHADA" dynamique selon la juridiction sélectionnée
@@ -4393,9 +4590,7 @@ applyFolioI18n();
       if (!isTarget) continue;
 
       btn.dataset.emetaJurisCapsule = '1';
-      if (btn.textContent.trim() !== label) {
-        btn.textContent = label;
-      }
+      if (btn.textContent.trim() !== label) btn.textContent = label;
       if ('friction' in btn.dataset) btn.dataset.friction = cleanPayload;
       if ('text' in btn.dataset)     btn.dataset.text = cleanPayload;
       if ('value' in btn.dataset)    btn.dataset.value = cleanPayload;
@@ -4406,8 +4601,8 @@ applyFolioI18n();
     try {
       const urlRef = new URLSearchParams(window.location.search).get('ref');
       if (urlRef) saveLastRef(urlRef);
-      bindCopyButtons();
-      bindPasteButton();
+      cleanAndPrefill2A();
+      enhanceDeliveryScreens();
       syncJurisdictionCapsule();
     } catch (_) {}
   }
@@ -4415,7 +4610,7 @@ applyFolioI18n();
   let timer = null;
   const schedule = () => {
     clearTimeout(timer);
-    timer = setTimeout(runAll, 120);
+    timer = setTimeout(runAll, 140);
   };
 
   if (document.readyState === 'loading') {
@@ -4429,7 +4624,7 @@ applyFolioI18n();
 })();
 </script>
 <!-- ========================================================================= -->
-<!-- FIN PATCH UX e-META LABS                                                  -->
+<!-- FIN PATCH UX e-META LABS V2                                               -->
 <!-- ========================================================================= -->
 </body>
 </html>
