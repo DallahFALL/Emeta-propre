@@ -4458,7 +4458,7 @@ applyFolioI18n();
     const L = I18N[lang];
     const seenContainers = new Set();
 
-    const nodes = document.querySelectorAll('span, strong, div, code, p, dd');
+    const nodes = document.querySelectorAll('h1, h2, h3, h4, span, strong, div, code, p, dd');
     for (const el of nodes) {
       let directText = '';
       for (const n of el.childNodes) {
