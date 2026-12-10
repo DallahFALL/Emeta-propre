@@ -4705,6 +4705,52 @@ applyFolioI18n();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, true);
 })();
+        <script id="emeta-sync-2a-2b">
+(function () {
+  'use strict';
+  const STORAGE_KEY = 'emeta_last_mission_ref';
+  const REF_RX = /\bMIS-20\d{2}-\d{3,6}\b/i;
+
+  function getRef2A() {
+    const inputs = document.querySelectorAll('input[type="text"], input[type="search"], input:not([type])');
+    for (const inp of inputs) {
+      const m = (inp.value || '').match(REF_RX);
+      if (m) return m[0].toUpperCase();
+    }
+    try { return localStorage.getItem(STORAGE_KEY) || ''; } catch (_) { return ''; }
+  }
+
+  function autoLoad2B() {
+    const ref = getRef2A();
+    if (!ref) return;
+    const inp2B = Array.from(document.querySelectorAll('input')).find((el) =>
+      el.offsetParent !== null && /r[eé]f[eé]rence\s+mission|MIS-2026-001/i.test(el.placeholder || '')
+    );
+    if (!inp2B) return;
+
+    if (inp2B.value.trim().toUpperCase() !== ref) {
+      inp2B.value = ref;
+      inp2B.dispatchEvent(new Event('input', { bubbles: true }));
+      inp2B.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+
+    const btn2B = Array.from(document.querySelectorAll('button')).find((b) =>
+      b.offsetParent !== null && /consulter\s+le\s+dossier|view\s+dossier|consultar|عرض\s+الملف/i.test(b.textContent || '')
+    );
+    if (btn2B && inp2B.dataset.emetaAutoQueried !== ref) {
+      inp2B.dataset.emetaAutoQueried = ref;
+      btn2B.click();
+    }
+  }
+
+  document.addEventListener('click', function (ev) {
+    const tab = ev.target.closest('button, a');
+    if (tab && /2B\s*[•·-]|Cockpit\s+Tracker/i.test(tab.textContent || '')) {
+      setTimeout(autoLoad2B, 150);
+    }
+  });
+})();
+</script>
 </script>
 </body>
 </html>
