@@ -4420,21 +4420,22 @@ applyFolioI18n();
     }
   }
 
-  // Vérifie si un élément appartient exclusivement à un écran de livraison (Modale T+0 ou 2B / Résultat livrable)
+  // Détection fiable du conteneur de livraison (Modale T+0 ou Cockpit 2B) sans dépendre des IDs HTML
   function getDeliveryContainer(el) {
-    if (!el || el.closest('input, textarea, select, button, script, style, .emeta-hybrid-card')) return null;
+    if (!el || el.offsetParent === null) return null;
+    if (el.closest('input, textarea, select, button, script, style, .emeta-hybrid-card')) return null;
 
     // Cas 1 : Modale de confirmation T+0 / livraison
     const modal = el.closest('[role="dialog"], .modal, [id*="modal" i], [id*="confirm" i], [id*="success" i], [id*="receipt" i]');
     if (modal && modal.offsetParent !== null) return modal;
 
-    // Cas 2 : Écran 2B Cockpit Tracker ou carte de résultat contenant le statut livrable / lien PDF
-    const trackerZone = el.closest('[id*="2b" i], [id*="cockpit" i], [id*="tracker" i], [id*="result" i], [id*="delivery" i], [id*="livrable" i], [data-panel*="2b" i]');
-    if (trackerZone && trackerZone.offsetParent !== null) {
-      const txt = trackerZone.textContent || '';
-      const hasDeliverable = /livrable|t[eé]l[eé]charger|rapport|pdf|download|descargar|تحميل|التقرير|scell[eé]|sha-256/i.test(txt);
-      const is2AOnly = /v[eé]rification\s+de\s+scellement/i.test(txt) && !/ouvrir\s+le\s+rapport|valider\s+le\s+jalon/i.test(txt);
-      if (hasDeliverable && !is2AOnly) return trackerZone;
+    // Cas 2 : Remonter jusqu'au conteneur parent visible de 2B (identifié par ses marqueurs exclusifs)
+    let cur = el.parentElement;
+    while (cur && cur !== document.body) {
+      const txt = cur.textContent || '';
+      const is2B = /empreinte\s+probatoire|option\s+b|ouvrir\s+le\s+rapport|valider\s+le\s+jalon|dossier\s+cl[oô]tur[eé]|recette\s*&\s*cl[oô]ture|scellement\s+l[eé]gal/i.test(txt);
+      if (is2B) return cur;
+      cur = cur.parentElement;
     }
     return null;
   }
