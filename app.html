@@ -4643,6 +4643,19 @@ applyFolioI18n();
     { code: 'retail',        rx: /distribution|retail|n[eé]goce|comercio|التوزيع/i }
   ];
 
+  // Remonte jusqu'à l'overlay plein écran (position: fixed) le plus externe
+  function getTopModalOverlay(el) {
+    let cur = el;
+    let topFixed = null;
+    while (cur && cur !== document.body) {
+      if (window.getComputedStyle(cur).position === 'fixed') {
+        topFixed = cur;
+      }
+      cur = cur.parentElement;
+    }
+    return topFixed;
+  }
+
   document.addEventListener('click', function (ev) {
     const btn = ev.target.closest('button, a');
     if (!btn) return;
@@ -4650,8 +4663,8 @@ applyFolioI18n();
     if (!/s[eé]lectionner\s+ce\s+secteur|select\s+this\s+sector|seleccionar\s+este\s+sector|اختيار\s+هذا\s+القطاع/i.test(txt)) return;
 
     ev.preventDefault();
-    const modal = btn.closest('[role="dialog"], .modal, [id*="modal" i], .fixed') || btn.parentElement;
-    const modalTitle = (modal?.querySelector('h2, h3, .font-serif')?.textContent || modal?.textContent || '').trim();
+    const overlay = getTopModalOverlay(btn);
+    const modalTitle = (overlay?.querySelector('h2, h3, .font-serif')?.textContent || overlay?.textContent || '').trim();
     const found = SECTOR_MAP.find((s) => s.rx.test(modalTitle));
 
     // 1. Sélectionner le secteur dans le formulaire 1D
@@ -4667,18 +4680,27 @@ applyFolioI18n();
       }
     }
 
-    // 2. Fermer la modale
-    const closeBtn = modal?.querySelector('button[aria-label*="close" i], button[aria-label*="fermer" i], [id*="close" i]');
-    if (closeBtn && closeBtn !== btn) {
-      closeBtn.click();
-    } else if (modal) {
-      const xBtn = Array.from(modal.querySelectorAll('button')).find((b) => /^[×✕x]$/i.test((b.textContent || '').trim()));
-      if (xBtn) xBtn.click();
-      else modal.classList.add('hidden');
+    // 2. Fermer proprement l'overlay entier via le bouton × natif (jamais le contenu interne)
+    if (overlay) {
+      const allBtns = Array.from(overlay.querySelectorAll('button'));
+      const closeBtn = allBtns.find((b) =>
+        b !== btn && (
+          /close|fermer/i.test((b.getAttribute('aria-label') || '') + ' ' + (b.id || '')) ||
+          /^[×✕x]$/.test((b.textContent || '').trim()) ||
+          (b.querySelector('svg') && !(b.textContent || '').trim())
+        )
+      );
+      if (closeBtn) {
+        closeBtn.click();
+      } else {
+        overlay.classList.add('hidden');
+      }
     }
 
     // 3. Basculer vers l'onglet 1D • Terminal & Option B
-    const tab1D = Array.from(document.querySelectorAll('button, a')).find((b) => /1D\s*[•·-]|Terminal\s*&\s*Option\s*B|1D\s+Terminal/i.test(b.textContent || ''));
+    const tab1D = Array.from(document.querySelectorAll('button, a')).find((b) =>
+      /1D\s*[•·-]|Terminal\s*&\s*Option\s*B|1D\s+Terminal/i.test(b.textContent || '')
+    );
     if (tab1D) tab1D.click();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, true);
