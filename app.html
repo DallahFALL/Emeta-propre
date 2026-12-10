@@ -4115,5 +4115,321 @@ applyFolioI18n();
   });
 })();
 </script>
+    <!-- ========================================================================= -->
+<!-- DÉBUT PATCH UX e-META LABS : COPIER/COLLER RÉFÉRENCE + CAPSULE JURIDICTION -->
+<!-- À coller dans app.html juste avant </body>                                 -->
+<!-- ========================================================================= -->
+<style id="emeta-ux-ref-juris-styles">
+  .emeta-ux-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    margin-inline-start: 8px;
+    border-radius: 6px;
+    border: 1px solid rgba(212, 175, 55, 0.55);
+    background: rgba(10, 25, 47, 0.92);
+    color: #f3e5ab;
+    font-family: "JetBrains Mono", "Cairo", sans-serif;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.2;
+    cursor: pointer;
+    vertical-align: middle;
+    white-space: nowrap;
+    flex-shrink: 0;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  }
+  .emeta-ux-btn:hover {
+    background: rgba(212, 175, 55, 0.18);
+    border-color: #d4af37;
+    color: #ffffff;
+  }
+  .emeta-ux-btn.is-done {
+    background: rgba(15, 118, 110, 0.25);
+    border-color: #34d399;
+    color: #6ee7b7;
+  }
+  .emeta-paste-btn {
+    padding: 8px 12px;
+    margin-inline-start: 6px;
+    font-size: 12px;
+  }
+  html[dir="rtl"] .emeta-ux-btn {
+    font-family: "Cairo", "Inter", sans-serif;
+    letter-spacing: 0 !important;
+  }
+</style>
+
+<script id="emeta-ux-ref-juris-script">
+(function () {
+  'use strict';
+
+  const STORAGE_KEY = 'emeta_last_mission_ref';
+  const REF_RX = /\bMIS-20\d{2}-\d{4}\b/;
+
+  const I18N = {
+    fr: { copy: 'Copier', copied: 'Copié ✓', paste: 'Coller', pasted: 'Collé ✓' },
+    en: { copy: 'Copy',   copied: 'Copied ✓', paste: 'Paste',  pasted: 'Pasted ✓' },
+    es: { copy: 'Copiar', copied: 'Copiado ✓', paste: 'Pegar', pasted: 'Pegado ✓' },
+    ar: { copy: 'نسخ',    copied: 'تم النسخ ✓', paste: 'لصق',  pasted: 'تم اللصق ✓' }
+  };
+
+  const JURIS_CAPSULE = {
+    uemoa: {
+      fr: '+ Conformité réglementaire / OHADA',
+      en: '+ Regulatory Compliance / OHADA',
+      es: '+ Cumplimiento normativo / OHADA',
+      ar: '+ الامتثال التنظيمي / OHADA'
+    },
+    europe: {
+      fr: '+ Conformité réglementaire / UE & IFRS',
+      en: '+ Regulatory Compliance / EU & IFRS',
+      es: '+ Cumplimiento normativo / UE e IFRS',
+      ar: '+ الامتثال التنظيمي / الاتحاد الأوروبي وIFRS'
+    },
+    mena: {
+      fr: '+ Conformité réglementaire / DIFC-ADGM & IFRS',
+      en: '+ Regulatory Compliance / DIFC-ADGM & IFRS',
+      es: '+ Cumplimiento normativo / DIFC-ADGM e IFRS',
+      ar: '+ الامتثال التنظيمي / DIFC-ADGM وIFRS'
+    },
+    americas: {
+      fr: '+ Conformité réglementaire / US GAAP & SEC',
+      en: '+ Regulatory Compliance / US GAAP & SEC',
+      es: '+ Cumplimiento normativo / US GAAP y SEC',
+      ar: '+ الامتثال التنظيمي / US GAAP وSEC'
+    },
+    uk: {
+      fr: '+ Conformité réglementaire / UK GAAP & FCA',
+      en: '+ Regulatory Compliance / UK GAAP & FCA',
+      es: '+ Cumplimiento normativo / UK GAAP y FCA',
+      ar: '+ الامتثال التنظيمي / UK GAAP وFCA'
+    },
+    intl: {
+      fr: '+ Conformité réglementaire & fiscale / IFRS',
+      en: '+ Regulatory & Tax Compliance / IFRS',
+      es: '+ Cumplimiento normativo y fiscal / IFRS',
+      ar: '+ الامتثال التنظيمي والضريبي / IFRS'
+    }
+  };
+
+  function getLang() {
+    const urlLang = new URLSearchParams(window.location.search).get('lang');
+    const raw = (document.documentElement.lang || urlLang || 'fr').toLowerCase().slice(0, 2);
+    return I18N[raw] ? raw : 'fr';
+  }
+
+  function saveLastRef(ref) {
+    if (ref && REF_RX.test(ref)) {
+      try { localStorage.setItem(STORAGE_KEY, ref.match(REF_RX)[0]); } catch (_) {}
+    }
+  }
+
+  function getLastRef() {
+    try { return localStorage.getItem(STORAGE_KEY) || ''; } catch (_) { return ''; }
+  }
+
+  function flashButton(btn, doneText, defaultText) {
+    btn.textContent = doneText;
+    btn.classList.add('is-done');
+    setTimeout(() => {
+      btn.textContent = defaultText;
+      btn.classList.remove('is-done');
+    }, 1800);
+  }
+
+  async function copyTextSafe(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return true;
+      }
+    } catch (_) {}
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    try { document.execCommand('copy'); } catch (_) {}
+    document.body.removeChild(ta);
+    return true;
+  }
+
+  // 1. Bouton "Copier" automatique à côté de toute référence MIS-2026-XXXX affichée
+  function bindCopyButtons() {
+    const L = I18N[getLang()];
+    const candidates = document.querySelectorAll('span, strong, div, code, p, dd, td');
+    for (const el of candidates) {
+      if (el.dataset.emetaCopyBound === '1') continue;
+      if (el.closest('button, input, textarea, select, script, style, .emeta-ux-btn')) continue;
+
+      // Ne cibler que les nœuds feuilles contenant directement la référence
+      let directText = '';
+      for (const n of el.childNodes) {
+        if (n.nodeType === Node.TEXT_NODE) directText += n.textContent;
+      }
+      const m = directText.match(REF_RX);
+      if (!m) continue;
+
+      const ref = m[0];
+      saveLastRef(ref);
+      el.dataset.emetaCopyBound = '1';
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'emeta-ux-btn emeta-copy-btn';
+      btn.dataset.ref = ref;
+      btn.textContent = L.copy;
+      btn.addEventListener('click', async (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const curL = I18N[getLang()];
+        await copyTextSafe(ref);
+        saveLastRef(ref);
+        flashButton(btn, curL.copied, curL.copy);
+      });
+      el.insertAdjacentElement('afterend', btn);
+    }
+
+    // Mettre à jour le libellé en cas de changement de langue
+    document.querySelectorAll('.emeta-copy-btn:not(.is-done)').forEach((b) => {
+      b.textContent = L.copy;
+    });
+  }
+
+  // 2. Bouton "Coller" + pré-remplissage dans le champ "Référence de mission" (2A Vérification SHA-256)
+  function bindPasteButton() {
+    const L = I18N[getLang()];
+    const inputs = document.querySelectorAll('input[type="text"], input[type="search"], input:not([type])');
+    for (const inp of inputs) {
+      const hint = ((inp.placeholder || '') + ' ' + (inp.id || '') + ' ' + (inp.name || '')).toLowerCase();
+      const isRefField = /r[eé]f[eé]rence\s+de\s+mission|mission\s+ref|referencia|مرجع\s+المهمة|tracker.*ref|verify.*ref/i.test(hint);
+      if (!isRefField) continue;
+
+      // Pré-remplir avec la dernière référence connue si le champ est vide
+      const saved = getLastRef();
+      if (saved && !inp.value.trim() && !inp.dataset.emetaPrefilled) {
+        inp.value = saved;
+        inp.dataset.emetaPrefilled = '1';
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+
+      if (inp.dataset.emetaPasteBound === '1') {
+        const existingBtn = inp.parentElement?.querySelector('.emeta-paste-btn');
+        if (existingBtn && !existingBtn.classList.contains('is-done')) {
+          existingBtn.textContent = L.paste;
+        }
+        continue;
+      }
+
+      inp.dataset.emetaPasteBound = '1';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'emeta-ux-btn emeta-paste-btn';
+      btn.textContent = L.paste;
+      btn.addEventListener('click', async (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        const curL = I18N[getLang()];
+        let val = '';
+        try {
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            val = (await navigator.clipboard.readText() || '').trim();
+          }
+        } catch (_) {}
+        if (!val) val = getLastRef();
+        if (val) {
+          const m = val.match(REF_RX);
+          inp.value = m ? m[0] : val;
+          inp.dispatchEvent(new Event('input', { bubbles: true }));
+          inp.dispatchEvent(new Event('change', { bubbles: true }));
+          inp.focus();
+          flashButton(btn, curL.pasted, curL.paste);
+        }
+      });
+      inp.insertAdjacentElement('afterend', btn);
+    }
+  }
+
+  // 3. Capsule "Conformité réglementaire / OHADA" dynamique selon la juridiction sélectionnée
+  function detectJurisdictionKey() {
+    const selects = document.querySelectorAll('select');
+    let raw = '';
+    for (const sel of selects) {
+      const meta = ((sel.id || '') + ' ' + (sel.name || '')).toLowerCase();
+      const optsText = Array.from(sel.options || []).map((o) => o.value + ' ' + o.text).join(' ');
+      if (/zone|juris|geo|cadre|region/i.test(meta) || /UEMOA|OHADA|DIFC|ADGM|Moyen-Orient|Union Europ/i.test(optsText)) {
+        const opt = sel.options[sel.selectedIndex];
+        raw = ((sel.value || '') + ' ' + (opt ? opt.text : '')).toLowerCase();
+        if (!sel.dataset.emetaJurisHooked) {
+          sel.dataset.emetaJurisHooked = '1';
+          sel.addEventListener('change', syncJurisdictionCapsule);
+        }
+        break;
+      }
+    }
+    if (!raw) return 'intl';
+    if (/uemoa|cemac|ohada|afrique\s+de\s+l|west\s+africa|s[eé]n[eé]gal|c[oô]te\s+d|غرب\s+أفريقيا/.test(raw)) return 'uemoa';
+    if (/mena|gulf|gcc|dubai|duba[iï]|uae|[eé]mirat|moyen[-\s]orient|golfe|difc|adgm|الشرق\s+الأوسط|الخليج|الإمارات/.test(raw)) return 'mena';
+    if (/europe|france|ue\b|\beu\b|union\s+europ|أوروبا/.test(raw)) return 'europe';
+    if (/uk\b|united\s+kingdom|royaume[-\s]uni|london|fca/.test(raw)) return 'uk';
+    if (/ameri|usa|us\b|canada|am[eé]rique|أمريكا/.test(raw)) return 'americas';
+    return 'intl';
+  }
+
+  function syncJurisdictionCapsule() {
+    const lang = getLang();
+    const jKey = detectJurisdictionKey();
+    const label = (JURIS_CAPSULE[jKey] && JURIS_CAPSULE[jKey][lang]) || JURIS_CAPSULE.intl.fr;
+    const cleanPayload = label.replace(/^\+\s*/, '');
+
+    const buttons = document.querySelectorAll('button, [role="button"]');
+    for (const btn of buttons) {
+      const txt = (btn.textContent || '').trim();
+      const isTarget = btn.dataset.emetaJurisCapsule === '1'
+        || /OHADA|Conformit[eé]\s+r[eé]glementaire|Regulatory.*Compliance|Cumplimiento\s+normativo|الامتثال\s+التنظيمي/i.test(txt);
+      if (!isTarget) continue;
+
+      btn.dataset.emetaJurisCapsule = '1';
+      if (btn.textContent.trim() !== label) {
+        btn.textContent = label;
+      }
+      if ('friction' in btn.dataset) btn.dataset.friction = cleanPayload;
+      if ('text' in btn.dataset)     btn.dataset.text = cleanPayload;
+      if ('value' in btn.dataset)    btn.dataset.value = cleanPayload;
+    }
+  }
+
+  function runAll() {
+    try {
+      const urlRef = new URLSearchParams(window.location.search).get('ref');
+      if (urlRef) saveLastRef(urlRef);
+      bindCopyButtons();
+      bindPasteButton();
+      syncJurisdictionCapsule();
+    } catch (_) {}
+  }
+
+  let timer = null;
+  const schedule = () => {
+    clearTimeout(timer);
+    timer = setTimeout(runAll, 120);
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', runAll);
+  } else {
+    runAll();
+  }
+
+  const obs = new MutationObserver(schedule);
+  obs.observe(document.body || document.documentElement, { childList: true, subtree: true });
+})();
+</script>
+<!-- ========================================================================= -->
+<!-- FIN PATCH UX e-META LABS                                                  -->
+<!-- ========================================================================= -->
 </body>
 </html>
