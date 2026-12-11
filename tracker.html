@@ -1573,7 +1573,8 @@
     const lang = getLang();
     const L = I18N[lang];
     let detectedRef = '';
-
+    let refEl = null;
+    
     // 1. Bouton "Copier la référence" à côté de MIS-2026-XXXX affiché dans le tracker
     const nodes = document.querySelectorAll('h1, h2, h3, h4, span, strong, div, code, p');
     for (const el of nodes) {
@@ -1586,6 +1587,7 @@
       if (!m) continue;
 
       detectedRef = m[0];
+      if (!refEl) refEl = el;
       try { localStorage.setItem(STORAGE_KEY, detectedRef); } catch (_) {}
 
       if (el.dataset.emetaCopyBound !== '1') {
@@ -1607,20 +1609,23 @@
 
     if (!detectedRef) return;
 
-    // 2. Carte Double Visa IA + Expert Humain en bas du cockpit
-    let card = document.querySelector('.emeta-hybrid-card');
-    if (!card) {
-      card = document.createElement('div');
-      card.className = 'emeta-hybrid-card';
-      const anchor = document.querySelector('main, .container, #tracker-result, #result, body');
-      anchor.appendChild(card);
-    }
-
-    if (card.dataset.ref !== detectedRef || card.dataset.lang !== lang) {
-      card.dataset.ref = detectedRef;
-      card.dataset.lang = lang;
-      const boardUrl = 'https://e-metalabs.com/tracker.html?ref=' + encodeURIComponent(detectedRef) + '&lang=' + encodeURIComponent(lang);
-
+    // 2. Carte Double Visa IA + Expert Humain placée HAUT (juste sous l'en-tête MIS-2026-XXXX)
+ let card = document.querySelector('.emeta-hybrid-card');
+ if (!card) {
+   card = document.createElement('div');
+   card.className = 'emeta-hybrid-card';
+   let headerBlock = refEl;
+   while (headerBlock && headerBlock.parentElement && headerBlock.parentElement !== document.body) {
+     if (/diagnostic\s+ia|scellement\s+l[eé]gal/i.test(headerBlock.parentElement.textContent || '')) break;
+     headerBlock = headerBlock.parentElement;
+   }
+   if (headerBlock && headerBlock !== document.body) {
+     headerBlock.insertAdjacentElement('afterend', card);
+   } else {
+     const anchor = document.querySelector('main, .container, #tracker-result, #result, body');
+     anchor.prepend(card);
+   }
+ }
       card.innerHTML = [
         '<div class="emeta-hybrid-top">',
         '  <span class="emeta-hybrid-kicker">' + L.kicker + '</span>',
