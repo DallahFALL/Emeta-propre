@@ -1363,7 +1363,7 @@
   }
 
   .emeta-hybrid-card {
-    margin: 20px auto 12px auto;
+    margin: 20px auto 48px auto;
     padding: 16px 18px;
     border-radius: 12px;
     border: 1px solid rgba(212, 175, 55, 0.38);
@@ -1626,18 +1626,18 @@
         '  <span class="emeta-hybrid-kicker">' + L.kicker + '</span>',
         '  <span style="font-family:\'JetBrains Mono\',monospace;font-size:11px;color:#f3e5ab;" dir="ltr">' + detectedRef + '</span>',
         '</div>',
+        '<div class="emeta-hybrid-actions" style="margin-bottom:12px;">',
+        '  <button type="button" class="emeta-ux-btn" data-act="copy-ref">' + L.copyRef + '</button>',
+        '  <button type="button" class="emeta-ux-btn" data-act="copy-board">' + L.copyBoard + '</button>',
+        '  <button type="button" class="emeta-ux-btn emeta-ux-btn-gold" data-act="mandate-expert">' + L.mandateExpert + '</button>',
+        '</div>',
         '<div class="emeta-visa-row">',
         '  <span class="emeta-visa-pill is-ia">' + L.visaIa + '</span>',
         '  <span class="emeta-visa-pill is-hitl">' + L.visaHitl + '</span>',
         '</div>',
-        '<div class="emeta-roles-grid">',
+        '<div class="emeta-roles-grid" style="margin-bottom:0;">',
         '  <div class="emeta-role-box"><strong>' + L.iaTitle + '</strong>' + L.iaDesc + '</div>',
         '  <div class="emeta-role-box"><strong>' + L.hitlTitle + '</strong>' + L.hitlDesc + '</div>',
-        '</div>',
-        '<div class="emeta-hybrid-actions">',
-        '  <button type="button" class="emeta-ux-btn" data-act="copy-ref">' + L.copyRef + '</button>',
-        '  <button type="button" class="emeta-ux-btn" data-act="copy-board">' + L.copyBoard + '</button>',
-        '  <button type="button" class="emeta-ux-btn emeta-ux-btn-gold" data-act="mandate-expert">' + L.mandateExpert + '</button>',
         '</div>'
       ].join('');
 
