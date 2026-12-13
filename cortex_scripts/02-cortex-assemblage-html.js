@@ -24,10 +24,10 @@ const language = /^AR(?:-|$)/.test(rawLanguage) ? "AR-RTL" :
   /^EN(?:-|$)/.test(rawLanguage) ? "EN" :
   /^ES(?:-|$)/.test(rawLanguage) ? "ES" : "FR";
 const locale = {
-  FR: { lang: "fr", dir: "ltr", title: "Rapport d’audit stratégique", subtitle: "Analyse financière, risques et recommandations", kpis: ["CA HT", "EBE / EBITDA", "Résultat net", "DSO"], missing: "Non communiqué", visualizations: "Visualisations", evidence: "Clôture probatoire", proof: "Vérifier l’empreinte et l’horodatage du dossier", proofMechanism: "SHA-256 et OpenTimestamps", missionReference: "Référence de mission", dateLabel: "Date du rapport", scopeLabel: "Périmètre / référentiel", confidential: "CONFIDENTIEL — Diffusion restreinte", footer: "e-META LABS SASU · Assemblage HTML du rapport — V4.5.5", dsoUnit: "j", kpiAria: "Indicateurs clés de performance" },
-  EN: { lang: "en", dir: "ltr", title: "Strategic audit report", subtitle: "Financial analysis, risks and recommendations", kpis: ["Revenue ex. tax", "EBITDA", "Net result", "DSO"], missing: "Not provided", visualizations: "Visualizations", evidence: "Evidence closure", proof: "Verify the file fingerprint and timestamp", proofMechanism: "SHA-256 and OpenTimestamps", missionReference: "Mission reference", dateLabel: "Report date", scopeLabel: "Scope / framework", confidential: "CONFIDENTIAL — Restricted distribution", footer: "e-META LABS SASU · Report HTML assembly — V4.5.5", dsoUnit: "days", kpiAria: "Key performance indicators" },
-  ES: { lang: "es", dir: "ltr", title: "Informe de auditoría estratégica", subtitle: "Análisis financiero, riesgos y recomendaciones", kpis: ["Ingresos sin impuestos", "EBITDA", "Resultado neto", "DSO"], missing: "No comunicado", visualizations: "Visualizaciones", evidence: "Cierre probatorio", proof: "Verificar la huella y el sello de tiempo del expediente", proofMechanism: "SHA-256 y OpenTimestamps", missionReference: "Referencia del mandato", dateLabel: "Fecha del informe", scopeLabel: "Alcance / marco de referencia", confidential: "CONFIDENCIAL — Difusión restringida", footer: "e-META LABS SASU · Ensamblaje HTML del informe — V4.5.5", dsoUnit: "días", kpiAria: "Indicadores clave de rendimiento" },
-  "AR-RTL": { lang: "ar", dir: "rtl", title: "تقرير التدقيق الاستراتيجي", subtitle: "التحليل المالي والمخاطر والتوصيات", kpis: ["الإيرادات قبل الضريبة", "الأرباح قبل الفوائد والضرائب", "صافي النتيجة", "أيام التحصيل"], missing: "غير متوفر", visualizations: "التصورات البيانية", evidence: "الإغلاق الإثباتي", proof: "التحقق من بصمة الملف والطابع الزمني", proofMechanism: "SHA-256 وOpenTimestamps", missionReference: "مرجع المهمة", dateLabel: "تاريخ التقرير", scopeLabel: "النطاق / الإطار المرجعي", confidential: "سري — تداول محدود", footer: "e-META LABS SASU · تجميع تقرير HTML — V4.5.5", dsoUnit: "يوم", kpiAria: "مؤشرات الأداء الرئيسية" }
+  FR: { lang: "fr", dir: "ltr", title: "Rapport d’audit stratégique", subtitle: "Analyse financière, risques et recommandations", kpis: ["CA HT", "EBE / EBITDA", "Résultat net", "DSO"], missing: "Non communiqué", visualizations: "Visualisations", evidence: "Clôture probatoire", proof: "Vérifier l’empreinte et l’horodatage du dossier", proofMechanism: "SHA-256 et OpenTimestamps", sha256Label: "Empreinte SHA-256 du dossier source", missionReference: "Référence de mission", dateLabel: "Date du rapport", scopeLabel: "Périmètre / référentiel", confidential: "CONFIDENTIEL — Diffusion restreinte", footer: "e-META LABS SASU · Assemblage HTML du rapport — V4.5.5", dsoUnit: "j", kpiAria: "Indicateurs clés de performance" },
+  EN: { lang: "en", dir: "ltr", title: "Strategic audit report", subtitle: "Financial analysis, risks and recommendations", kpis: ["Revenue ex. tax", "EBITDA", "Net result", "DSO"], missing: "Not provided", visualizations: "Visualizations", evidence: "Evidence closure", proof: "Verify the file fingerprint and timestamp", proofMechanism: "SHA-256 and OpenTimestamps", sha256Label: "Source-file SHA-256 fingerprint", missionReference: "Mission reference", dateLabel: "Report date", scopeLabel: "Scope / framework", confidential: "CONFIDENTIAL — Restricted distribution", footer: "e-META LABS SASU · Report HTML assembly — V4.5.5", dsoUnit: "days", kpiAria: "Key performance indicators" },
+  ES: { lang: "es", dir: "ltr", title: "Informe de auditoría estratégica", subtitle: "Análisis financiero, riesgos y recomendaciones", kpis: ["Ingresos sin impuestos", "EBITDA", "Resultado neto", "DSO"], missing: "No comunicado", visualizations: "Visualizaciones", evidence: "Cierre probatorio", proof: "Verificar la huella y el sello de tiempo del expediente", proofMechanism: "SHA-256 y OpenTimestamps", sha256Label: "Huella SHA-256 del archivo fuente", missionReference: "Referencia del mandato", dateLabel: "Fecha del informe", scopeLabel: "Alcance / marco de referencia", confidential: "CONFIDENCIAL — Difusión restringida", footer: "e-META LABS SASU · Ensamblaje HTML del informe — V4.5.5", dsoUnit: "días", kpiAria: "Indicadores clave de rendimiento" },
+  "AR-RTL": { lang: "ar", dir: "rtl", title: "تقرير التدقيق الاستراتيجي", subtitle: "التحليل المالي والمخاطر والتوصيات", kpis: ["الإيرادات قبل الضريبة", "الأرباح قبل الفوائد والضرائب", "صافي النتيجة", "أيام التحصيل"], missing: "غير متوفر", visualizations: "التصورات البيانية", evidence: "الإغلاق الإثباتي", proof: "التحقق من بصمة الملف والطابع الزمني", proofMechanism: "SHA-256 وOpenTimestamps", sha256Label: "بصمة SHA-256 للملف المصدر", missionReference: "مرجع المهمة", dateLabel: "تاريخ التقرير", scopeLabel: "النطاق / الإطار المرجعي", confidential: "سري — تداول محدود", footer: "e-META LABS SASU · تجميع تقرير HTML — V4.5.5", dsoUnit: "يوم", kpiAria: "مؤشرات الأداء الرئيسية" }
 }[language];
 
 const escapeHtml = (value) => String(value)
@@ -45,10 +45,12 @@ function sanitizeFormulaArtifacts(s) {
     .replace(/1\s*~?\s*(?:EUR|€)\s*=\s*655,957\s*~?\s*FCFA/gi, '1 € = 655,957 FCFA')
     .replace(/(\d[\d\s.,]*)\s{2,}(\d[\d\s.,]*\s*%)/g, '$1 × $2')
     .replace(/Μ€/g, "M€")
+    .replace(/(\d[\d\s.,]*)\s*M\s*E\b/gi, "$1 M€")
     .replace(/<{3,}\s*([^»\r\n]*?)\s*»/g, "« $1 »")
     .replace(/\bA\[\s*\(([^)\r\n]*)\)\s*\]/g, "($1)")
     .replace(/\$\s*\(\s*1\s*\\in\s*=\s*([^)\r\n$]*)\)/gi, "$1")
     .replace(/\$\s*\(\s*1\s*\\in\s*=/gi, "")
+    .replace(/\\epsilon\b/g, "€")
     .replace(/\\Delta\b/g, "Δ")
     .replace(/\\delta\b/g, "δ")
     .replace(/\\approx\b/g, "≈")
@@ -62,9 +64,9 @@ function sanitizeFormulaArtifacts(s) {
     .replace(/\^\s*\{\\circ\}\s*C\b/g, "°C")
     .replace(/\^\s*\\circ\s*C\b/g, "°C")
     .replace(/\^\s*\{?\s*\\circ\s*\}?\s*C\b/g, "°C")
-    .replace(/\\theta\b/g, "θ")
+    .replace(/\\theta\b/g, "0")
     .replace(/\\(?:left|right)\b/g, "")
-    .replace(/_\s*\{([^{}]*)\}/g, "_$1")
+    .replace(/_\s*\{([^{}]*)\}/g, "$1")
     .replace(/\bM\s*FCFA\b/gi, "M FCFA")
     .replace(/\b(m|k)\s*€/gi, (match, unit) => `${unit.toLowerCase() === "m" ? "M" : "k"}€`)
     .replace(/\b(m|k)\s*USD\b/gi, (match, unit) => `${unit.toLowerCase() === "m" ? "M" : "k"} USD`)
@@ -73,14 +75,13 @@ function sanitizeFormulaArtifacts(s) {
   do {
     previous = out;
     out = out
-      .replace(/_\s*\{([^{}]*)\}/g, "_$1")
+      .replace(/_\s*\{([^{}]*)\}/g, "$1")
       .replace(/\\(?:d?frac|tfrac)\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, "($1 / $2)")
       .replace(/\\(?!(?:d?frac|tfrac)\b)[a-zA-Z]+\s*\{([^{}]*)\}/g, "$1");
   } while (out !== previous && /\\[a-zA-Z]+\s*\{/.test(out));
   out = out
     .replace(/\$\$([\s\S]*?)\$\$/g, "$1")
-    .replace(/\$([^$\r\n]+)\$/g, (match, expression, offset, text) =>
-      /\d/.test(expression) && /\d/.test(text[offset + match.length] || "") ? match : expression)
+    .replace(/\$([^$\r\n]+)\$/g, "$1")
     .replace(/\\+[a-zA-Z]+/g, "")
     .replace(/~/g, " ")
     .replace(/\s*°\s*C\b/g, "°C")
@@ -348,6 +349,88 @@ const readMarkdownTable = (lines, startIndex) => {
   return { headings, bodyRows, nextIndex };
 };
 
+const markdownChapterNumber = (line) => {
+  const heading = line.match(/^\s{0,3}#{1,6}\s+(.+?)\s*#*\s*$/);
+  if (!heading) return null;
+  const title = heading[1].replace(/^\*\*|\*\*$/g, "").trim();
+  const number = title.match(/^(?:(?:chapter|chapitre|cap[ií]tulo)\s+)?0*(\d{1,2})(?:\.\d+)?(?:[.)\s:—–-]|$)/i);
+  return number ? Number(number[1]) : null;
+};
+
+const isRiskMatrix = (headings) => {
+  const labels = headings.map((heading) => ({
+    raw: String(heading).toLowerCase(),
+    key: normalizedKey(heading)
+  }));
+  const hasRisk = labels.some(({ raw, key }) =>
+    /risque|risk|riesgo|مخاطر/.test(raw) || /risque|risk|riesgo/.test(key));
+  const hasProbability = labels.some(({ raw, key }) =>
+    /احتمال|probabil|likelihood|chance/.test(raw) ||
+    /^(?:p|p\d+|probabilite|probability|probabilidad|likelihood|chance)$/.test(key));
+  const hasImpact = labels.some(({ raw, key }) =>
+    /تأثير|اثر|impact|severity|consequence/.test(raw) ||
+    /^(?:i|i\d+|impact|impacto|severity|consequence)$/.test(key));
+  return hasRisk && hasProbability && hasImpact;
+};
+
+const hardenCabinetTypographyAndTables = (markdown) => {
+  const lines = cleanText(markdown).replace(/\r\n?/g, "\n").split("\n");
+  const output = [];
+  const chapter13Matrices = new Set();
+  let chapterNumber = null;
+  for (let index = 0; index < lines.length;) {
+    const detectedChapter = markdownChapterNumber(lines[index]);
+    if (detectedChapter !== null) chapterNumber = detectedChapter;
+    const table = readMarkdownTable(lines, index);
+    if (!table) {
+      output.push(lines[index]);
+      index += 1;
+      continue;
+    }
+
+    if (chapterNumber === 13 && isRiskMatrix(table.headings)) {
+      const signature = JSON.stringify([
+        table.headings.map((cell) => cleanText(cell).normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase()),
+        table.bodyRows.map((row) => row.map((cell) => cleanText(cell).normalize("NFKC").replace(/\s+/g, " ").trim().toLowerCase()))
+      ]);
+      if (chapter13Matrices.has(signature)) {
+        index = table.nextIndex > index ? table.nextIndex : index + 1;
+        continue;
+      }
+      chapter13Matrices.add(signature);
+    }
+
+    output.push(`| ${table.headings.map((cell) => cleanText(cell).replace(/\s+/g, " ").trim()).join(" | ")} |`);
+    output.push(`| ${table.headings.map(() => "---").join(" | ")} |`);
+    for (const row of table.bodyRows) {
+      output.push(`| ${table.headings.map((_, column) => cleanText(row[column] || "").replace(/\s+/g, " ").trim()).join(" | ")} |`);
+    }
+    index = table.nextIndex > index ? table.nextIndex : index + 1;
+  }
+  return output.join("\n");
+};
+
+const appendSourceFingerprintToProofChapter = (markdown, fingerprint) => {
+  const sha256 = String(fingerprint || "").trim();
+  if (!/^[a-f\d]{64}$/i.test(sha256)) return markdown;
+  const lines = String(markdown || "").split("\n");
+  let headingIndex = lines.findIndex((line) =>
+    /^\s{0,3}#{1,6}\s+20[.,]3(?:\b|[.:—–\s])/i.test(line));
+  if (headingIndex < 0) {
+    headingIndex = lines.findIndex((line) =>
+      /^\s{0,3}#{1,6}\s+.*(?:dispositif probatoire|probatory|cierre probatorio|الإثبات)/i.test(line));
+  }
+  if (headingIndex < 0) return markdown;
+
+  const nextHeadingOffset = lines.slice(headingIndex + 1).findIndex((line) => /^\s{0,3}#{1,6}\s+/.test(line));
+  const sectionEnd = nextHeadingOffset < 0 ? lines.length : headingIndex + 1 + nextHeadingOffset;
+  if (lines.slice(headingIndex + 1, sectionEnd).some((line) => line.toLowerCase().includes(sha256.toLowerCase()))) {
+    return markdown;
+  }
+  lines.splice(headingIndex + 1, 0, `${locale.sha256Label} : ${sha256}`);
+  return lines.join("\n");
+};
+
 const extractMarkdownTables = (markdown) => {
   const lines = cleanText(markdown).replace(/\r\n?/g, "\n").split("\n");
   const tables = [];
@@ -376,7 +459,7 @@ const renderMarkdown = (markdown) => {
     const table = readMarkdownTable(lines, index);
     if (table) {
       closeList();
-      html.push("<div class=\"table-wrap\"><table><thead><tr>");
+      html.push("<div class=\"table-wrap\"><table class=\"cabinet-table\"><thead><tr>");
       html.push(table.headings.map((cell) => `<th>${inlineMarkdown(cell)}</th>`).join(""));
       html.push("</tr></thead><tbody>");
       for (const row of table.bodyRows) {
@@ -682,7 +765,10 @@ const title = escapeHtml(source.titre_rapport || source.mission_nom || locale.ti
 const reportDate = cleanText(source.date_rapport || source.date_generation || source.generated_at || source.created_at || new Date().toISOString().slice(0, 10));
 const reportScope = flattenText(source.perimetre_mission || source.perimetre || source.scope || source.secteur_nom || source.secteur_selectionne || source.secteur)
   .replace(/\s*\n\s*/g, " · ").trim() || locale.missing;
-const renderedReport = renderMarkdown(reportText);
+const hardenedReportText = hardenCabinetTypographyAndTables(reportText);
+const sourceFingerprint = source.empreinte_sha256 || response.empreinte_sha256 || findSourceValue(["empreinte_sha256", "sha256"]);
+const reportWithFingerprint = appendSourceFingerprintToProofChapter(hardenedReportText, sourceFingerprint);
+const renderedReport = renderMarkdown(reportWithFingerprint);
 const charts = chartDefinitions.map(renderChart).filter(Boolean).join("\n");
 const visualizations = charts
   ? `<section class="visualizations-section" aria-labelledby="visualizations-title"><h2 id="visualizations-title">${escapeHtml(locale.visualizations)}</h2><div class="charts">${charts}</div></section>`
@@ -715,7 +801,7 @@ h1{font-size:25pt;letter-spacing:-.02em;margin:0 0 2mm}h2{font-size:16pt;margin:
 .kpi,.kpi-card,.chart,.viz-card,.chart-card{break-inside:avoid;page-break-inside:avoid}.charts>.chart:nth-child(odd):last-child{grid-column:1/-1}
 .report{margin-top:8mm}.report p{margin:2.5mm 0}.report li{margin:1mm 0}.report blockquote{margin:3mm 0;padding:3mm 4mm;border-inline-start:2px solid var(--teal);background:var(--wash);break-inside:avoid;page-break-inside:avoid}
 .epistemic-box{margin:3mm 0;padding:3mm 4mm;border-inline-start:2px solid #71869a;background:#f5f7f8;break-inside:avoid;page-break-inside:avoid}.epistemic-box>strong{display:block;font-size:8pt;letter-spacing:.045em;text-transform:uppercase;margin-bottom:1mm}.epistemic-box--hypothesis{border-color:#9a751e;background:#fbf8ef}.epistemic-box--missing{border-color:#a34c43;background:#fbf3f2}.epistemic-box--recommendation{border-color:var(--teal);background:#f0f7f6}
-.table-wrap{overflow-x:auto;margin:4mm 0}table{border-collapse:collapse;width:100%;font-size:9pt;break-inside:avoid;page-break-inside:avoid}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}th,td{border:1px solid var(--line);padding:2mm 2.2mm;text-align:start;vertical-align:top}th{background:#e8eef1;color:#23394d;font-weight:700;text-align:start}td.numeric{direction:ltr;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.total-row td{font-weight:700;background:#f1f5f6;border-top:1.5px solid #9aabb7}
+.table-wrap{overflow-x:auto;margin:4mm 0;break-inside:avoid;page-break-inside:avoid}table.cabinet-table{border-collapse:collapse;width:100%;font-size:9pt;break-inside:avoid;page-break-inside:avoid}table.cabinet-table thead{display:table-header-group}table.cabinet-table tr{break-inside:avoid;page-break-inside:avoid}table.cabinet-table th,table.cabinet-table td{border:1px solid var(--line);padding:2mm 2.2mm;text-align:start;vertical-align:top}table.cabinet-table th{background:#e8eef1;color:#23394d;font-weight:700;text-align:start}table.cabinet-table td.numeric{direction:ltr;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}table.cabinet-table .total-row td{font-weight:700;background:#f1f5f6;border-top:1.5px solid #9aabb7}
 .evidence{margin-top:9mm;padding:4mm;border:1px solid var(--line);background:#f7f9fa;break-inside:avoid;page-break-inside:avoid}.evidence h2{margin:0 0 2mm}.evidence a{color:#086b67;font-weight:700;overflow-wrap:anywhere}footer{margin-top:7mm;padding-top:3mm;border-top:1px solid var(--line);font-size:8pt;color:var(--muted)}
 @media(max-width:700px){.page{padding:22px 14px}.report-meta{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.charts{grid-template-columns:1fr}}
 @media print{body{background:#fff}.page{max-width:none;padding:0}.table-wrap{overflow:visible}.kpi,.kpi-card,.chart,.viz-card,.chart-card,table,.epistemic-box,.report-header,.evidence{break-inside:avoid;page-break-inside:avoid}a{color:inherit;text-decoration:none}}
