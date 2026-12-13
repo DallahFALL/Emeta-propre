@@ -17,6 +17,7 @@ const flattenText = (value) => {
   return "";
 };
 const missionContextText = flattenText(source.mission_contexte);
+const sourceChartData = source.chart_data && typeof source.chart_data === "object" ? source.chart_data : {};
 
 const rawLanguage = String(source.langue || source.langue_dossier || "FR").trim().toUpperCase();
 const language = /^AR(?:-|$)/.test(rawLanguage) ? "AR-RTL" :
@@ -41,10 +42,10 @@ function sanitizeFormulaArtifacts(s) {
   out = out
     .replace(/ΝΙΝΕΑ/g, 'NINEA')
     .replace(/\b20,([123])\b/g, '20.$1')
-    .replace(/1\s*~?\s*EUR\s*=\s*655,957\s*~?\s*FCFA/gi, '1 € = 655,957 FCFA')
+    .replace(/1\s*~?\s*(?:EUR|€)\s*=\s*655,957\s*~?\s*FCFA/gi, '1 € = 655,957 FCFA')
     .replace(/(\d[\d\s.,]*)\s{2,}(\d[\d\s.,]*\s*%)/g, '$1 × $2')
     .replace(/Μ€/g, "M€")
-    .replace(/<{3,}\s*(sans réserve)\s*»/gi, "« $1 »")
+    .replace(/<{3,}\s*([^»\r\n]*?)\s*»/g, "« $1 »")
     .replace(/\bA\[\s*\(([^)\r\n]*)\)\s*\]/g, "($1)")
     .replace(/\$\s*\(\s*1\s*\\in\s*=\s*([^)\r\n$]*)\)/gi, "$1")
     .replace(/\$\s*\(\s*1\s*\\in\s*=/gi, "")
@@ -60,20 +61,31 @@ function sanitizeFormulaArtifacts(s) {
     .replace(/\\(?:rightarrow|to)\b/g, "→")
     .replace(/\^\s*\{\\circ\}\s*C\b/g, "°C")
     .replace(/\^\s*\\circ\s*C\b/g, "°C")
+    .replace(/\^\s*\{?\s*\\circ\s*\}?\s*C\b/g, "°C")
     .replace(/\\theta\b/g, "θ")
-    .replace(/\\(?:left|right)\b/g, "");
+    .replace(/\\(?:left|right)\b/g, "")
+    .replace(/_\s*\{([^{}]*)\}/g, "_$1")
+    .replace(/\bM\s*FCFA\b/gi, "M FCFA")
+    .replace(/\b(m|k)\s*€/gi, (match, unit) => `${unit.toLowerCase() === "m" ? "M" : "k"}€`)
+    .replace(/\b(m|k)\s*USD\b/gi, (match, unit) => `${unit.toLowerCase() === "m" ? "M" : "k"} USD`)
+    .replace(/(\d)\s*[xX]\s*(?=\d)/g, "$1 × ");
   let previous;
   do {
     previous = out;
     out = out
+      .replace(/_\s*\{([^{}]*)\}/g, "_$1")
       .replace(/\\(?:d?frac|tfrac)\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, "($1 / $2)")
       .replace(/\\(?!(?:d?frac|tfrac)\b)[a-zA-Z]+\s*\{([^{}]*)\}/g, "$1");
   } while (out !== previous && /\\[a-zA-Z]+\s*\{/.test(out));
-  return out
-    .replace(/1\s*~?\s*EUR\s*=\s*[^;\n|<]*/gi, "0")
-    .replace(/\$([^$\r\n]+)\$/g, "$1")
+  out = out
+    .replace(/\$\$([\s\S]*?)\$\$/g, "$1")
+    .replace(/\$([^$\r\n]+)\$/g, (match, expression, offset, text) =>
+      /\d/.test(expression) && /\d/.test(text[offset + match.length] || "") ? match : expression)
     .replace(/\\+[a-zA-Z]+/g, "")
-    .replace(/~/g, " ");
+    .replace(/~/g, " ")
+    .replace(/\s*°\s*C\b/g, "°C")
+    .replace(/[ \t]{2,}/g, " ");
+  return out;
 }
 
 const cleanText = (value) => sanitizeFormulaArtifacts(value);
@@ -153,6 +165,14 @@ const kpiDefinitions = [
   { key: "netResult", label: locale.kpis[2], aliases: ["resultat_net", "résultat_net", "net_income", "net_result"], textAliases: ["résultat net", "net result", "net income", "resultado neto", "صافي النتيجة"] },
   { key: "dso", label: locale.kpis[3], aliases: ["dso", "dso_jours", "delai_paiement_clients"], textAliases: ["DSO", "délai de paiement clients", "délai moyen de recouvrement", "days sales outstanding", "average collection period", "días de ventas pendientes", "plazo medio de cobro", "أيام التحصيل"] }
 ];
+const findChartKpiValue = (definition) => {
+  const entries = Array.isArray(sourceChartData.indicators) ? sourceChartData.indicators : [];
+  const aliases = new Set([definition.key, definition.label, ...definition.aliases, ...definition.textAliases].map(normalizedKey));
+  const entry = entries.find((candidate) =>
+    candidate && aliases.has(normalizedKey(candidate.label || candidate.name || candidate.metric || ""))
+  );
+  return entry ? entry.value ?? entry.amount ?? null : null;
+};
 const kpis = kpiDefinitions.map((definition) => {
   const structuredValue = findSourceValue(definition.aliases);
   const textValue = definition.key === "ebe"
@@ -161,7 +181,7 @@ const kpis = kpiDefinitions.map((definition) => {
       ? findTextDsoValue() || findTextValue(definition.textAliases)
     : findTextValue(definition.textAliases);
   const value = structuredValue == null || structuredValue === ""
-    ? textValue
+    ? textValue ?? findChartKpiValue(definition)
     : structuredValue;
   const displayValue = definition.key === "dso" && value != null && value !== ""
     ? (() => {
@@ -184,7 +204,7 @@ const inlineMarkdown = (input) => {
 };
 
 const isNumericTableCell = (value) => {
-  const cell = cleanText(value).replace(/[*`]/g, "").trim();
+  const cell = cleanText(value).replace(/[*`]/g, "").trim().replace(/[.;,:!?]+$/, "");
   return /^(?:(?:€|\$|FCFA|XOF)\s*)?[+\-−]?\s*\d[\d\s\u00a0.,]*(?:\s*(?:(?:Mds?|Md|M|k)\s*)?(?:M\s*FCFA|FCFA|XOF|M€|k€|EUR|€|M\s*USD|k\s*USD|USD|AED|MAD|GBP|%|jours?|j|days?|días?|x))?$/i.test(cell);
 };
 
@@ -193,27 +213,95 @@ const isTotalTableRow = (row) => {
   return /^(?:(?:grand|overall)\s+)?(?:total(?: général)?|sous[- ]total|résultat(?: net)?(?: consolidé)?|resultat(?: net)?(?: consolidé)?|result(?: net)?(?: consolidated)?|net income|net result)\b/i.test(label);
 };
 
-const splitTableRow = (line) => line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cell.trim());
+const splitTableRow = (line) => {
+  let text = line.trim();
+  if (text.startsWith("|")) text = text.slice(1);
+  if (text.endsWith("|") && !text.endsWith("\\|")) text = text.slice(0, -1);
+  const cells = [];
+  let cell = "";
+  for (let index = 0; index < text.length; index += 1) {
+    if (text[index] === "\\" && text[index + 1] === "|") {
+      cell += "|";
+      index += 1;
+    } else if (text[index] === "|") {
+      cells.push(cell.trim());
+      cell = "";
+    } else {
+      cell += text[index];
+    }
+  }
+  cells.push(cell.trim());
+  return cells;
+};
 const parseRow = splitTableRow;
-const isTableRowStart = (line) => /^\s*\|/.test(line);
-const isTableRowEnd = (line) => /\|\s*$/.test(line);
+const isTableRowStart = (line) => /\|/.test(line) && !isTableSeparator(line);
+const isTableRowEnd = (line) => /\|\s*$/.test(line) && !/\\\|\s*$/.test(line);
 const isTableSeparator = (line) => /^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(line);
 const isPunctuationNoise = (line) => !line.trim() || !/[\p{L}\p{N}]/u.test(line);
 
-const readMarkdownRow = (lines, startIndex) => {
-  if (startIndex >= lines.length || !isTableRowStart(lines[startIndex])) return null;
+const hasPipeAhead = (lines, startIndex, maxLines = 12) => {
+  for (let index = startIndex, scanned = 0; index < lines.length && scanned < maxLines; index += 1) {
+    const candidate = lines[index].trim();
+    if (!candidate) continue;
+    if (/^(?:#{1,6}\s|[-*+]\s|>\s)/.test(candidate)) return false;
+    if (/\|/.test(candidate)) return true;
+    scanned += 1;
+  }
+  return false;
+};
+
+const readMarkdownRow = (lines, startIndex, expectedColumns = 0) => {
+  if (startIndex >= lines.length) return null;
+  if (!isTableRowStart(lines[startIndex]) &&
+    (!expectedColumns || !hasPipeAhead(lines, startIndex + 1, 3))) return null;
   let text = lines[startIndex].trim();
   let nextIndex = startIndex + 1;
-  while (!isTableRowEnd(text) && nextIndex < lines.length) {
+  while (nextIndex < lines.length) {
+    if (isTableRowEnd(text)) return { text, nextIndex };
     const continuation = lines[nextIndex].trim();
-    if (continuation && /^(?:#{1,6}\s|[-*+]\s|>\s)/.test(continuation)) return null;
-    if (continuation.startsWith("|") && isTableRowEnd(continuation)) {
-      return { text: `${text} |`, nextIndex };
+    if (!continuation) {
+      let followingIndex = nextIndex + 1;
+      while (followingIndex < lines.length && !lines[followingIndex].trim()) followingIndex += 1;
+      const followingLine = followingIndex < lines.length ? lines[followingIndex].trim() : "";
+      if (isTableSeparator(followingLine) ||
+        (expectedColumns && splitTableRow(text).length >= expectedColumns && isTableRowStart(followingLine))) {
+        return { text, nextIndex: followingIndex };
+      }
+      if (expectedColumns && splitTableRow(text).length >= expectedColumns) {
+        const lineAfterContinuation = followingIndex + 1 < lines.length ? lines[followingIndex + 1].trim() : "";
+        if (followingLine && !/\|/.test(followingLine) && /\|/.test(lineAfterContinuation)) {
+          nextIndex += 1;
+          continue;
+        }
+        return { text, nextIndex, endedAtBlank: true };
+      }
+      nextIndex += 1;
+      continue;
     }
+    if (/^(?:#{1,6}\s|[-*+]\s|>\s)/.test(continuation) || isTableSeparator(continuation)) {
+      return { text, nextIndex };
+    }
+    if (!expectedColumns && isTableRowStart(continuation) &&
+      splitTableRow(text).length >= 2 && splitTableRow(continuation).length >= 2) {
+      return { text, nextIndex };
+    }
+    if (expectedColumns && isTableRowStart(continuation) &&
+      splitTableRow(continuation).length >= expectedColumns &&
+      (continuation.startsWith("|") || splitTableRow(text).length >= expectedColumns)) {
+      return { text, nextIndex };
+    }
+    if (expectedColumns && splitTableRow(text).length >= expectedColumns &&
+      !/\|/.test(continuation)) {
+      const followingLine = nextIndex + 1 < lines.length ? lines[nextIndex + 1].trim() : "";
+      if (!/\|/.test(followingLine)) return { text, nextIndex };
+    }
+    let continuationContent = continuation.replace(/^\|/, "");
+    if (isTableRowEnd(continuation)) continuationContent = continuationContent.replace(/\|\s*$/, "");
     nextIndex += 1;
-    if (continuation) text += ` ${continuation}`;
+    text += ` ${continuationContent}`;
+    if (isTableRowEnd(continuation) && (!expectedColumns || splitTableRow(text).length >= expectedColumns)) text += " |";
   }
-  return isTableRowEnd(text) ? { text, nextIndex } : null;
+  return { text, nextIndex };
 };
 
 const skipBlankLines = (lines, index) => {
@@ -226,19 +314,29 @@ const readMarkdownTable = (lines, startIndex) => {
   const header = readMarkdownRow(lines, startIndex);
   if (!header) return null;
   const separatorIndex = skipBlankLines(lines, header.nextIndex);
-  const separator = readMarkdownRow(lines, separatorIndex);
-  if (!separator || !isTableSeparator(separator.text)) return null;
-
   const headings = parseRow(header.text);
+  const hasSeparator = separatorIndex < lines.length && isTableSeparator(lines[separatorIndex]);
+  const firstBodyIndex = hasSeparator ? separatorIndex + 1 : separatorIndex;
+  if (!hasSeparator) {
+    const firstBodyRow = readMarkdownRow(lines, firstBodyIndex, headings.length);
+    if (!firstBodyRow || isTableSeparator(firstBodyRow.text)) return null;
+  }
   const bodyRows = [];
-  let nextIndex = separator.nextIndex;
+  let nextIndex = firstBodyIndex;
   while (nextIndex < lines.length) {
     nextIndex = skipBlankLines(lines, nextIndex);
     if (nextIndex >= lines.length) break;
-    const row = readMarkdownRow(lines, nextIndex);
+    const row = readMarkdownRow(lines, nextIndex, headings.length);
     if (!row) break;
+    if (row.endedAtBlank) {
+      const parsedCells = parseRow(row.text);
+      const isEmptyOrNoiseRow = parsedCells.every((cell) => !cell.replace(/[*`~_|\-–—()[\]]/g, "").trim());
+      if (!isEmptyOrNoiseRow) bodyRows.push(parsedCells);
+      return { headings, bodyRows, nextIndex: row.nextIndex };
+    }
     const followingIndex = skipBlankLines(lines, row.nextIndex);
-    const followingRow = readMarkdownRow(lines, followingIndex);
+    if (followingIndex < lines.length && isTableSeparator(lines[followingIndex])) break;
+    const followingRow = readMarkdownRow(lines, followingIndex, headings.length);
     if (followingRow && isTableSeparator(followingRow.text)) break;
     if (!isTableSeparator(row.text)) {
       const parsedCells = parseRow(row.text);
@@ -343,7 +441,7 @@ const renderMarkdown = (markdown) => {
   return html.join("\n");
 };
 
-const chartData = source.chart_data && typeof source.chart_data === "object" ? source.chart_data : {};
+const chartData = sourceChartData;
 const chartDefinitions = [
   { key: "indicators", title: { FR: "Indicateurs documentés", EN: "Documented indicators", ES: "Indicadores documentados", "AR-RTL": "المؤشرات الموثقة" }[language], kind: "bars" },
   { key: "maturity", title: { FR: "Score de maturité", EN: "Maturity score", ES: "Puntuación de madurez", "AR-RTL": "درجة النضج" }[language], kind: "gauge" },
@@ -460,7 +558,21 @@ const findTextAllocationValues = () => {
 
 const readChartValues = (key) => {
   let values = Array.isArray(chartData[key]) ? chartData[key] : null;
-  if (key === "maturity") {
+  if (key === "indicators") {
+    const extractedKpis = kpis.map((kpi) => {
+      const numeric = parseChartNumber(kpi.value);
+      return Number.isFinite(numeric) ? { label: kpi.label, value: numeric } : null;
+    }).filter(Boolean);
+    const additionalValues = (values || []).filter((entry) => {
+      if (!entry || !Number.isFinite(parseChartNumber(entry.value))) return false;
+      const label = normalizedKey(entry.label || entry.name || entry.metric || "");
+      return !kpiDefinitions.some((definition) =>
+        [definition.key, definition.label, ...definition.aliases, ...definition.textAliases]
+          .some((alias) => normalizedKey(alias) === label)
+      );
+    });
+    values = [...extractedKpis, ...additionalValues];
+  } else if (key === "maturity") {
     const aliases = ["score_maturite", "maturity_score", "score_actuel", "indice_maturite"];
     const textAliases = ["score de maturité", "score maturité", "maturity score", "maturité", "maturity", "puntuación de madurez", "índice de madurez", "درجة النضج", "معدل النضج"];
     const chartScores = (values || []).filter((entry) => entry && Number.isFinite(parseChartNumber(entry.value)));
@@ -484,19 +596,23 @@ const readChartValues = (key) => {
     } else {
       values = [];
     }
-  } else if (!values || !values.length) {
-    if (key === "indicators") {
-      values = kpis.map((kpi) => {
-        const numeric = parseChartNumber(kpi.value);
-        return Number.isFinite(numeric) ? { label: kpi.label, value: numeric } : null;
-      }).filter(Boolean);
-    } else if (key === "trend") {
-      values = findTextTrendValues();
-    } else if (key === "risks") {
-      values = findTextRiskValues();
-    } else if (key === "allocation") {
-      values = findTextAllocationValues();
+  } else if (key === "trend") {
+    const validValues = (values || []).filter((entry) => entry && Number.isFinite(parseChartNumber(entry.value)));
+    if (validValues.length < 2) {
+      const textValues = findTextTrendValues();
+      values = textValues.length >= 2 ? textValues : validValues;
+    } else {
+      values = validValues;
     }
+  } else if (key === "risks") {
+    const validValues = (values || []).filter((entry) =>
+      entry && Number.isFinite(parseChartNumber(entry.likelihood == null ? entry.x : entry.likelihood)) &&
+      Number.isFinite(parseChartNumber(entry.impact == null ? entry.y : entry.impact))
+    );
+    values = validValues.length ? validValues : findTextRiskValues();
+  } else if (key === "allocation") {
+    const validValues = (values || []).filter((entry) => entry && Number.isFinite(parseChartNumber(entry.value)));
+    values = validValues.length ? validValues : findTextAllocationValues();
   }
   if (!Array.isArray(values)) return [];
   if (key === "risks") {
@@ -514,8 +630,9 @@ const svgText = (text, x, y, anchor) =>
 
 const renderChart = (definition) => {
   const values = readChartValues(definition.key).slice(0, 6);
+  if (!values.length || (definition.kind === "line" && values.length < 2)) return "";
+  if (definition.kind === "donut" && values.every((entry) => Number(entry.value) <= 0)) return "";
   const title = escapeHtml(definition.title);
-  const emptyLabel = escapeHtml(language === "FR" ? "Données non documentées" : language === "ES" ? "Datos no documentados" : language === "AR-RTL" ? "البيانات غير موثقة" : "Data not documented");
   let graphic = "";
   if (values.length && definition.kind === "bars") {
     const maximum = Math.max(...values.map((entry) => Math.abs(Number(entry.value))), 1);
@@ -534,12 +651,11 @@ const renderChart = (definition) => {
     const points = values.map((entry, index) => {
       const x = 70 + (values.length === 1 ? 0 : index * 360 / (values.length - 1));
       const y = 170 - ((Number(entry.value) - min) / (max - min || 1)) * 112;
-      return `${x},${y.toFixed(1)}`;
-    }).join(" ");
-    graphic = `<polyline points="${points}" fill="none" stroke="#13b8a6" stroke-width="4"/>${points.split(" ").map((point) => {
-      const [x, y] = point.split(",");
-      return `<circle cx="${x}" cy="${y}" r="5" fill="#0a192f"/>`;
-    }).join("")}`;
+      return { x, y };
+    });
+    graphic = `<polyline points="${points.map((point) => `${point.x},${point.y.toFixed(1)}`).join(" ")}" fill="none" stroke="#13b8a6" stroke-width="4"/>${points.map((point, index) =>
+      `<circle cx="${point.x}" cy="${point.y.toFixed(1)}" r="5" fill="#0a192f"/>${svgText(normalizeNumber(values[index].value), point.x, Math.max(42, point.y - 10))}${svgText(values[index].label || "", point.x, 205)}`
+    ).join("")}`;
   } else if (values.length && definition.kind === "scatter") {
     graphic = values.map((entry, index) => {
       const x = 70 + Math.max(0, Math.min(100, Number(entry.likelihood || entry.x || 0))) * 3.6;
@@ -557,7 +673,7 @@ const renderChart = (definition) => {
       return segment;
     }).join("");
   }
-  if (!graphic) graphic = `<rect x="58" y="58" width="384" height="108" rx="10" fill="#f3f6f8"/>${svgText(emptyLabel, 250, 116)}`;
+  if (!graphic) return "";
   return `<figure class="chart"><figcaption>${title}</figcaption><svg viewBox="0 0 500 220" role="img" aria-label="${title}" direction="ltr" style="direction:ltr">${svgText(definition.title, 250, 25)}${graphic}</svg></figure>`;
 };
 
@@ -567,7 +683,10 @@ const reportDate = cleanText(source.date_rapport || source.date_generation || so
 const reportScope = flattenText(source.perimetre_mission || source.perimetre || source.scope || source.secteur_nom || source.secteur_selectionne || source.secteur)
   .replace(/\s*\n\s*/g, " · ").trim() || locale.missing;
 const renderedReport = renderMarkdown(reportText);
-const charts = chartDefinitions.map(renderChart).join("\n");
+const charts = chartDefinitions.map(renderChart).filter(Boolean).join("\n");
+const visualizations = charts
+  ? `<section class="visualizations-section" aria-labelledby="visualizations-title"><h2 id="visualizations-title">${escapeHtml(locale.visualizations)}</h2><div class="charts">${charts}</div></section>`
+  : "";
 const kpiCards = kpis.map((kpi) => `<article class="kpi"><div class="kpi-label">${escapeHtml(kpi.label)}</div><div class="kpi-value">${escapeHtml(kpi.value)}</div></article>`).join("\n");
 const htmlContent = `<!doctype html>
 <html lang="${locale.lang}" dir="${locale.dir}" data-languages="FR,EN,ES,AR-RTL">
@@ -605,7 +724,7 @@ h1{font-size:25pt;letter-spacing:-.02em;margin:0 0 2mm}h2{font-size:16pt;margin:
 <body><main class="page">
 <header class="report-header"><div class="brand">e-META LABS</div><h1>${title}</h1><p class="subtitle">${escapeHtml(locale.subtitle)}</p><div class="report-meta"><div><span class="meta-label">${escapeHtml(locale.missionReference)}</span><strong>${escapeHtml(missionReference || locale.missing)}</strong></div><div><span class="meta-label">${escapeHtml(locale.dateLabel)}</span><strong>${escapeHtml(reportDate)}</strong></div><div><span class="meta-label">${escapeHtml(locale.scopeLabel)}</span><strong>${escapeHtml(reportScope)}</strong></div></div><p class="confidentiality">${escapeHtml(locale.confidential)}</p></header>
 <section class="kpis" aria-label="${escapeHtml(locale.kpiAria)}">${kpiCards}</section>
-<section class="visualizations-section" aria-labelledby="visualizations-title"><h2 id="visualizations-title">${escapeHtml(locale.visualizations)}</h2><div class="charts">${charts}</div></section>
+${visualizations}
 <article class="report">${renderedReport}</article>
 <section class="evidence"><h2>${escapeHtml(locale.evidence)}</h2><p>${escapeHtml(locale.proof)} — ${escapeHtml(locale.proofMechanism)}.</p><a href="https://e-metalabs.com/tracker.html" rel="noopener noreferrer">https://e-metalabs.com/tracker.html</a></section>
 <footer>${escapeHtml(locale.footer)}</footer>
