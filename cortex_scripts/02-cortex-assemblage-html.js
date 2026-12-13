@@ -47,25 +47,32 @@ function sanitizeFormulaArtifacts(s) {
     .replace(/<{3,}\s*(sans réserve)\s*»/gi, "« $1 »")
     .replace(/\bA\[\s*\(([^)\r\n]*)\)\s*\]/g, "($1)")
     .replace(/\$\s*\(\s*1\s*\\in\s*=\s*([^)\r\n$]*)\)/gi, "$1")
-    .replace(/\$\s*\(\s*1\s*\\in\s*=/gi, "");
-  const sanitizeMathExpression = (formula) => String(formula)
-    .replace(/\\times\b/g, " × ")
-    .replace(/\\div\b/g, " ÷ ")
-    .replace(/\\le\b/g, " ≤ ")
-    .replace(/\\ge\b/g, " ≥ ")
-    .replace(/\^\s*\{\\circ\}\s*C/g, "°C")
-    .replace(/~/g, " ")
-    .replace(/\s+/g, " ")
-    .trim();
-  return out
-    .replace(/\$([^$\r\n]+)\$/g, (match, formula) => sanitizeMathExpression(formula))
+    .replace(/\$\s*\(\s*1\s*\\in\s*=/gi, "")
+    .replace(/\\Delta\b/g, "Δ")
+    .replace(/\\delta\b/g, "δ")
+    .replace(/\\approx\b/g, "≈")
+    .replace(/\\neq\b/g, "≠")
+    .replace(/\\pm\b/g, "±")
+    .replace(/\\leq?\b/g, "≤")
+    .replace(/\\geq?\b/g, "≥")
     .replace(/\\times\b/g, "×")
     .replace(/\\div\b/g, "÷")
-    .replace(/\\le\b/g, "≤")
-    .replace(/\\ge\b/g, "≥")
-    .replace(/\^\s*\{\\circ\}\s*C/g, "°C")
-    .replace(/\\(?:left|right|theta)\b/g, "0")
+    .replace(/\\(?:rightarrow|to)\b/g, "→")
+    .replace(/\^\s*\{\\circ\}\s*C\b/g, "°C")
+    .replace(/\^\s*\\circ\s*C\b/g, "°C")
+    .replace(/\\theta\b/g, "θ")
+    .replace(/\\(?:left|right)\b/g, "");
+  let previous;
+  do {
+    previous = out;
+    out = out
+      .replace(/\\(?:d?frac|tfrac)\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, "($1 / $2)")
+      .replace(/\\(?!(?:d?frac|tfrac)\b)[a-zA-Z]+\s*\{([^{}]*)\}/g, "$1");
+  } while (out !== previous && /\\[a-zA-Z]+\s*\{/.test(out));
+  return out
     .replace(/1\s*~?\s*EUR\s*=\s*[^;\n|<]*/gi, "0")
+    .replace(/\$([^$\r\n]+)\$/g, "$1")
+    .replace(/\\+[a-zA-Z]+/g, "")
     .replace(/~/g, " ");
 }
 
