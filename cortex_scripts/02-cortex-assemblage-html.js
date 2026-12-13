@@ -110,11 +110,14 @@ const findSourceValue = (aliases) => {
 
 const fallbackText = cleanText([missionContextText, reportText].filter(Boolean).join("\n"));
 const escapeRegExp = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-const findTextValue = (aliases) => {
+const metricNumberPattern = "[-+]?\\d(?:[\\d\\s\\u00a0.,]*\\d)?(?:\\s*(?:(?:Mds?|Md|M|k)\\s*)?(?:M\\s*FCFA|FCFA|XOF|M€|k€|EUR|€|M\\s*USD|k\\s*USD|USD|AED|MAD|GBP|%|jours?|days?|días?))?";
+const findTextValue = (aliases, options = {}) => {
   const labelPattern = aliases.map(escapeRegExp).join("|");
-  const numberPattern = "[-+]?\\d(?:[\\d\\s\\u00a0.,]*\\d)?(?:\\s*(?:(?:Mds?|Md|M|k)\\s*)?(?:M\\s*FCFA|FCFA|XOF|M€|k€|EUR|€|M\\s*USD|k\\s*USD|USD|AED|MAD|GBP|%|jours?|days?|días?))?";
+  const qualifierPattern = options.requireRealized
+    ? "\\s+(?:(?:20\\d{2})\\s+)?(?:r[ée]alis[ée]|realized|realised|actual|realizado|realizada)(?:\\s+(?:en|pour|in|for))?(?:\\s+20\\d{2})?"
+    : "";
   const metricPattern = new RegExp(
-    `(?:${labelPattern})\\s*(?:[:=|]\\s*|(?:is|are|was|were|est|s'élève à|atteint|totalise|se monte à|asciende a|equivale a)\\s+)?(${numberPattern})`,
+    `(?:${labelPattern})\\s*${qualifierPattern}\\s*(?:[:=|]\\s*|(?:is|are|was|were|est|s'élève à|atteint|totalise|se monte à|asciende a|equivale a)\\s+)?(${metricNumberPattern})`,
     "i"
   );
   const lines = fallbackText.split(/\r?\n/);
@@ -128,15 +131,18 @@ const findTextValue = (aliases) => {
 };
 
 const kpiDefinitions = [
-  { label: locale.kpis[0], aliases: ["ca_ht", "chiffre_affaires_ht", "revenue_ex_tax", "turnover_ex_vat"], textAliases: ["CA HT", "chiffre d'affaires HT", "revenus hors taxes", "revenue ex tax", "turnover ex vat", "ingresos sin impuestos", "الإيرادات قبل الضريبة"] },
-  { label: locale.kpis[1], aliases: ["ebe", "ebitda", "excédent_brut_exploitation"], textAliases: ["EBE", "EBITDA", "excédent brut d'exploitation", "earnings before interest taxes depreciation amortization", "الأرباح قبل الفوائد والضرائب والاستهلاك والإهلاك"] },
-  { label: locale.kpis[2], aliases: ["resultat_net", "résultat_net", "net_income", "net_result"], textAliases: ["résultat net", "net result", "net income", "resultado neto", "صافي النتيجة"] },
-  { label: locale.kpis[3], aliases: ["dso", "dso_jours", "delai_paiement_clients"], textAliases: ["DSO", "délai de paiement clients", "days sales outstanding", "días de ventas pendientes", "أيام التحصيل"] }
+  { key: "revenue", label: locale.kpis[0], aliases: ["ca_ht", "chiffre_affaires_ht", "revenue_ex_tax", "turnover_ex_vat"], textAliases: ["CA HT", "chiffre d'affaires HT", "chiffre d'affaires hors taxes", "revenus hors taxes", "revenue ex tax", "turnover ex vat", "ingresos sin impuestos", "الإيرادات قبل الضريبة"] },
+  { key: "ebe", label: locale.kpis[1], aliases: ["ebe", "ebitda", "excédent_brut_exploitation"], textAliases: ["EBE", "EBITDA", "excédent brut d'exploitation", "earnings before interest taxes depreciation amortization", "الأرباح قبل الفوائد والضرائب والاستهلاك والإهلاك"] },
+  { key: "netResult", label: locale.kpis[2], aliases: ["resultat_net", "résultat_net", "net_income", "net_result"], textAliases: ["résultat net", "net result", "net income", "resultado neto", "صافي النتيجة"] },
+  { key: "dso", label: locale.kpis[3], aliases: ["dso", "dso_jours", "delai_paiement_clients"], textAliases: ["DSO", "délai de paiement clients", "délai moyen de recouvrement", "days sales outstanding", "average collection period", "días de ventas pendientes", "plazo medio de cobro", "أيام التحصيل"] }
 ];
 const kpis = kpiDefinitions.map((definition) => {
   const structuredValue = findSourceValue(definition.aliases);
+  const textValue = definition.key === "ebe"
+    ? findTextValue(definition.textAliases, { requireRealized: true }) || findTextValue(definition.textAliases)
+    : findTextValue(definition.textAliases);
   const value = structuredValue == null || structuredValue === ""
-    ? findTextValue(definition.textAliases)
+    ? textValue
     : structuredValue;
   return { label: definition.label, value: value == null ? locale.missing : normalizeNumber(value) };
 });
@@ -504,16 +510,17 @@ const htmlContent = `<!doctype html>
 <style>
 :root{color-scheme:light;--ink:#0a192f;--teal:#13b8a6;--muted:#607184;--line:#dce5eb;--paper:#fff}
 *{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:var(--ink);font:15px/1.6 Arial,Helvetica,sans-serif;direction:${locale.dir}}
-.page{max-width:1100px;margin:0 auto;padding:36px 28px;background:var(--paper)}header{border-bottom:3px solid var(--teal);padding-bottom:20px;margin-bottom:24px}
+.page{max-width:1100px;margin:0 auto;padding:36px 28px;background:var(--paper)}header{border-bottom:3px solid var(--teal);padding-bottom:16px;margin-bottom:16px}
 h1,h2,h3{line-height:1.25;color:var(--ink)}h1{font-size:30px;margin:0 0 8px}h2{font-size:21px;margin:30px 0 14px}h3{font-size:17px}
 .subtitle,.kpi-label,.chart figcaption{color:var(--muted)}.locale-tag{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:3px 10px;font-size:12px;margin:0 4px 12px 0}
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:24px 0}.kpi{border:1px solid var(--line);border-top:3px solid var(--teal);border-radius:8px;padding:14px;background:#fff}.kpi-label{font-size:12px}.kpi-value{font-size:21px;font-weight:700;margin-top:8px;overflow-wrap:anywhere}
-.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.chart{border:1px solid var(--line);border-radius:8px;margin:0;padding:12px;min-width:0}.chart figcaption{font-weight:700;padding:2px 6px 8px}.chart svg{display:block;width:100%;height:auto}.chart text{font:12px Arial,Helvetica,sans-serif;fill:var(--ink)}
-.report{margin-top:28px}.report p{margin:8px 0}.report li{margin:4px 0}.report blockquote{margin:12px 0;padding:10px 16px;border-inline-start:3px solid var(--teal);background:#f3f6f8}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}.kpi{border:1px solid var(--line);border-top:3px solid var(--teal);border-radius:8px;padding:14px;background:#fff}.kpi-label{font-size:12px}.kpi-value{font-size:21px;font-weight:700;margin-top:8px;overflow-wrap:anywhere}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.chart{border:1px solid var(--line);border-radius:8px;margin:0;padding:12px;min-width:0}.chart figcaption{font-weight:700;padding:2px 6px 8px}.chart svg{display:block;width:100%;height:auto}.chart text{font:12px Arial,Helvetica,sans-serif;fill:var(--ink)}
+.kpi,.kpi-card,.chart,.viz-card,.chart-card{break-inside:avoid;page-break-inside:avoid}.charts>.chart:nth-child(odd):last-child{grid-column:1/-1}
+.report{margin-top:22px}.report p{margin:8px 0}.report li{margin:4px 0}.report blockquote{margin:12px 0;padding:10px 16px;border-inline-start:3px solid var(--teal);background:#f3f6f8}
 .table-wrap{overflow-x:auto;margin:14px 0}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid var(--line);padding:8px;text-align:start;vertical-align:top}th{background:#edf4f6}
 .evidence{margin-top:32px;padding:18px;border:1px solid var(--line);border-radius:8px;background:#f8fafb}.evidence a{color:#087f76;font-weight:700;overflow-wrap:anywhere}footer{margin-top:24px;padding-top:12px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
 @media(max-width:700px){.page{padding:22px 14px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.charts{grid-template-columns:1fr}}
-@media print{body{background:#fff}.page{max-width:none;padding:0}.chart,.kpi,table{break-inside:avoid}}
+@media print{body{background:#fff}.page{max-width:none;padding:0}.kpi,.kpi-card,.chart,.viz-card,.chart-card,table{break-inside:avoid;page-break-inside:avoid}}
 </style>
 </head>
 <body><main class="page">
