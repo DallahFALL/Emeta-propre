@@ -10,6 +10,13 @@ const reportText = String(
   response.text ||
   ""
 );
+const flattenText = (value) => {
+  if (typeof value === "string") return value;
+  if (Array.isArray(value)) return value.map(flattenText).filter(Boolean).join("\n");
+  if (value && typeof value === "object") return Object.values(value).map(flattenText).filter(Boolean).join("\n");
+  return "";
+};
+const missionContextText = flattenText(source.mission_contexte);
 
 const rawLanguage = String(source.langue || source.langue_dossier || "FR").trim().toUpperCase();
 const language = /^AR(?:-|$)/.test(rawLanguage) ? "AR-RTL" :
@@ -35,10 +42,31 @@ function sanitizeFormulaArtifacts(s) {
     .replace(/ΝΙΝΕΑ/g, 'NINEA')
     .replace(/\b20,([123])\b/g, '20.$1')
     .replace(/1\s*~?\s*EUR\s*=\s*655,957\s*~?\s*FCFA/gi, '1 € = 655,957 FCFA')
-    .replace(/(\d[\d\s.,]*)\s{2,}(\d[\d\s.,]*\s*%)/g, '$1 × $2');
+    .replace(/(\d[\d\s.,]*)\s{2,}(\d[\d\s.,]*\s*%)/g, '$1 × $2')
+    .replace(/Μ€/g, "M€")
+    .replace(/<{3,}\s*(sans réserve)\s*»/gi, "« $1 »")
+    .replace(/\bA\[\s*\(([^)\r\n]*)\)\s*\]/g, "($1)")
+    .replace(/\$\s*\(\s*1\s*\\in\s*=\s*([^)\r\n$]*)\)/gi, "$1")
+    .replace(/\$\s*\(\s*1\s*\\in\s*=/gi, "");
+  const sanitizeMathExpression = (formula) => String(formula)
+    .replace(/\\times\b/g, " × ")
+    .replace(/\\div\b/g, " ÷ ")
+    .replace(/\\le\b/g, " ≤ ")
+    .replace(/\\ge\b/g, " ≥ ")
+    .replace(/\^\s*\{\\circ\}\s*C/g, "°C")
+    .replace(/~/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
   return out
+    .replace(/\$([^$\r\n]+)\$/g, (match, formula) => sanitizeMathExpression(formula))
+    .replace(/\\times\b/g, "×")
+    .replace(/\\div\b/g, "÷")
+    .replace(/\\le\b/g, "≤")
+    .replace(/\\ge\b/g, "≥")
+    .replace(/\^\s*\{\\circ\}\s*C/g, "°C")
     .replace(/\\(?:left|right|theta)\b/g, "0")
-    .replace(/1\s*~?\s*EUR\s*=\s*[^;\n|<]*/gi, "0");
+    .replace(/1\s*~?\s*EUR\s*=\s*[^;\n|<]*/gi, "0")
+    .replace(/~/g, " ");
 }
 
 const cleanText = (value) => sanitizeFormulaArtifacts(value);
@@ -73,14 +101,36 @@ const findSourceValue = (aliases) => {
   return null;
 };
 
+const fallbackText = cleanText([missionContextText, reportText].filter(Boolean).join("\n"));
+const escapeRegExp = (value) => String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const findTextValue = (aliases) => {
+  const labelPattern = aliases.map(escapeRegExp).join("|");
+  const numberPattern = "[-+]?\\d(?:[\\d\\s\\u00a0.,]*\\d)?(?:\\s*(?:(?:Mds?|Md|M|k)\\s*)?(?:M\\s*FCFA|FCFA|XOF|M€|k€|EUR|€|M\\s*USD|k\\s*USD|USD|AED|MAD|GBP|%|jours?|days?|días?))?";
+  const metricPattern = new RegExp(
+    `(?:${labelPattern})\\s*(?:[:=|]\\s*|(?:is|are|was|were|est|s'élève à|atteint|totalise|se monte à|asciende a|equivale a)\\s+)?(${numberPattern})`,
+    "i"
+  );
+  const lines = fallbackText.split(/\r?\n/);
+  for (let index = 0; index < lines.length; index += 1) {
+    for (let span = 1; span <= 3 && index + span <= lines.length; span += 1) {
+      const match = lines.slice(index, index + span).join(" ").match(metricPattern);
+      if (match) return match[1].trim();
+    }
+  }
+  return null;
+};
+
 const kpiDefinitions = [
-  { label: locale.kpis[0], aliases: ["ca_ht", "chiffre_affaires_ht", "revenue_ex_tax", "turnover_ex_vat"] },
-  { label: locale.kpis[1], aliases: ["ebe", "ebitda", "excédent_brut_exploitation"] },
-  { label: locale.kpis[2], aliases: ["resultat_net", "résultat_net", "net_income", "net_result"] },
-  { label: locale.kpis[3], aliases: ["dso", "dso_jours", "delai_paiement_clients"] }
+  { label: locale.kpis[0], aliases: ["ca_ht", "chiffre_affaires_ht", "revenue_ex_tax", "turnover_ex_vat"], textAliases: ["CA HT", "chiffre d'affaires HT", "revenus hors taxes", "revenue ex tax", "turnover ex vat", "ingresos sin impuestos", "الإيرادات قبل الضريبة"] },
+  { label: locale.kpis[1], aliases: ["ebe", "ebitda", "excédent_brut_exploitation"], textAliases: ["EBE", "EBITDA", "excédent brut d'exploitation", "earnings before interest taxes depreciation amortization", "الأرباح قبل الفوائد والضرائب والاستهلاك والإهلاك"] },
+  { label: locale.kpis[2], aliases: ["resultat_net", "résultat_net", "net_income", "net_result"], textAliases: ["résultat net", "net result", "net income", "resultado neto", "صافي النتيجة"] },
+  { label: locale.kpis[3], aliases: ["dso", "dso_jours", "delai_paiement_clients"], textAliases: ["DSO", "délai de paiement clients", "days sales outstanding", "días de ventas pendientes", "أيام التحصيل"] }
 ];
 const kpis = kpiDefinitions.map((definition) => {
-  const value = findSourceValue(definition.aliases);
+  const structuredValue = findSourceValue(definition.aliases);
+  const value = structuredValue == null || structuredValue === ""
+    ? findTextValue(definition.textAliases)
+    : structuredValue;
   return { label: definition.label, value: value == null ? locale.missing : normalizeNumber(value) };
 });
 
@@ -97,9 +147,75 @@ const inlineMarkdown = (input) => {
 
 const splitTableRow = (line) => line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cell.trim());
 const parseRow = splitTableRow;
-const isTableRow = (line) => /^\s*\|.+\|\s*$/.test(line);
+const isTableRowStart = (line) => /^\s*\|/.test(line);
+const isTableRowEnd = (line) => /\|\s*$/.test(line);
 const isTableSeparator = (line) => /^\s*\|?\s*:?-{3,}:?\s*(?:\|\s*:?-{3,}:?\s*)+\|?\s*$/.test(line);
 const isPunctuationNoise = (line) => !line.trim() || !/[\p{L}\p{N}]/u.test(line);
+
+const readMarkdownRow = (lines, startIndex) => {
+  if (startIndex >= lines.length || !isTableRowStart(lines[startIndex])) return null;
+  let text = lines[startIndex].trim();
+  let nextIndex = startIndex + 1;
+  while (!isTableRowEnd(text) && nextIndex < lines.length) {
+    const continuation = lines[nextIndex].trim();
+    if (continuation && /^(?:#{1,6}\s|[-*+]\s|>\s)/.test(continuation)) return null;
+    if (continuation.startsWith("|") && isTableRowEnd(continuation)) {
+      return { text: `${text} |`, nextIndex };
+    }
+    nextIndex += 1;
+    if (continuation) text += ` ${continuation}`;
+  }
+  return isTableRowEnd(text) ? { text, nextIndex } : null;
+};
+
+const skipBlankLines = (lines, index) => {
+  let nextIndex = index;
+  while (nextIndex < lines.length && !lines[nextIndex].trim()) nextIndex += 1;
+  return nextIndex;
+};
+
+const readMarkdownTable = (lines, startIndex) => {
+  const header = readMarkdownRow(lines, startIndex);
+  if (!header) return null;
+  const separatorIndex = skipBlankLines(lines, header.nextIndex);
+  const separator = readMarkdownRow(lines, separatorIndex);
+  if (!separator || !isTableSeparator(separator.text)) return null;
+
+  const headings = parseRow(header.text);
+  const bodyRows = [];
+  let nextIndex = separator.nextIndex;
+  while (nextIndex < lines.length) {
+    nextIndex = skipBlankLines(lines, nextIndex);
+    if (nextIndex >= lines.length) break;
+    const row = readMarkdownRow(lines, nextIndex);
+    if (!row) break;
+    const followingIndex = skipBlankLines(lines, row.nextIndex);
+    const followingRow = readMarkdownRow(lines, followingIndex);
+    if (followingRow && isTableSeparator(followingRow.text)) break;
+    if (!isTableSeparator(row.text)) {
+      const parsedCells = parseRow(row.text);
+      const isEmptyOrNoiseRow = parsedCells.every((cell) => !cell.replace(/[*`~_|\-–—()[\]]/g, "").trim());
+      if (!isEmptyOrNoiseRow) bodyRows.push(parsedCells);
+    }
+    nextIndex = row.nextIndex;
+  }
+  return { headings, bodyRows, nextIndex };
+};
+
+const extractMarkdownTables = (markdown) => {
+  const lines = cleanText(markdown).replace(/\r\n?/g, "\n").split("\n");
+  const tables = [];
+  for (let index = 0; index < lines.length;) {
+    const table = readMarkdownTable(lines, index);
+    if (table) {
+      tables.push(table);
+      index = table.nextIndex;
+    } else {
+      index += 1;
+    }
+  }
+  return tables;
+};
 
 const renderMarkdown = (markdown) => {
   const lines = cleanText(markdown).replace(/\r\n?/g, "\n").split("\n");
@@ -111,36 +227,21 @@ const renderMarkdown = (markdown) => {
   };
   for (let index = 0; index < lines.length;) {
     const line = lines[index];
-    if (isTableRow(line) && index + 1 < lines.length && isTableSeparator(lines[index + 1])) {
+    const table = readMarkdownTable(lines, index);
+    if (table) {
       closeList();
-      const headings = splitTableRow(line);
-      const bodyRows = [];
-      index += 2;
-      while (index < lines.length) {
-        const cur = lines[index];
-        if (!cur.trim() || isTableSeparator(cur)) {
-          index += 1;
-          continue;
-        }
-        if (!isTableRow(cur)) break;
-        const parsedCells = parseRow(cur);
-        const isEmptyOrNoiseRow = parsedCells.every((cell) => !cell.replace(/[*`~_|\-–—()[\]]/g, '').trim());
-        if (!isEmptyOrNoiseRow) {
-          bodyRows.push(parsedCells);
-        }
-        index += 1;
-      }
       html.push("<div class=\"table-wrap\"><table><thead><tr>");
-      html.push(headings.map((cell) => `<th>${inlineMarkdown(cell)}</th>`).join(""));
+      html.push(table.headings.map((cell) => `<th>${inlineMarkdown(cell)}</th>`).join(""));
       html.push("</tr></thead><tbody>");
-      for (const row of bodyRows) {
+      for (const row of table.bodyRows) {
         html.push("<tr>");
-        for (let column = 0; column < headings.length; column += 1) {
+        for (let column = 0; column < table.headings.length; column += 1) {
           html.push(`<td>${inlineMarkdown(row[column] || "")}</td>`);
         }
         html.push("</tr>");
       }
       html.push("</tbody></table></div>");
+      index = table.nextIndex;
       continue;
     }
 
@@ -190,9 +291,12 @@ const chartDefinitions = [
   { key: "allocation", title: { FR: "Répartition documentée", EN: "Documented allocation", ES: "Distribución documentada", "AR-RTL": "التوزيع الموثق" }[language], kind: "donut" }
 ];
 
+const fallbackTables = extractMarkdownTables(fallbackText);
 const parseChartNumber = (value) => {
   if (typeof value === "number") return value;
-  let number = String(value == null ? "" : value).trim().replace(/[^\d,.-]/g, "");
+  const raw = String(value == null ? "" : value).trim();
+  const fraction = raw.match(/^([+-]?\d+(?:[.,]\d+)?)\s*\/\s*100\b/);
+  let number = (fraction ? fraction[1] : raw).replace(/[^\d,.-]/g, "");
   const comma = number.lastIndexOf(",");
   const dot = number.lastIndexOf(".");
   if (comma >= 0 && dot >= 0) {
@@ -204,19 +308,113 @@ const parseChartNumber = (value) => {
   return Number.isFinite(parsed) ? parsed : NaN;
 };
 
-const readChartValues = (key) => {
-  let values = chartData[key];
-  if (key === "indicators" && !Array.isArray(values)) {
-    values = kpiDefinitions.map((definition, index) => {
-      const raw = findSourceValue(definition.aliases);
-      const numeric = parseChartNumber(raw);
-      return Number.isFinite(numeric) ? { label: locale.kpis[index], value: numeric } : null;
-    }).filter(Boolean);
+const findPeriodLabel = (value) => /^(?:20\d{2}|(?:année|an|year|año)\s*[1-5]|T[1-4]\s*20\d{2}|السنة\s*[1-5])$/i.test(String(value || "").trim());
+const findTextTrendValues = () => {
+  for (const table of fallbackTables) {
+    const periodColumns = table.headings.map((heading, index) => findPeriodLabel(heading) ? index : -1).filter((index) => index > 0);
+    if (periodColumns.length >= 2) {
+      const metricRow = table.bodyRows.find((row) => {
+        const label = normalizedKey(row[0]);
+        const isFinancialMetric = /^(?:caht|chiffreaffaires|ebe|ebitda|revenue|ingresos|resultatnet|resultadoneto|netresult|netincome)/.test(label) ||
+          String(row[0] || "").includes("الإيرادات");
+        return isFinancialMetric && periodColumns.some((index) => Number.isFinite(parseChartNumber(row[index])));
+      });
+      if (metricRow) {
+        return periodColumns.map((index) => ({
+          label: table.headings[index],
+          value: parseChartNumber(metricRow[index])
+        })).filter((entry) => Number.isFinite(entry.value));
+      }
+    }
+    if (findPeriodLabel(table.headings[0])) {
+      const values = table.bodyRows.map((row) => ({
+        label: row[0],
+        value: parseChartNumber(row[1])
+      })).filter((entry) => findPeriodLabel(entry.label) && Number.isFinite(entry.value));
+      if (values.length >= 2) return values;
+    }
   }
-  if (key === "maturity" && values == null) {
-    const raw = findSourceValue(["score_maturite", "maturity_score", "score_actuel"]);
-    const numeric = parseChartNumber(raw);
-    if (Number.isFinite(numeric)) values = [{ label: "Score", value: numeric }];
+  const values = [];
+  const pattern = /((?:20\d{2}|(?:année|an|year|año)\s*[1-5]))\s*[:=|—-]?\s*[^|\r\n]*?([+-]?\d[\d,.]*)/gi;
+  for (const line of fallbackText.split(/\r?\n/)) {
+    let match;
+    while ((match = pattern.exec(line)) !== null) {
+      const value = parseChartNumber(match[2]);
+      if (Number.isFinite(value)) values.push({ label: match[1], value });
+    }
+  }
+  return values;
+};
+
+const findTextRiskValues = () => {
+  for (const table of fallbackTables) {
+    const headers = table.headings.map(normalizedKey);
+    const probabilityIndex = headers.findIndex((header) => /probabilite|probability|likelihood/.test(header) || header === "p");
+    const impactIndex = headers.findIndex((header) => /impact|consequence|severity/.test(header) || header === "i");
+    if (probabilityIndex < 0 || impactIndex < 0) continue;
+    const values = table.bodyRows.map((row) => ({
+      label: row[0] || "Risk",
+      likelihood: parseChartNumber(row[probabilityIndex]),
+      impact: parseChartNumber(row[impactIndex])
+    })).filter((entry) => Number.isFinite(entry.likelihood) && Number.isFinite(entry.impact));
+    if (values.length) return values;
+  }
+  const values = [];
+  const pattern = /([^|;]{1,60}?)\s*(?:[:=-]\s*)?(?:probabilit[ée]|probability|likelihood|P)\s*[:=]\s*(-?\d+(?:[,.]\d+)?)\s*[,;|]\s*(?:impact|I)\s*[:=]\s*(-?\d+(?:[,.]\d+)?)/gi;
+  for (const line of fallbackText.split(/\r?\n/)) {
+    let match;
+    while ((match = pattern.exec(line)) !== null) {
+      values.push({ label: match[1].trim(), likelihood: parseChartNumber(match[2]), impact: parseChartNumber(match[3]) });
+    }
+  }
+  return values;
+};
+
+const findTextAllocationValues = () => {
+  for (const table of fallbackTables) {
+    const headers = table.headings.map(normalizedKey);
+    const valueIndex = headers.findIndex((header, index) =>
+      index > 0 && /allocation|repartition|distribution|montant|amount|value|share|part|poids|pourcentage|percent/.test(header)
+    );
+    if (valueIndex < 0) continue;
+    const values = table.bodyRows.map((row) => ({
+      label: row[0] || "Allocation",
+      value: parseChartNumber(row[valueIndex])
+    })).filter((entry) => Number.isFinite(entry.value));
+    if (values.length) return values;
+  }
+  if (!/(allocation|répartition|distribution|capital|financement)/i.test(fallbackText)) return [];
+  const values = [];
+  const pattern = /([A-Za-zÀ-ÿ][^,:;|]{1,35})\s*(?:[:=]\s*|\s+)([+-]?\d+(?:[,.]\d+)?)\s*%/g;
+  for (const line of fallbackText.split(/\r?\n/)) {
+    let match;
+    while ((match = pattern.exec(line)) !== null) {
+      values.push({ label: match[1].trim(), value: parseChartNumber(match[2]) });
+    }
+  }
+  return values;
+};
+
+const readChartValues = (key) => {
+  let values = Array.isArray(chartData[key]) ? chartData[key] : null;
+  if (!values || !values.length) {
+    if (key === "indicators") {
+      values = kpis.map((kpi) => {
+        const numeric = parseChartNumber(kpi.value);
+        return Number.isFinite(numeric) ? { label: kpi.label, value: numeric } : null;
+      }).filter(Boolean);
+    } else if (key === "maturity") {
+      const raw = findSourceValue(["score_maturite", "maturity_score", "score_actuel"]) ??
+        findTextValue(["score de maturité", "maturity score", "puntuación de madurez", "درجة النضج"]);
+      const numeric = parseChartNumber(raw);
+      values = Number.isFinite(numeric) ? [{ label: "Score", value: numeric }] : [];
+    } else if (key === "trend") {
+      values = findTextTrendValues();
+    } else if (key === "risks") {
+      values = findTextRiskValues();
+    } else if (key === "allocation") {
+      values = findTextAllocationValues();
+    }
   }
   if (!Array.isArray(values)) return [];
   if (key === "risks") {
