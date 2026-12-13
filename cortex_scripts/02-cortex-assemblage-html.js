@@ -23,10 +23,10 @@ const language = /^AR(?:-|$)/.test(rawLanguage) ? "AR-RTL" :
   /^EN(?:-|$)/.test(rawLanguage) ? "EN" :
   /^ES(?:-|$)/.test(rawLanguage) ? "ES" : "FR";
 const locale = {
-  FR: { lang: "fr", dir: "ltr", title: "Rapport d’audit stratégique", kpis: ["CA HT", "EBE / EBITDA", "Résultat net", "DSO"], missing: "Non communiqué", visualizations: "Visualisations", evidence: "Clôture probatoire", proof: "Vérifier l’empreinte et l’horodatage du dossier", missionReference: "Référence de mission", kpiAria: "Indicateurs clés de performance" },
-  EN: { lang: "en", dir: "ltr", title: "Strategic audit report", kpis: ["Revenue ex. tax", "EBITDA", "Net result", "DSO"], missing: "Not provided", visualizations: "Visualizations", evidence: "Evidence closure", proof: "Verify the file fingerprint and timestamp", missionReference: "Mission reference", kpiAria: "Key performance indicators" },
-  ES: { lang: "es", dir: "ltr", title: "Informe de auditoría estratégica", kpis: ["Ingresos sin impuestos", "EBITDA", "Resultado neto", "DSO"], missing: "No comunicado", visualizations: "Visualizaciones", evidence: "Cierre probatorio", proof: "Verificar la huella y el sello de tiempo del expediente", missionReference: "Referencia del mandato", kpiAria: "Indicadores clave de rendimiento" },
-  "AR-RTL": { lang: "ar", dir: "rtl", title: "تقرير التدقيق الاستراتيجي", kpis: ["الإيرادات قبل الضريبة", "الأرباح قبل الفوائد والضرائب", "صافي النتيجة", "أيام التحصيل"], missing: "غير متوفر", visualizations: "التصورات البيانية", evidence: "الإغلاق الإثباتي", proof: "التحقق من بصمة الملف والطابع الزمني", missionReference: "مرجع المهمة", kpiAria: "مؤشرات الأداء الرئيسية" }
+  FR: { lang: "fr", dir: "ltr", title: "Rapport d’audit stratégique", subtitle: "Analyse financière, risques et recommandations", kpis: ["CA HT", "EBE / EBITDA", "Résultat net", "DSO"], missing: "Non communiqué", visualizations: "Visualisations", evidence: "Clôture probatoire", proof: "Vérifier l’empreinte et l’horodatage du dossier", proofMechanism: "SHA-256 et OpenTimestamps", missionReference: "Référence de mission", dateLabel: "Date du rapport", scopeLabel: "Périmètre / référentiel", confidential: "CONFIDENTIEL — Diffusion restreinte", footer: "e-META LABS SASU · Assemblage HTML du rapport — V4.5.5", dsoUnit: "j", kpiAria: "Indicateurs clés de performance" },
+  EN: { lang: "en", dir: "ltr", title: "Strategic audit report", subtitle: "Financial analysis, risks and recommendations", kpis: ["Revenue ex. tax", "EBITDA", "Net result", "DSO"], missing: "Not provided", visualizations: "Visualizations", evidence: "Evidence closure", proof: "Verify the file fingerprint and timestamp", proofMechanism: "SHA-256 and OpenTimestamps", missionReference: "Mission reference", dateLabel: "Report date", scopeLabel: "Scope / framework", confidential: "CONFIDENTIAL — Restricted distribution", footer: "e-META LABS SASU · Report HTML assembly — V4.5.5", dsoUnit: "days", kpiAria: "Key performance indicators" },
+  ES: { lang: "es", dir: "ltr", title: "Informe de auditoría estratégica", subtitle: "Análisis financiero, riesgos y recomendaciones", kpis: ["Ingresos sin impuestos", "EBITDA", "Resultado neto", "DSO"], missing: "No comunicado", visualizations: "Visualizaciones", evidence: "Cierre probatorio", proof: "Verificar la huella y el sello de tiempo del expediente", proofMechanism: "SHA-256 y OpenTimestamps", missionReference: "Referencia del mandato", dateLabel: "Fecha del informe", scopeLabel: "Alcance / marco de referencia", confidential: "CONFIDENCIAL — Difusión restringida", footer: "e-META LABS SASU · Ensamblaje HTML del informe — V4.5.5", dsoUnit: "días", kpiAria: "Indicadores clave de rendimiento" },
+  "AR-RTL": { lang: "ar", dir: "rtl", title: "تقرير التدقيق الاستراتيجي", subtitle: "التحليل المالي والمخاطر والتوصيات", kpis: ["الإيرادات قبل الضريبة", "الأرباح قبل الفوائد والضرائب", "صافي النتيجة", "أيام التحصيل"], missing: "غير متوفر", visualizations: "التصورات البيانية", evidence: "الإغلاق الإثباتي", proof: "التحقق من بصمة الملف والطابع الزمني", proofMechanism: "SHA-256 وOpenTimestamps", missionReference: "مرجع المهمة", dateLabel: "تاريخ التقرير", scopeLabel: "النطاق / الإطار المرجعي", confidential: "سري — تداول محدود", footer: "e-META LABS SASU · تجميع تقرير HTML — V4.5.5", dsoUnit: "يوم", kpiAria: "مؤشرات الأداء الرئيسية" }
 }[language];
 
 const escapeHtml = (value) => String(value)
@@ -130,6 +130,23 @@ const findTextValue = (aliases, options = {}) => {
   return null;
 };
 
+const findTextDsoValue = () => {
+  const dayValuePattern = "([+-]?\\d[\\d\\s\\u00a0.,]*\\s*(?:jours?|j|days?|días?))";
+  const labelPattern = /(?:\bDSO\b|délai moyen de recouvrement|délai de paiement clients|days sales outstanding|average collection period|días de ventas pendientes|plazo medio de cobro|أيام التحصيل)/i;
+  const lines = fallbackText.split(/\r?\n/);
+  for (let index = 0; index < lines.length; index += 1) {
+    for (let span = 1; span <= 3 && index + span <= lines.length; span += 1) {
+      const text = lines.slice(index, index + span).join(" ");
+      const label = labelPattern.exec(text);
+      if (!label) continue;
+      const tail = text.slice(label.index + label[0].length);
+      const match = tail.match(new RegExp(`^[^\\d+-]{0,40}${dayValuePattern}`, "i"));
+      if (match) return match[1].trim();
+    }
+  }
+  return null;
+};
+
 const kpiDefinitions = [
   { key: "revenue", label: locale.kpis[0], aliases: ["ca_ht", "chiffre_affaires_ht", "revenue_ex_tax", "turnover_ex_vat"], textAliases: ["CA HT", "chiffre d'affaires HT", "chiffre d'affaires hors taxes", "revenus hors taxes", "revenue ex tax", "turnover ex vat", "ingresos sin impuestos", "الإيرادات قبل الضريبة"] },
   { key: "ebe", label: locale.kpis[1], aliases: ["ebe", "ebitda", "excédent_brut_exploitation"], textAliases: ["EBE", "EBITDA", "excédent brut d'exploitation", "earnings before interest taxes depreciation amortization", "الأرباح قبل الفوائد والضرائب والاستهلاك والإهلاك"] },
@@ -140,11 +157,19 @@ const kpis = kpiDefinitions.map((definition) => {
   const structuredValue = findSourceValue(definition.aliases);
   const textValue = definition.key === "ebe"
     ? findTextValue(definition.textAliases, { requireRealized: true }) || findTextValue(definition.textAliases)
+    : definition.key === "dso"
+      ? findTextDsoValue() || findTextValue(definition.textAliases)
     : findTextValue(definition.textAliases);
   const value = structuredValue == null || structuredValue === ""
     ? textValue
     : structuredValue;
-  return { label: definition.label, value: value == null ? locale.missing : normalizeNumber(value) };
+  const displayValue = definition.key === "dso" && value != null && value !== ""
+    ? (() => {
+      const formatted = normalizeNumber(value);
+      return /(?:jours?|j|days?|días?|يوم)\s*$/i.test(formatted) ? formatted : `${formatted} ${locale.dsoUnit}`;
+    })()
+    : value == null ? locale.missing : normalizeNumber(value);
+  return { label: definition.label, value: displayValue };
 });
 
 const inlineMarkdown = (input) => {
@@ -156,6 +181,16 @@ const inlineMarkdown = (input) => {
   text = text.replace(/\*([^*]+)\*/g, "<em>$1</em>");
   text = text.replace(/_([^_]+)_/g, "<em>$1</em>");
   return text;
+};
+
+const isNumericTableCell = (value) => {
+  const cell = cleanText(value).replace(/[*`]/g, "").trim();
+  return /^(?:(?:€|\$|FCFA|XOF)\s*)?[+\-−]?\s*\d[\d\s\u00a0.,]*(?:\s*(?:(?:Mds?|Md|M|k)\s*)?(?:M\s*FCFA|FCFA|XOF|M€|k€|EUR|€|M\s*USD|k\s*USD|USD|AED|MAD|GBP|%|jours?|j|days?|días?|x))?$/i.test(cell);
+};
+
+const isTotalTableRow = (row) => {
+  const label = cleanText(row[0] || "").replace(/[*`]/g, "").trim();
+  return /^(?:(?:grand|overall)\s+)?(?:total(?: général)?|sous[- ]total|résultat(?: net)?(?: consolidé)?|resultat(?: net)?(?: consolidé)?|result(?: net)?(?: consolidated)?|net income|net result)\b/i.test(label);
 };
 
 const splitTableRow = (line) => line.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((cell) => cell.trim());
@@ -247,9 +282,10 @@ const renderMarkdown = (markdown) => {
       html.push(table.headings.map((cell) => `<th>${inlineMarkdown(cell)}</th>`).join(""));
       html.push("</tr></thead><tbody>");
       for (const row of table.bodyRows) {
-        html.push("<tr>");
+        html.push(isTotalTableRow(row) ? "<tr class=\"total-row\">" : "<tr>");
         for (let column = 0; column < table.headings.length; column += 1) {
-          html.push(`<td>${inlineMarkdown(row[column] || "")}</td>`);
+          const cell = row[column] || "";
+          html.push(`<td${isNumericTableCell(cell) ? ' class="numeric"' : ""}>${inlineMarkdown(cell)}</td>`);
         }
         html.push("</tr>");
       }
@@ -267,6 +303,18 @@ const renderMarkdown = (markdown) => {
       closeList();
       const level = Math.min(heading[1].length, 6);
       html.push(`<h${level}>${inlineMarkdown(heading[2])}</h${level}>`);
+      index += 1;
+      continue;
+    }
+    const epistemic = line.match(/^\s*(?:[-*+]\s*)?(?:\*\*)?(FAIT|FACT|HECHO|حقيقة|HYPOTHÈSE|ASSUMPTION|HIPÓTESIS|فرضية|INFO MANQUANTE|MISSING INFO|INFO FALTANTE|معلومة ناقصة|RECOMMANDATION|RECOMMENDATION|RECOMENDACIÓN|توصية)(?:\*\*)?\s*[:：—–-]\s*(.+)$/i);
+    if (epistemic) {
+      closeList();
+      const label = epistemic[1];
+      const normalizedLabel = normalizedKey(label);
+      const kind = /^(?:fait|fact|hecho)$/.test(normalizedLabel) || label === "حقيقة" ? "fact" :
+        /^(?:hypothese|assumption|hipotesis)$/.test(normalizedLabel) || label === "فرضية" ? "hypothesis" :
+          /^(?:infomanquante|missinginfo|infofaltante)$/.test(normalizedLabel) || label === "معلومة ناقصة" ? "missing" : "recommendation";
+      html.push(`<aside class="epistemic-box epistemic-box--${kind}"><strong>${inlineMarkdown(label)}</strong><div>${inlineMarkdown(epistemic[2])}</div></aside>`);
       index += 1;
       continue;
     }
@@ -308,8 +356,10 @@ const fallbackTables = extractMarkdownTables(fallbackText);
 const parseChartNumber = (value) => {
   if (typeof value === "number") return value;
   const raw = String(value == null ? "" : value).trim();
+  if (!raw) return NaN;
   const fraction = raw.match(/^([+-]?\d+(?:[.,]\d+)?)\s*\/\s*100\b/);
   let number = (fraction ? fraction[1] : raw).replace(/[^\d,.-]/g, "");
+  if (!/\d/.test(number)) return NaN;
   const comma = number.lastIndexOf(",");
   const dot = number.lastIndexOf(".");
   if (comma >= 0 && dot >= 0) {
@@ -410,17 +460,36 @@ const findTextAllocationValues = () => {
 
 const readChartValues = (key) => {
   let values = Array.isArray(chartData[key]) ? chartData[key] : null;
-  if (!values || !values.length) {
+  if (key === "maturity") {
+    const aliases = ["score_maturite", "maturity_score", "score_actuel", "indice_maturite"];
+    const textAliases = ["score de maturité", "score maturité", "maturity score", "maturité", "maturity", "puntuación de madurez", "índice de madurez", "درجة النضج", "معدل النضج"];
+    const chartScores = (values || []).filter((entry) => entry && Number.isFinite(parseChartNumber(entry.value)));
+    const nonZeroChartScore = chartScores.find((entry) => parseChartNumber(entry.value) !== 0);
+    const structuredRaw = findSourceValue(aliases);
+    const structuredScore = parseChartNumber(structuredRaw);
+    const textRaw = findTextValue(textAliases);
+    const textScore = parseChartNumber(textRaw);
+    if (nonZeroChartScore) {
+      values = [nonZeroChartScore];
+    } else if (Number.isFinite(structuredScore) && structuredScore !== 0) {
+      values = [{ label: "Score", value: structuredScore }];
+    } else if (Number.isFinite(textScore) && textScore !== 0) {
+      values = [{ label: "Score", value: textScore }];
+    } else if (chartScores.length) {
+      values = chartScores;
+    } else if (Number.isFinite(structuredScore)) {
+      values = [{ label: "Score", value: structuredScore }];
+    } else if (Number.isFinite(textScore)) {
+      values = [{ label: "Score", value: textScore }];
+    } else {
+      values = [];
+    }
+  } else if (!values || !values.length) {
     if (key === "indicators") {
       values = kpis.map((kpi) => {
         const numeric = parseChartNumber(kpi.value);
         return Number.isFinite(numeric) ? { label: kpi.label, value: numeric } : null;
       }).filter(Boolean);
-    } else if (key === "maturity") {
-      const raw = findSourceValue(["score_maturite", "maturity_score", "score_actuel"]) ??
-        findTextValue(["score de maturité", "maturity score", "puntuación de madurez", "درجة النضج"]);
-      const numeric = parseChartNumber(raw);
-      values = Number.isFinite(numeric) ? [{ label: "Score", value: numeric }] : [];
     } else if (key === "trend") {
       values = findTextTrendValues();
     } else if (key === "risks") {
@@ -494,10 +563,12 @@ const renderChart = (definition) => {
 
 const missionReference = String(source.reference_mission || source.Mission_Ref || source.Code_Mission || "").trim();
 const title = escapeHtml(source.titre_rapport || source.mission_nom || locale.title);
+const reportDate = cleanText(source.date_rapport || source.date_generation || source.generated_at || source.created_at || new Date().toISOString().slice(0, 10));
+const reportScope = flattenText(source.perimetre_mission || source.perimetre || source.scope || source.secteur_nom || source.secteur_selectionne || source.secteur)
+  .replace(/\s*\n\s*/g, " · ").trim() || locale.missing;
 const renderedReport = renderMarkdown(reportText);
 const charts = chartDefinitions.map(renderChart).join("\n");
 const kpiCards = kpis.map((kpi) => `<article class="kpi"><div class="kpi-label">${escapeHtml(kpi.label)}</div><div class="kpi-value">${escapeHtml(kpi.value)}</div></article>`).join("\n");
-const referenceText = missionReference ? `<p>${escapeHtml(locale.missionReference)}: <strong>${escapeHtml(missionReference)}</strong></p>` : "";
 const htmlContent = `<!doctype html>
 <html lang="${locale.lang}" dir="${locale.dir}" data-languages="FR,EN,ES,AR-RTL">
 <head>
@@ -508,28 +579,36 @@ const htmlContent = `<!doctype html>
 <meta name="supported-currencies" content="M FCFA, FCFA, XOF, EUR, M€, k€, USD, M USD, k USD, AED, MAD, GBP">
 <title>${title}</title>
 <style>
-:root{color-scheme:light;--ink:#0a192f;--teal:#13b8a6;--muted:#607184;--line:#dce5eb;--paper:#fff}
-*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:var(--ink);font:15px/1.6 Arial,Helvetica,sans-serif;direction:${locale.dir}}
-.page{max-width:1100px;margin:0 auto;padding:36px 28px;background:var(--paper)}header{border-bottom:3px solid var(--teal);padding-bottom:16px;margin-bottom:16px}
-h1,h2,h3{line-height:1.25;color:var(--ink)}h1{font-size:30px;margin:0 0 8px}h2{font-size:21px;margin:30px 0 14px}h3{font-size:17px}
-.subtitle,.kpi-label,.chart figcaption{color:var(--muted)}.locale-tag{display:inline-block;border:1px solid var(--line);border-radius:20px;padding:3px 10px;font-size:12px;margin:0 4px 12px 0}
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:16px 0}.kpi{border:1px solid var(--line);border-top:3px solid var(--teal);border-radius:8px;padding:14px;background:#fff}.kpi-label{font-size:12px}.kpi-value{font-size:21px;font-weight:700;margin-top:8px;overflow-wrap:anywhere}
-.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.chart{border:1px solid var(--line);border-radius:8px;margin:0;padding:12px;min-width:0}.chart figcaption{font-weight:700;padding:2px 6px 8px}.chart svg{display:block;width:100%;height:auto}.chart text{font:12px Arial,Helvetica,sans-serif;fill:var(--ink)}
+@page{size:A4;margin:16mm 14mm}
+:root{color-scheme:light;--ink:#15283d;--teal:#117c78;--muted:#58697a;--line:#d5dde3;--paper:#fff;--wash:#f4f7f8}
+*{box-sizing:border-box}body{margin:0;background:#edf1f3;color:var(--ink);font:10.5pt/1.52 Arial,Helvetica,sans-serif;direction:${locale.dir}}
+.page{max-width:210mm;margin:0 auto;padding:16mm 14mm;background:var(--paper)}
+.report-header{border-bottom:1.5px solid var(--teal);padding:0 0 8mm;margin:0 0 7mm;break-inside:avoid;page-break-inside:avoid}
+.brand{font-size:10pt;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:var(--teal);margin:0 0 6mm}
+h1,h2,h3{line-height:1.25;color:var(--ink);break-after:avoid;page-break-after:avoid}
+h1{font-size:25pt;letter-spacing:-.02em;margin:0 0 2mm}h2{font-size:16pt;margin:9mm 0 4mm}h3{font-size:12pt;margin:6mm 0 2mm}
+.subtitle{font-size:11pt;color:var(--muted);margin:0 0 6mm}
+.report-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4mm 8mm;margin:0}
+.report-meta>div{min-width:0}.meta-label{display:block;color:var(--muted);font-size:8pt;letter-spacing:.055em;text-transform:uppercase;margin-bottom:1mm}.report-meta strong{font-size:9.5pt;font-weight:600;overflow-wrap:anywhere}
+.confidentiality{margin:5mm 0 0;color:#7a4141;font-size:8pt;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3mm;margin:0 0 7mm}.kpi{border:1px solid var(--line);border-top:2px solid var(--teal);padding:4mm;background:#fff;min-width:0}.kpi-label{font-size:8.5pt;color:var(--muted)}.kpi-value{font-size:11pt;font-weight:700;margin-top:2mm;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3mm}.chart{border:1px solid var(--line);margin:0;padding:3mm;min-width:0;background:#fff}.chart figcaption{font-size:9.5pt;font-weight:700;color:var(--ink);padding:1mm 1mm 2mm}.chart svg{display:block;width:100%;height:auto}.chart text{font:12px Arial,Helvetica,sans-serif;fill:var(--ink)}
 .kpi,.kpi-card,.chart,.viz-card,.chart-card{break-inside:avoid;page-break-inside:avoid}.charts>.chart:nth-child(odd):last-child{grid-column:1/-1}
-.report{margin-top:22px}.report p{margin:8px 0}.report li{margin:4px 0}.report blockquote{margin:12px 0;padding:10px 16px;border-inline-start:3px solid var(--teal);background:#f3f6f8}
-.table-wrap{overflow-x:auto;margin:14px 0}table{border-collapse:collapse;width:100%;font-size:13px}th,td{border:1px solid var(--line);padding:8px;text-align:start;vertical-align:top}th{background:#edf4f6}
-.evidence{margin-top:32px;padding:18px;border:1px solid var(--line);border-radius:8px;background:#f8fafb}.evidence a{color:#087f76;font-weight:700;overflow-wrap:anywhere}footer{margin-top:24px;padding-top:12px;border-top:1px solid var(--line);font-size:11px;color:var(--muted)}
-@media(max-width:700px){.page{padding:22px 14px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.charts{grid-template-columns:1fr}}
-@media print{body{background:#fff}.page{max-width:none;padding:0}.kpi,.kpi-card,.chart,.viz-card,.chart-card,table{break-inside:avoid;page-break-inside:avoid}}
+.report{margin-top:8mm}.report p{margin:2.5mm 0}.report li{margin:1mm 0}.report blockquote{margin:3mm 0;padding:3mm 4mm;border-inline-start:2px solid var(--teal);background:var(--wash);break-inside:avoid;page-break-inside:avoid}
+.epistemic-box{margin:3mm 0;padding:3mm 4mm;border-inline-start:2px solid #71869a;background:#f5f7f8;break-inside:avoid;page-break-inside:avoid}.epistemic-box>strong{display:block;font-size:8pt;letter-spacing:.045em;text-transform:uppercase;margin-bottom:1mm}.epistemic-box--hypothesis{border-color:#9a751e;background:#fbf8ef}.epistemic-box--missing{border-color:#a34c43;background:#fbf3f2}.epistemic-box--recommendation{border-color:var(--teal);background:#f0f7f6}
+.table-wrap{overflow-x:auto;margin:4mm 0}table{border-collapse:collapse;width:100%;font-size:9pt;break-inside:avoid;page-break-inside:avoid}thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}th,td{border:1px solid var(--line);padding:2mm 2.2mm;text-align:start;vertical-align:top}th{background:#e8eef1;color:#23394d;font-weight:700;text-align:start}td.numeric{direction:ltr;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.total-row td{font-weight:700;background:#f1f5f6;border-top:1.5px solid #9aabb7}
+.evidence{margin-top:9mm;padding:4mm;border:1px solid var(--line);background:#f7f9fa;break-inside:avoid;page-break-inside:avoid}.evidence h2{margin:0 0 2mm}.evidence a{color:#086b67;font-weight:700;overflow-wrap:anywhere}footer{margin-top:7mm;padding-top:3mm;border-top:1px solid var(--line);font-size:8pt;color:var(--muted)}
+@media(max-width:700px){.page{padding:22px 14px}.report-meta{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.charts{grid-template-columns:1fr}}
+@media print{body{background:#fff}.page{max-width:none;padding:0}.table-wrap{overflow:visible}.kpi,.kpi-card,.chart,.viz-card,.chart-card,table,.epistemic-box,.report-header,.evidence{break-inside:avoid;page-break-inside:avoid}a{color:inherit;text-decoration:none}}
 </style>
 </head>
 <body><main class="page">
-<header><span class="locale-tag">FR</span><span class="locale-tag">EN</span><span class="locale-tag">ES</span><span class="locale-tag">AR-RTL</span><h1>${title}</h1><div class="subtitle">e-META LABS · Version universelle V4.5.5</div>${referenceText}</header>
+<header class="report-header"><div class="brand">e-META LABS</div><h1>${title}</h1><p class="subtitle">${escapeHtml(locale.subtitle)}</p><div class="report-meta"><div><span class="meta-label">${escapeHtml(locale.missionReference)}</span><strong>${escapeHtml(missionReference || locale.missing)}</strong></div><div><span class="meta-label">${escapeHtml(locale.dateLabel)}</span><strong>${escapeHtml(reportDate)}</strong></div><div><span class="meta-label">${escapeHtml(locale.scopeLabel)}</span><strong>${escapeHtml(reportScope)}</strong></div></div><p class="confidentiality">${escapeHtml(locale.confidential)}</p></header>
 <section class="kpis" aria-label="${escapeHtml(locale.kpiAria)}">${kpiCards}</section>
-<section aria-labelledby="visualizations-title"><h2 id="visualizations-title">${escapeHtml(locale.visualizations)}</h2><div class="charts">${charts}</div></section>
+<section class="visualizations-section" aria-labelledby="visualizations-title"><h2 id="visualizations-title">${escapeHtml(locale.visualizations)}</h2><div class="charts">${charts}</div></section>
 <article class="report">${renderedReport}</article>
-<section class="evidence"><h2>${escapeHtml(locale.evidence)}</h2><p>${escapeHtml(locale.proof)} — SHA-256 et OpenTimestamps.</p><a href="https://e-metalabs.com/tracker.html" rel="noopener noreferrer">https://e-metalabs.com/tracker.html</a></section>
-<footer>e-META LABS SASU · Assemblage HTML du rapport — V4.5.5</footer>
+<section class="evidence"><h2>${escapeHtml(locale.evidence)}</h2><p>${escapeHtml(locale.proof)} — ${escapeHtml(locale.proofMechanism)}.</p><a href="https://e-metalabs.com/tracker.html" rel="noopener noreferrer">https://e-metalabs.com/tracker.html</a></section>
+<footer>${escapeHtml(locale.footer)}</footer>
 </main></body></html>`;
 
 return {
