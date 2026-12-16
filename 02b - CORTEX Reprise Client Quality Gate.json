@@ -1,0 +1,385 @@
+{
+  "name": "02b - CORTEX Reprise Client Quality Gate",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "9df14ccb-f2a2-401e-8c34-c829818640c8",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -752,
+        16
+      ],
+      "id": "edeab59d-e6ba-4cab-b640-0f134125dd40",
+      "name": "Webhook",
+      "webhookId": "9df14ccb-f2a2-401e-8c34-c829818640c8"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "934de58f-7599-4a22-a70f-8f0e0935626a",
+              "leftValue": "={{ $json.can_auto_retry }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        160,
+        0
+      ],
+      "id": "851c3e3b-7550-45b3-ba6f-3aa89e28b97a",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "jsCode": "const MAX_ATTEMPTS = 3;\n\nconst rawInput = $input.first()?.json || {};\nconst body = (rawInput.body && typeof rawInput.body === 'object') ? rawInput.body : rawInput;\n\n// 1. Detection du canal (WhatsApp ou E-mail)\nconst detectedChannel = (() => {\n  const explicit = String(\n    body.channel || body.canal || rawInput.channel || ''\n  ).toLowerCase().trim();\n  if (explicit.includes('whatsapp') || body.entry?.[0]?.changes?.[0]?.value?.messages) {\n    return 'whatsapp';\n  }\n  if (explicit.includes('email') || explicit.includes('mail') || body.from || body.subject || body.textPlain || body.html) {\n    return 'email';\n  }\n  return 'unknown';\n})();\n\n// 2. Extraction du texte de reponse client\nconst waMessage = body.entry?.[0]?.changes?.[0]?.value?.messages?.[0];\nconst waText = waMessage?.text?.body || waMessage?.button?.text || waMessage?.interactive?.button_reply?.title || '';\n\nconst rawReplyText = String(\n  body.client_reply ||\n  body.reply_text ||\n  body.message_text ||\n  body.text ||\n  waText ||\n  body.textPlain ||\n  body.snippet ||\n  ''\n).trim();\n\nconst cleanedReplyText = rawReplyText\n  .replace(/\\r\\n/g, '\\n')\n  .split(/\\n(?:Le |On )[^\\n]{5,120}(?:a écrit|wrote)\\s*:\\s*\\n/i)[0]\n  .trim();\n\n// 3. Extraction de la reference mission\nconst candidateRefSource = [\n  body.reference_mission,\n  body.mission_ref,\n  rawInput.reference_mission,\n  body.subject,\n  cleanedReplyText\n].filter(Boolean).join(' ');\n\nconst refMatch = candidateRefSource.match(/\\b([A-Z]{2,10}-(?:TEST-)?[A-Z0-9]+-\\d{2,6}|[A-Z]{2,10}-[A-Z0-9-]{3,25})\\b/);\nconst referenceMission = String(\n  body.reference_mission ||\n  body.mission_ref ||\n  rawInput.reference_mission ||\n  (refMatch ? refMatch[1] : '')\n).trim();\n\n// 4. Recuperation du contexte depuis NocoDB (Registre_Missions) ou du payload Webhook\nconst nocoRow = (() => {\n  try {\n    const res = $('NocoDB - Lire Dossier Mission').first()?.json || {};\n    const candidate = Array.isArray(res.list)\n      ? res.list[0]\n      : (Array.isArray(res.records) ? res.records[0] : res);\n    return (candidate && typeof candidate === 'object' && (candidate.Title || candidate.reference_mission || candidate.Id || candidate.id))\n      ? candidate\n      : null;\n  } catch (e) {\n    return null;\n  }\n})();\n\nconst payloadMission =\n  (body.previous_mission && typeof body.previous_mission === 'object' ? body.previous_mission : null) ||\n  (body.mission_context && typeof body.mission_context === 'object' ? body.mission_context : null) ||\n  {};\n\nconst rawClientContactFromNoco = String(nocoRow?.Client_Contact || '').trim();\nconst isEmailContact = (val) => typeof val === 'string' && val.includes('@');\n\nconst previousMission = {\n  ...(nocoRow || {}),\n  ...payloadMission,\n  nocodb_record_id: nocoRow?.Id ?? nocoRow?.id ?? payloadMission.nocodb_record_id ?? null,\n  mission_nom: payloadMission.mission_nom || nocoRow?.Title || '',\n  note_cadrage: payloadMission.note_cadrage || nocoRow?.Contexte_Extrait || '',\n  langue_dossier: payloadMission.langue_dossier || nocoRow?.Langue_Dossier || 'fr',\n  client_email:\n    payloadMission.client_email ||\n    nocoRow?.client_email ||\n    nocoRow?.Email_Client ||\n    nocoRow?.email ||\n    (isEmailContact(rawClientContactFromNoco) ? rawClientContactFromNoco : '') ||\n    '',\n  client_phone:\n    payloadMission.client_phone ||\n    nocoRow?.client_phone ||\n    nocoRow?.WhatsApp_Client ||\n    nocoRow?.telephone ||\n    (!isEmailContact(rawClientContactFromNoco) ? rawClientContactFromNoco : '') ||\n    ''\n};\n\nconst rawAttempt =\n  body.gate_attempt ??\n  body.attempt ??\n  nocoRow?.gate_attempt ??\n  payloadMission.gate_attempt ??\n  1;\n\nconst parsedAttempt = Number(rawAttempt);\nconst safePreviousAttempt = Number.isFinite(parsedAttempt) && parsedAttempt >= 1\n  ? Math.floor(parsedAttempt)\n  : 1;\n\nconst nextAttempt = safePreviousAttempt + 1;\nconst hasMeaningfulContent = cleanedReplyText.length >= 10;\nconst hasMissionRef = referenceMission.length > 0;\nconst withinAttemptLimit = nextAttempt <= MAX_ATTEMPTS;\nconst canAutoRetry = hasMissionRef && hasMeaningfulContent && withinAttemptLimit;\n\n// 5. Fusion chronologique des complements clients\nconst existingSupplements = Array.isArray(previousMission.client_supplements)\n  ? previousMission.client_supplements\n  : [];\n\nconst receivedAt = new Date().toISOString();\nconst senderValue = String(\n  body.from ||\n  body.sender ||\n  waMessage?.from ||\n  previousMission.client_phone ||\n  previousMission.client_email ||\n  rawClientContactFromNoco ||\n  ''\n).trim();\n\nconst clientContact = String(\n  previousMission.client_email ||\n  previousMission.client_phone ||\n  senderValue ||\n  rawClientContactFromNoco ||\n  ''\n).trim();\n\nconst newSupplementEntry = {\n  attempt: nextAttempt,\n  channel: detectedChannel,\n  received_at: receivedAt,\n  sender: senderValue,\n  content: cleanedReplyText\n};\n\nconst mergedSupplements = hasMeaningfulContent\n  ? [...existingSupplements, newSupplementEntry]\n  : [...existingSupplements];\n\nconst baseContextText = String(\n  previousMission.note_cadrage ||\n  previousMission.contexte_initial ||\n  previousMission.contexte ||\n  body.base_context ||\n  ''\n).trim();\n\nconst supplementsDigest = mergedSupplements\n  .map((entry) => `[Complement tentative #${entry.attempt} via ${entry.channel} - ${entry.received_at}]\\n${entry.content}`)\n  .join('\\n\\n');\n\nconst enrichedContext = [\n  baseContextText,\n  supplementsDigest ? `--- COMPLEMENTS APPORTES PAR LE CLIENT ---\\n${supplementsDigest}` : ''\n].filter(Boolean).join('\\n\\n');\n\nconst cortexReentryPayload = {\n  ...previousMission,\n  reference_mission: referenceMission || previousMission.reference_mission || '',\n  mission_ref: referenceMission || previousMission.mission_ref || '',\n  client_contact: clientContact,\n  gate_attempt: nextAttempt,\n  gate_max_attempts: MAX_ATTEMPTS,\n  gate_remaining_attempts: Math.max(0, MAX_ATTEMPTS - nextAttempt),\n  gate_reentry_mode: true,\n  gate_last_channel: detectedChannel,\n  gate_last_reply_at: receivedAt,\n  client_last_reply: cleanedReplyText,\n  client_supplements: mergedSupplements,\n  contexte_enrichi: enrichedContext,\n  note_cadrage: enrichedContext\n};\n\nreturn [\n  {\n    json: {\n      reference_mission: referenceMission,\n      channel: detectedChannel,\n      previous_attempt: safePreviousAttempt,\n      next_attempt: nextAttempt,\n      max_attempts: MAX_ATTEMPTS,\n      remaining_attempts_after_this: Math.max(0, MAX_ATTEMPTS - nextAttempt),\n      has_mission_ref: hasMissionRef,\n      has_meaningful_content: hasMeaningfulContent,\n      within_attempt_limit: withinAttemptLimit,\n      can_auto_retry: canAutoRetry,\n      routing_action: !hasMissionRef || !hasMeaningfulContent\n        ? 'ask_clarification'\n        : withinAttemptLimit\n          ? 'reexecute_cortex_rag_pdf'\n          : 'escalate_desk_max_attempts_reached',\n      cortex_payload: cortexReentryPayload\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -272,
+        0
+      ],
+      "id": "d6deff49-aca9-40d3-9729-7d073cd0c9a9",
+      "name": "Fusion Réponse Client (Max 3)"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://automation.e-metalabs.com/webhook/cortex-analyse-rag-pdf",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "=application/json"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.cortex_payload) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        416,
+        -176
+      ],
+      "id": "8e027b0f-76a3-4dfd-ad72-28695a3e164e",
+      "name": "Relancer CORTEX Analyse RAG PDF",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "AYFV4CoauevzSq4r",
+          "name": "Header Auth account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first()?.json || {};\nconst ref = String(item.reference_mission || 'DOSSIER-EN-COURS').trim();\nconst nextAttempt = Number(item.next_attempt || 1);\nconst maxAttempts = Number(item.max_attempts || 3);\nconst routingAction = String(item.routing_action || 'ask_clarification');\nconst channel = String(item.channel || 'unknown');\n\nlet outcome = 'clarification_needed';\nlet deskAlertRequired = false;\nlet emailSubject = '';\nlet emailBody = '';\nlet whatsappText = '';\n\nif (routingAction === 'escalate_desk_max_attempts_reached' || nextAttempt > maxAttempts) {\n  outcome = 'max_attempts_reached_desk_handoff';\n  deskAlertRequired = true;\n  emailSubject = `Suivi de votre dossier ${ref} — Cadrage avec le Desk e-META LABS`;\n  emailBody = [\n    `Bonjour,`,\n    ``,\n    `Nous avons bien pris en compte vos compléments sur le dossier ${ref} (limite de ${maxAttempts} tentatives automatiques atteinte).`,\n    `Afin de garantir un livrable conforme aux standards méthodologiques et sectoriels d'e-META LABS, votre dossier est orienté vers notre Desk Exécutif pour un point de cadrage direct, sans nouvelle facturation sur le périmètre engagé.`,\n    ``,\n    `Cordialement,`,\n    `e-META LABS — Desk Exécutif`\n  ].join('\\n');\n  whatsappText = `e-META LABS — Dossier ${ref} : les ${maxAttempts} tentatives automatiques ont été effectuées. Notre Desk prend le relais pour finaliser votre cadrage. Détails envoyés par e-mail.`;\n} else {\n  outcome = 'missing_ref_or_content';\n  deskAlertRequired = false;\n  emailSubject = `Précision nécessaire pour votre dossier ${ref}`;\n  emailBody = [\n    `Bonjour,`,\n    ``,\n    `Nous avons bien reçu votre message (canal : ${channel}), mais la référence exacte du dossier ou les précisions complémentaires n'ont pas pu être identifiées automatiquement.`,\n    `Merci de répondre en rappelant la référence du dossier (${ref}) et les éléments demandés afin que nous relancions l'analyse automatiquement.`,\n    ``,\n    `Cordialement,`,\n    `e-META LABS — Desk Exécutif`\n  ].join('\\n');\n  whatsappText = `e-META LABS (${ref}) : merci de préciser la référence du dossier et vos compléments en réponse à ce message afin de relancer l'analyse automatiquement.`;\n}\n\nreturn [\n  {\n    json: {\n      ...item,\n      gate_final_outcome: outcome,\n      desk_alert_required: deskAlertRequired,\n      fallback_email_subject: emailSubject,\n      fallback_email_body: emailBody,\n      fallback_whatsapp_text: whatsappText\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        80,
+        208
+      ],
+      "id": "d920239b-22c0-4874-aca2-7b862fc7fa04",
+      "name": "Cloture ou Relance Clarification (Max 3)"
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ ($json.cortex_payload?.client_email && $json.cortex_payload.client_email.includes('@')) ? $json.cortex_payload.client_email : ($json.cortex_payload?.client_supplements?.slice(-1)[0]?.sender?.includes('@') ? $json.cortex_payload.client_supplements.slice(-1)[0].sender : 'desk@e-metalabs.com') }}",
+        "subject": "={{ $json.fallback_email_subject }}",
+        "message": "={{ $json.fallback_email_body }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        336,
+        208
+      ],
+      "id": "b07eb800-721b-424b-93c9-f7188d6d10d8",
+      "name": "Send a message",
+      "webhookId": "86256546-7a0f-4a0d-8204-fb5b48cc92dd",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "JBUeetkKHPeEgMGa",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "send",
+        "phoneNumberId": "1045757915291250",
+        "recipientPhoneNumber": "={{ (() => { const raw = ($('Cloture ou Relance Clarification (Max 3)').item.json.cortex_payload?.client_phone || $('Cloture ou Relance Clarification (Max 3)').item.json.cortex_payload?.client_supplements?.slice(-1)[0]?.sender || $('Webhook').item.json.body?.sender || $('Webhook').item.json.sender || '').replace(/[^0-9]/g, ''); return (raw && raw !== '221772404130') ? raw : ''; })() }}",
+        "textBody": "={{ $('Cloture ou Relance Clarification (Max 3)').item.json.fallback_whatsapp_text }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.whatsApp",
+      "typeVersion": 1.1,
+      "position": [
+        800,
+        192
+      ],
+      "id": "e8e06529-a0f8-463a-84ac-24d961578f08",
+      "name": "Notifier Client WhatsApp (Reprise Gate)",
+      "webhookId": "a153d6c5-472e-47e3-8b96-5b0157a5fffb",
+      "executeOnce": true,
+      "credentials": {
+        "whatsAppApi": {
+          "id": "l5TLnyxi2k7xMKXA",
+          "name": "WhatsApp account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "url": "https://base.e-metalabs.com/api/v2/tables/mv1cb6xm00g6rf5/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "where",
+              "value": "={{ `(Title,like,${($json.body?.reference_mission || $json.reference_mission || ($json.body?.subject || $json.body?.client_reply || '').match(/\\b([A-Z]{2,10}-(?:TEST-)?[A-Z0-9]+-\\d{2,6}|[A-Z]{2,10}-[A-Z0-9-]{3,25})\\b/)?.[1] || '').trim()}%)` }}"
+            },
+            {
+              "name": "limit",
+              "value": "1"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "xc-token",
+              "value": "nc_pat_OCF1g2jY4PcWa9N0thXQNFkoEhSwlM6ONRoD-Twr"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -544,
+        16
+      ],
+      "id": "64b4f3a9-e5db-4489-9ed1-e4171b44b62c",
+      "name": "NocoDB - Lire Dossier Mission",
+      "alwaysOutputData": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "AYFV4CoauevzSq4r",
+          "name": "Header Auth account 2"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "https://base.e-metalabs.com/api/v2/tables/mv1cb6xm00g6rf5/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  Id: $json.cortex_payload.nocodb_record_id,\n  Contexte_Extrait: $json.cortex_payload.contexte_enrichi,\n  gate_attempt: $json.next_attempt,\n  gate_statut: $json.can_auto_retry ? 'retrying_auto' : ($json.within_attempt_limit ? 'awaiting_client_clarification' : 'escalated_desk_max_attempts'),\n  gate_last_channel: $json.channel,\n  gate_last_reply_at: $json.cortex_payload.gate_last_reply_at,\n  Client_Contact: $json.cortex_payload.client_contact\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        -64,
+        0
+      ],
+      "id": "3218caa8-3594-42e3-a3c2-ba7f50f5f73d",
+      "name": "NocoDB - Maj Statut & Compteur Gate en PATCH",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "AYFV4CoauevzSq4r",
+          "name": "Header Auth account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a312af46-f8e7-44ac-b153-7c4340103622",
+              "leftValue": "={{ ($('Cloture ou Relance Clarification (Max 3)').item.json.cortex_payload?.client_phone || $('Cloture ou Relance Clarification (Max 3)').item.json.cortex_payload?.client_supplements?.slice(-1)[0]?.sender || $('Webhook').item.json.body?.sender || $('Webhook').item.json.sender || '').replace(/[^0-9]/g, '') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        544,
+        208
+      ],
+      "id": "3333e458-04a7-4322-9564-41059621dc56",
+      "name": "If1"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "NocoDB - Lire Dossier Mission",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fusion Réponse Client (Max 3)": {
+      "main": [
+        [
+          {
+            "node": "NocoDB - Maj Statut & Compteur Gate en PATCH",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Relancer CORTEX Analyse RAG PDF",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Cloture ou Relance Clarification (Max 3)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cloture ou Relance Clarification (Max 3)": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a message": {
+      "main": [
+        [
+          {
+            "node": "If1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NocoDB - Lire Dossier Mission": {
+      "main": [
+        [
+          {
+            "node": "Fusion Réponse Client (Max 3)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NocoDB - Maj Statut & Compteur Gate en PATCH": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If1": {
+      "main": [
+        [
+          {
+            "node": "Notifier Client WhatsApp (Reprise Gate)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "b62d0528-e53c-4252-b7dc-1219f25638f2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "ea8fa31aa22966a954dc961c81514f022c83fc78d659cee5ee3c2bdbd3975381"
+  },
+  "id": "ae3CJGpOd1Frpsz8",
+  "tags": []
+}
