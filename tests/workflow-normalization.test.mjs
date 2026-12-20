@@ -29,3 +29,11 @@ test('revision workflow normalizes RCCM and NINEA even for legacy webhook payloa
     'RCCM SN STL 2026 B768; NINEA'
   );
 });
+
+test('revision workflow applies all required legal and currency normalizations before fullHtml', () => {
+  const reductionIndex = code.indexOf('rawMd = normalizationRules.reduce');
+  const htmlIndex = code.indexOf('let fullHtml =');
+  assert.ok(reductionIndex >= 0 && reductionIndex < htmlIndex);
+  const normalized = normalizeReport('RCCM SN STL 2026 8768; ΝΙΝΕΑ; Μ€');
+  assert.equal(normalized, 'RCCM SN STL 2026 B768; NINEA; M€');
+});

@@ -77,8 +77,18 @@
       },
       {
         "name": "OCR euro exchange notation",
-        "pattern": "1\\s*[εΕ]\\s*=\\s*655[,.]957",
+        "pattern": "1\\s*[εΕ]\\s*=",
         "flags": "g"
+      },
+      {
+        "name": "truncated financial amount",
+        "pattern": "\\b1\\s+(?:00|20),00\\b",
+        "flags": "gi"
+      },
+      {
+        "name": "OCR decimal token",
+        "pattern": "\\b20,1\\s",
+        "flags": "gi"
       },
       {
         "name": "OCR million FCFA euro notation",

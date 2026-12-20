@@ -18,6 +18,7 @@ function renderResult(report, coreAuditConfig = config) {
     palier_mandat: 'Palier_2_Certifie',
     langue: 'fr',
     devise: 'EUR',
+    empreinte_sha256: 'a'.repeat(64),
     mission_contexte: 'Données financières sources exprimées en M FCFA.',
     secteur_mandat: 'Agro-industrie',
     zone_geographique: 'Sénégal'
@@ -81,8 +82,31 @@ test('normalizes OCR text, applies wide-table styling, and separates maturity sc
   assert.match(html, /class="audit-table table-keep table-wide"/);
   assert.match(html, /class="maturity-current"[^>]*>50 \/ 100/);
   assert.match(html, /class="maturity-target"[^>]*>80 \/ 100/);
+  assert.match(html, /class="maturity-current" x="530"[^>]*text-anchor="end"/);
+  assert.match(html, /class="maturity-target" x="650"[^>]*text-anchor="end"/);
+  assert.match(html, /class="[^"]*\bfinancial-table\b/);
+  assert.match(html, /<colgroup><col style="width:32%"/);
   assert.match(html, /M FCFA \/ M€/);
+  const hashes = [...html.matchAll(/<div class="seal-hash(?: seal-hash-close)?">([^<]+)<\/div>/g)].map((match) => match[1]);
+  assert.deepEqual(hashes, ['a'.repeat(64), 'a'.repeat(64)]);
   assert.doesNotMatch(html, /ΝΙΝΕΑ|2026 8768|1-18°C|1 ε=655,957|1 M FCFA=1 524,49 E|à\+250,00|à\+540,00|ΜΕ|Μ€/);
+});
+
+test('blocks contradictory Option B values, truncated amounts, and mixed decimals before PDF rendering', () => {
+  const conflict = sampleReport()
+    .replace('## 7. Chapitre 7', '## 7. Chapitre 7\n\n| Indicateur | Option A | Option B |\n|---|---:|---:|\n| Résultat Net | 465,50 | 542,01 |\n| CAPEX | 2900,00 | 850,00 |')
+    .replace('## 15. Chapitre 15', '## 15. Chapitre 15\n\n| Indicateur | Option A | Option B |\n|---|---:|---:|\n| Résultat Net | 451,50 | 452,00 |')
+    .replace('## 17. Chapitre 17', '## 17. Chapitre 17\n\n| Indicateur | Option A | Option B |\n|---|---:|---:|\n| CAPEX | 2900,00 | 1850,00 |');
+  assert.throws(() => render(conflict), /Option B contradictoires/);
+
+  const truncated = sampleReport().replace('## 7. Chapitre 7', '## 7. Chapitre 7\n\nFormule : 1 00,00.');
+  assert.throws(() => render(truncated), /tronquée/);
+
+  const mixedDecimals = sampleReport().replace(
+    '| Chiffre d’affaires | 4800 | M FCFA | 2026 | Source |',
+    '| Résultat Net | 542.01 | M FCFA | 2026 | Source |\n| CAPEX | 465,50 | M FCFA | 2026 | Source |'
+  );
+  assert.throws(() => render(mixedDecimals), /Décimales mixtes/);
 });
 
 test('passes the configured QA gate for a corrected Tier 02 report', async () => {
@@ -105,4 +129,18 @@ test('uses legal identity fields from core_audit.json in the PDF footer', () => 
   const result = renderResult(sampleReport(), alternateConfig);
   assert.match(result.pdfOptions.footerTemplate, /Test Legal SASU \(RCCM SN TEST 2026 Z123; NINEA 999999999\)/);
   assert.match(result.htmlContent, /Test Legal SASU &bull; RCCM SN TEST 2026 Z123 &bull; NINEA 999999999/);
+});
+
+test('normalizes identity and currency artifacts in HTML and PDF templates', () => {
+  const nonCanonicalConfig = JSON.parse(JSON.stringify(config));
+  nonCanonicalConfig.identity.legalName = 'e-META LABS Μ€';
+  nonCanonicalConfig.identity.rccm = 'SN STL 2026 8768';
+  nonCanonicalConfig.identity.ninea = 'ΝΙΝΕΑ 012887553';
+  nonCanonicalConfig.qa.financialPresentation.closingLabel = 'Μ€';
+  const result = renderResult(sampleReport(), nonCanonicalConfig);
+  assert.match(result.htmlContent, /e-META LABS M€/);
+  assert.match(result.htmlContent, /RCCM SN STL 2026 B768/);
+  assert.match(result.htmlContent, /NINEA 012887553/);
+  assert.match(result.pdfOptions.footerTemplate, /e-META LABS M€ \(RCCM SN STL 2026 B768; NINEA 012887553\)/);
+  assert.doesNotMatch(`${result.htmlContent}${result.pdfOptions.footerTemplate}`, /ΝΙΝΕΑ|2026 8768|Μ€/);
 });

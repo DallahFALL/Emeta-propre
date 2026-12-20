@@ -97,14 +97,21 @@ async function checkWorkflowSync(directory) {
 
   const workflow03 = parseJson(await readFile(workflow03Path, 'utf8'));
   const revisionCode = findWorkflowNode(workflow03, 'Préparer contenu révisé')?.parameters?.jsCode || '';
+  const normalizationIndex = revisionCode.indexOf('rawMd = normalizationRules.reduce');
+  const htmlIndex = revisionCode.indexOf('let fullHtml =');
+  const requiredNormalizationRules = ['Greek NINEA', 'incorrect RCCM suffix', 'Greek M euro'];
   if (
     !revisionCode.includes(JSON.stringify(config)) ||
     !revisionCode.includes('core_audit_config: coreAuditConfig') ||
-    !revisionCode.includes('2026\\\\s+8768') ||
-    !revisionCode.includes('ΝΙΝΕΑ') ||
+    normalizationIndex < 0 ||
+    htmlIndex < 0 ||
+    normalizationIndex >= htmlIndex ||
+    !requiredNormalizationRules.every((name) =>
+      config.qa.textNormalizations.some((rule) => rule.name === name)
+    ) ||
     ![0, 1, 2].every((index) => revisionCode.includes(`coreAuditConfig.tiers[${index}]`))
   ) {
-    errors.push('Workflow 03 revision node is missing the canonical config, tier values, or RCCM/NINEA OCR normalizations');
+    errors.push('Workflow 03 must normalize canonical RCCM/NINEA/M€ text before constructing fullHtml and use canonical tiers');
   }
   return errors;
 }
@@ -150,6 +157,95 @@ function visibleText(html) {
     .trim();
 }
 
+export function checkSha256Consistency(html, tier) {
+  const hashes = [...String(html).matchAll(/<div\b(?=[^>]*\bclass=["'][^"']*\bseal-hash\b[^"']*["'])[^>]*>([\s\S]*?)<\/div\s*>/gi)]
+    .map((match) => visibleText(match[1]));
+  if (tier && tier !== config.tiers[0] && hashes.length !== 2) {
+    return [`Tier ${tier} must contain one SHA-256 fingerprint on the cover and one at closing; found ${hashes.length}`];
+  }
+  if (hashes.length >= 2 && hashes[0] !== hashes[hashes.length - 1]) {
+    return ['SHA-256 fingerprint differs between cover and closing'];
+  }
+  return [];
+}
+
+function parseTableCells(row) {
+  return [...row.matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]\s*>/gi)]
+    .map((match) => visibleText(match[1]));
+}
+
+function parseFinancialAmount(text) {
+  const compact = String(text).replace(/\s/g, '');
+  const match = compact.match(/(?:\d{1,3}(?:[,.]\d{3})+|\d+)(?:[,.]\d{1,2})?/);
+  if (!match) return null;
+  const amount = match[0];
+  const separator = Math.max(amount.lastIndexOf(','), amount.lastIndexOf('.'));
+  const decimals = separator >= 0 ? amount.length - separator - 1 : 0;
+  const hasDecimals = decimals > 0 && decimals <= 2;
+  const integer = (hasDecimals ? amount.slice(0, separator) : amount).replace(/[,.]/g, '');
+  return Number(`${integer}${hasDecimals ? `.${amount.slice(separator + 1)}` : ''}`);
+}
+
+export function checkFinancialConsistency(html) {
+  const errors = [];
+  const optionBValues = new Map();
+  const metricPatterns = {
+    netIncome: /r[eé]sultat\s+net|net\s+income|net\s+profit|resultado\s+neto/i,
+    capex: /\bcapex\b|d[eé]penses?\s+d['’]investissement/i
+  };
+  for (const chapterNumber of [7, 15, 17]) {
+    const section = chapterHtml(html, chapterNumber);
+    if (!section) continue;
+    const text = visibleText(section);
+    if (/\b1\s+(?:00|20),00\b/i.test(text)) {
+      errors.push(`Truncated financial amount found in Chapter ${String(chapterNumber).padStart(2, '0')}`);
+    }
+
+    for (const tableMatch of section.matchAll(/<table\b[^>]*>([\s\S]*?)<\/table\s*>/gi)) {
+      const table = tableMatch[1];
+      const tableText = visibleText(table);
+      const commaDecimals = [...tableText.matchAll(/(?<![\d.,])\d{1,3}(?:[ \u00a0]\d{3})*,\d{1,2}(?!\d)/g)];
+      const dotDecimals = [...tableText.matchAll(/(?<![\d.,])\d{1,3}(?:,\d{3})*\.\d{1,2}(?!\d)/g)];
+      if (commaDecimals.length && dotDecimals.length) {
+        errors.push(`Mixed decimal separators in a financial table in Chapter ${String(chapterNumber).padStart(2, '0')}`);
+      }
+
+      const rows = [...table.matchAll(/<tr\b[^>]*>([\s\S]*?)<\/tr\s*>/gi)].map((match) => parseTableCells(match[1]));
+      const headers = rows[0] || [];
+      const optionColumns = headers
+        .map((header, index) => /option\s*b|opci[oó]n\s*b/i.test(header) ? index : -1)
+        .filter((index) => index >= 0);
+      const metricColumns = Object.fromEntries(
+        Object.entries(metricPatterns).map(([metric, pattern]) => [metric, headers.findIndex((header) => pattern.test(header))])
+      );
+
+      for (const row of rows.slice(1)) {
+        const rowLabel = row[0] || '';
+        for (const [metric, pattern] of Object.entries(metricPatterns)) {
+          let valueCells = [];
+          if (pattern.test(rowLabel) && optionColumns.length) {
+            valueCells = optionColumns.map((index) => row[index]).filter((value) => !/option\s*b/i.test(value));
+          } else if (metricColumns[metric] >= 0 && row.some((value) => /option\s*b|opci[oó]n\s*b/i.test(value))) {
+            valueCells = [row[metricColumns[metric]]];
+          } else if (pattern.test(rowLabel) && /option\s*b|opci[oó]n\s*b/i.test(rowLabel)) {
+            valueCells = row.slice(1);
+          }
+          const amount = valueCells.map(parseFinancialAmount).find(Number.isFinite);
+          if (amount === undefined) continue;
+          if (!optionBValues.has(metric)) optionBValues.set(metric, new Set());
+          optionBValues.get(metric).add(amount);
+        }
+      }
+    }
+  }
+  for (const [metric, values] of optionBValues) {
+    if (values.size > 1) {
+      errors.push(`Conflicting Option B values for ${metric === 'netIncome' ? 'Résultat Net' : 'CAPEX'} across financial chapters`);
+    }
+  }
+  return errors;
+}
+
 export function checkResolutionCount(html) {
   const errors = [];
   const text = visibleText(chapterHtml(html, 20));
@@ -162,9 +258,14 @@ export function checkResolutionCount(html) {
     two: 2, deux: 2,
     three: 3, trois: 3,
     four: 4, quatre: 4, cuatro: 4,
-    five: 5, cinco: 5, cinq: 5
+    five: 5, cinco: 5, cinq: 5,
+    six: 6, seis: 6,
+    seven: 7, sept: 7, siete: 7,
+    eight: 8, huit: 8, ocho: 8,
+    nine: 9, neuf: 9, nueve: 9,
+    ten: 10, dix: 10, diez: 10
   };
-  const declaredCounts = [...text.matchAll(/\b(\d+|one|un|une|two|deux|three|trois|four|quatre|five|cinq|cinco)\s+(?:projets?\s+de\s+)?(?:draft\s+)?r[eé]solutions?\b/gi)]
+  const declaredCounts = [...text.matchAll(/\b(\d+|one|un|une|two|deux|three|trois|four|quatre|cuatro|five|cinq|cinco|six|seis|seven|sept|siete|eight|huit|ocho|nine|neuf|nueve|ten|dix|diez)\s+(?:projets?\s+de\s+)?(?:draft\s+)?r[eé]solutions?\b/gi)]
     .map((match) => /^\d+$/.test(match[1]) ? Number(match[1]) : countWords[match[1].toLowerCase()]);
   if (uniqueIds.length !== expected) {
     errors.push(`Chapter 20 must contain ${expected} resolutions; found ${uniqueIds.length}`);
@@ -174,6 +275,9 @@ export function checkResolutionCount(html) {
   }
   if (declaredCounts.some((count) => count !== expected)) {
     errors.push(`Chapter 20 contains a declared resolution count that differs from ${expected}`);
+  }
+  if (declaredCounts.some((count) => count !== uniqueIds.length)) {
+    errors.push(`Chapter 20 declared resolution count does not match the ${uniqueIds.length} distinct resolution IDs`);
   }
   return errors;
 }
@@ -255,18 +359,21 @@ export async function validateAudit({ report, language, tier, workflowsDirectory
 
   if (report !== undefined) {
     const content = String(report);
+    const reportText = visibleText(content);
     if (!tier) errors.push('Specify --tier to apply the tier-specific chapter requirements');
     for (const [field, value] of Object.entries(config.identity)) {
-      if (!content.includes(value)) errors.push(`Required legal identity field missing: ${field}`);
+      if (!reportText.includes(value)) errors.push(`Required legal identity field missing: ${field}`);
     }
     for (const residue of config.qa.forbiddenResidues) {
-      if (content.includes(residue)) errors.push(`Forbidden OCR/LaTeX residue found: ${residue}`);
+      if (reportText.includes(residue)) errors.push(`Forbidden OCR/LaTeX residue found: ${residue}`);
     }
     for (const rule of config.qa.forbiddenPatterns || []) {
-      if (new RegExp(rule.pattern, rule.flags || 'i').test(content)) {
+      if (new RegExp(rule.pattern, rule.flags || 'i').test(reportText)) {
         errors.push(`Forbidden text pattern found: ${rule.name}`);
       }
     }
+    errors.push(...checkSha256Consistency(content, tier));
+    errors.push(...checkFinancialConsistency(content));
     errors.push(...checkTables(content));
     if (tier && tier !== config.tiers[0]) {
       const chapterCount = [...content.matchAll(/\bclass\s*=\s*["'][^"']*\bchapter-head\b/gi)].length;

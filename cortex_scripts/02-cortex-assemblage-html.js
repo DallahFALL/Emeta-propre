@@ -38,6 +38,82 @@ if (!rawMd) {
   throw new Error('Gemini n\u2019a retourn\u00e9 aucun contenu textuel exploitable pour la compilation PDF.');
 }
 
+const financialSection = (markdown, chapterNumber) => {
+  const start = markdown.search(new RegExp(`^##\\s+0?${chapterNumber}\\.\\s+`, 'm'));
+  if (start < 0) return '';
+  const next = markdown.slice(start + 1).search(/^##\s+\d+\.\s+/m);
+  return markdown.slice(start, next < 0 ? undefined : start + 1 + next);
+};
+const financialCells = (row) => String(row || '').trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((cell) => cell.trim());
+const financialAmount = (cell) => {
+  const text = String(cell || '').replace(/\s/g, '');
+  const match = text.match(/(?:\d{1,3}(?:[,.]\d{3})+|\d+)(?:[,.]\d{1,2})?/);
+  if (!match) return null;
+  const amount = match[0];
+  const separator = Math.max(amount.lastIndexOf(','), amount.lastIndexOf('.'));
+  const decimals = separator >= 0 ? amount.length - separator - 1 : 0;
+  const hasDecimals = decimals > 0 && decimals <= 2;
+  const integer = (hasDecimals ? amount.slice(0, separator) : amount).replace(/[,.]/g, '');
+  return Number(`${integer}${hasDecimals ? `.${amount.slice(separator + 1)}` : ''}`);
+};
+const assertFinancialIntegrity = (markdown) => {
+  const optionBValues = new Map();
+  const metrics = {
+    netIncome: /r[eé]sultat\s+net|net\s+income|net\s+profit|resultado\s+neto/i,
+    capex: /\bcapex\b|d[eé]penses?\s+d['’]investissement/i
+  };
+  for (const chapterNumber of [7, 15, 17]) {
+    const section = financialSection(markdown, chapterNumber);
+    if (!section) continue;
+    if (/\b1\s+(?:00|20),00\b/i.test(section)) {
+      throw new Error(`Formule financière tronquée détectée au chapitre ${String(chapterNumber).padStart(2, '0')}.`);
+    }
+    const lines = section.split(/\r?\n/);
+    for (let index = 0; index < lines.length;) {
+      if (!/^\s*\|/.test(lines[index])) { index += 1; continue; }
+      const rows = [];
+      while (index < lines.length && /^\s*\|/.test(lines[index])) {
+        rows.push(financialCells(lines[index]));
+        index += 1;
+      }
+      const headers = rows[0] || [];
+      const bodyRows = rows.slice(1).filter((row) => !row.every((cell) => /^:?-{2,}:?$/.test(cell)));
+      const financialText = bodyRows.flat().join(' ');
+      const commaDecimals = /(?<![\d.,])\d{1,3}(?:[ \u00a0]\d{3})*,\d{1,2}(?!\d)/.test(financialText);
+      const dotDecimals = /(?<![\d.,])\d{1,3}(?:,\d{3})*\.\d{1,2}(?!\d)/.test(financialText);
+      if (commaDecimals && dotDecimals) {
+        throw new Error(`Décimales mixtes dans un tableau financier du chapitre ${String(chapterNumber).padStart(2, '0')}.`);
+      }
+      const optionColumns = headers.map((header, col) => /option\s*b|opci[oó]n\s*b/i.test(header) ? col : -1).filter((col) => col >= 0);
+      for (const row of bodyRows) {
+        for (const [metric, pattern] of Object.entries(metrics)) {
+          let cells = [];
+          if (pattern.test(row[0] || '') && optionColumns.length) {
+            cells = optionColumns.map((col) => row[col]).filter((cell) => !/option\s*b/i.test(cell));
+          } else {
+            const metricColumn = headers.findIndex((header) => pattern.test(header));
+            if (metricColumn >= 0 && row.some((cell) => /option\s*b|opci[oó]n\s*b/i.test(cell))) {
+              cells = [row[metricColumn]];
+            } else if (pattern.test(row[0] || '') && /option\s*b|opci[oó]n\s*b/i.test(row[0])) {
+              cells = row.slice(1);
+            }
+          }
+          const value = cells.map(financialAmount).find(Number.isFinite);
+          if (value === undefined) continue;
+          if (!optionBValues.has(metric)) optionBValues.set(metric, new Set());
+          optionBValues.get(metric).add(value);
+        }
+      }
+    }
+  }
+  for (const [metric, values] of optionBValues) {
+    if (values.size > 1) {
+      throw new Error(`Valeurs Option B contradictoires pour ${metric === 'netIncome' ? 'Résultat Net' : 'CAPEX'} dans les chapitres financiers.`);
+    }
+  }
+};
+assertFinancialIntegrity(rawMd);
+
 // 1. Métadonnées universelles
 const rawLang = String(meta.langue_dossier || meta.langue || 'fr').toLowerCase().slice(0, 2);
 const defaultLanguage = configuredLanguages.find(({ code }) => String(code).toUpperCase() === 'FR') || configuredLanguages[0];
@@ -849,7 +925,8 @@ const buildMaturityScorecardSvg = (headers, bodyRows) => {
   }
   if (rowsData.length < 3) return '';
 
-  const W = 660, labelW = 205, barAreaW = 250, rowH = 34, topPad = 35, H = topPad + rowsData.length * rowH + 10;
+  const W = 660, labelW = 205, barAreaW = 250, currentValueX = 530, targetValueX = 650;
+  const rowH = 34, topPad = 35, H = topPad + rowsData.length * rowH + 10;
   const fontBody = isRtl ? 'Cairo, Arial, sans-serif' : 'Plus Jakarta Sans, Arial, sans-serif';
 
   const bars = rowsData.map((p, idx) => {
@@ -864,8 +941,8 @@ const buildMaturityScorecardSvg = (headers, bodyRows) => {
       p.tgt !== null ? `<rect x="${labelW}" y="${y + 4}" width="${wTgt}" height="15" rx="3" fill="#d4af37" opacity="0.32"/>` : '',
       `<rect x="${labelW}" y="${y + 6}" width="${wCur}" height="11" rx="2.5" fill="${cCur}"/>`,
       p.tgt !== null ? `<line x1="${labelW + wTgt}" y1="${y + 2}" x2="${labelW + wTgt}" y2="${y + 21}" stroke="#8a6d16" stroke-width="2"/>` : '',
-      `<text class="maturity-current" x="${labelW + barAreaW + 8}" y="${y + 15}" text-anchor="start" direction="ltr" font-family="JetBrains Mono, monospace" font-size="8.2" font-weight="700" fill="#0a192f">${Math.round(p.cur)} / 100</text>`,
-      p.tgt !== null ? `<text class="maturity-target" x="${labelW + barAreaW + 82}" y="${y + 15}" text-anchor="start" direction="ltr" font-family="JetBrains Mono, monospace" font-size="8.2" font-weight="700" fill="#8a6d16">${Math.round(p.tgt)} / 100</text>` : ''
+      `<text class="maturity-current" x="${currentValueX}" y="${y + 15}" text-anchor="end" direction="ltr" font-family="JetBrains Mono, monospace" font-size="8.2" font-weight="700" fill="#0a192f">${Math.round(p.cur)} / 100</text>`,
+      p.tgt !== null ? `<text class="maturity-target" x="${targetValueX}" y="${y + 15}" text-anchor="end" direction="ltr" font-family="JetBrains Mono, monospace" font-size="8.2" font-weight="700" fill="#8a6d16">${Math.round(p.tgt)} / 100</text>` : ''
     ].join('');
   }).join('');
 
@@ -874,8 +951,8 @@ const buildMaturityScorecardSvg = (headers, bodyRows) => {
     '<div class="viz-card">',
     `  <div class="viz-head"><span class="viz-kicker">${esc(L.vizMatK)}</span><span class="viz-title">${esc(L.vizMatT)}</span></div>`,
     `  <svg viewBox="0 0 ${W} ${H}" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" dir="ltr" direction="ltr">`,
-    `    <text x="${labelW + barAreaW + 8}" y="14" text-anchor="start" direction="ltr" font-family="${fontBody}" font-size="7" font-weight="700" fill="#64748b">${esc(headers[currentScoreIndex])}</text>`,
-    `    <text x="${labelW + barAreaW + 82}" y="14" text-anchor="start" direction="ltr" font-family="${fontBody}" font-size="7" font-weight="700" fill="#8a6d16">${esc(headers[targetScoreIndex])}</text>`,
+    `    <text x="${currentValueX}" y="14" text-anchor="end" direction="ltr" font-family="${fontBody}" font-size="7" font-weight="700" fill="#64748b">${esc(headers[currentScoreIndex])}</text>`,
+    `    <text x="${targetValueX}" y="14" text-anchor="end" direction="ltr" font-family="${fontBody}" font-size="7" font-weight="700" fill="#8a6d16">${esc(headers[targetScoreIndex])}</text>`,
     `    <line x1="${labelW}" y1="12" x2="${labelW}" y2="${H - 8}" stroke="#cbd5e1" stroke-width="1"/>`,
     bars,
     '  </svg>',
@@ -1124,12 +1201,19 @@ while (i < lines.length) {
     }).join('');
 
     const tableClasses = ['audit-table'];
+    const isFinancialTable = [7, 15, 17].includes(currentChapterNum);
+    if (isFinancialTable) tableClasses.push('financial-table');
     if (bodyRows.length <= 15) tableClasses.push('table-keep');
     if (Number.isInteger(tableWideMinimumColumns) && headers.length >= tableWideMinimumColumns) {
       tableClasses.push('table-wide');
     }
     const tableClass = tableClasses.join(' ');
-    htmlParts.push('<table class="' + tableClass + '"><thead><tr>' + thHtml + '</tr></thead><tbody>' + trHtml + '</tbody></table>');
+    const financialColgroup = isFinancialTable
+      ? '<colgroup>' + headers.map((_, index) =>
+        `<col style="width:${index === 0 ? 32 : 68 / Math.max(1, headers.length - 1)}%">`
+      ).join('') + '</colgroup>'
+      : '';
+    htmlParts.push('<table class="' + tableClass + '">' + financialColgroup + '<thead><tr>' + thHtml + '</tr></thead><tbody>' + trHtml + '</tbody></table>');
 
     const bridgeSvg = buildBridgeSvg(headers, bodyRows);
     if (bridgeSvg) htmlParts.push(bridgeSvg);
@@ -1399,7 +1483,7 @@ const displayFontCss = isRtl
   ? '"Cairo", "Noto Sans Arabic", Arial, sans-serif'
   : '"Playfair Display", Georgia, serif';
 
-const fullHtml = [
+const fullHtml = applyConfiguredTextNormalizations([
   `<!DOCTYPE html><html lang="${lang}" dir="${isRtl ? 'rtl' : 'ltr'}"><head>`,
   '<meta charset="UTF-8"><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">',
   '<link rel="preconnect" href="https://fonts.googleapis.com">',
@@ -1483,7 +1567,7 @@ const fullHtml = [
   '.chapter-meta { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }',
   '.chapter-num { font-family: "JetBrains Mono", monospace; font-size: 7.4pt; font-weight: 700; letter-spacing: 1.2px; color: var(--gold-dark); background: var(--gold-soft); border: 1px solid rgba(212,175,55,0.55); padding: 2px 8px; border-radius: 4px; white-space: nowrap; }',
   '.chapter-line { flex: 1; height: 1px; background: linear-gradient(90deg, rgba(212,175,55,0.75) 0%, rgba(226,232,240,0.4) 100%); }',
-  `.report-body h2 { font-family: ${displayFontCss}; font-size: 13.8pt; font-weight: 700; color: var(--navy); margin: 0; line-height: 1.24; }`,
+  `.report-body h2 { font-family: ${displayFontCss}; font-size: 13.8pt; font-weight: 700; color: var(--navy); margin: 0; line-height: 1.24; overflow-wrap: anywhere; word-break: normal; }`,
   '.chapter-takeaway { background: linear-gradient(90deg, #fdfbf4 0%, #ffffff 100%); border: 1px solid rgba(212,175,55,0.38); border-inline-start: 3.5px solid var(--gold); border-radius: 6px; padding: 7px 12px; margin: 6px 0 11px 0; }',
   '.takeaway-kicker { display: block; font-family: "JetBrains Mono", monospace; font-size: 6.6pt; font-weight: 700; letter-spacing: 1.2px; color: var(--gold-dark); margin-bottom: 2px; }',
   '.chapter-takeaway p { margin: 0; font-size: 8.7pt; font-weight: 600; color: var(--navy); line-height: 1.45; text-align: start; }',
@@ -1498,6 +1582,9 @@ const fullHtml = [
   '.audit-table { width: 100%; border-collapse: collapse; table-layout: auto; margin: 10px 0 14px 0; font-size: 8.3pt; line-height: 1.4; page-break-inside: auto; }',
   '.audit-table.table-wide { table-layout: fixed; font-size: 7.5pt; }',
   '.audit-table.table-wide th, .audit-table.table-wide td { padding-inline: 5px; overflow-wrap: anywhere; }',
+  '.audit-table.financial-table { table-layout: fixed; width: 100%; }',
+  '.audit-table.financial-table th, .audit-table.financial-table td { min-width: 0; overflow-wrap: anywhere; word-break: normal; }',
+  '.audit-table.financial-table td.num-nowrap { white-space: nowrap; }',
   '.audit-table.table-keep { page-break-inside: avoid; break-inside: avoid; }',
   '.audit-table thead { display: table-header-group; }',
   '.audit-table th { background: var(--navy); color: #f8fafc; font-family: "JetBrains Mono", monospace; font-weight: 700; text-transform: uppercase; font-size: 7.1pt; letter-spacing: 0.04em; padding: 7.5px 9px; border: none; border-bottom: 2.5px solid var(--gold); }',
@@ -1557,7 +1644,7 @@ const fullHtml = [
   htmlParts.join('\n'),
   closingBlockHtml,
   '</main></body></html>'
-].join('\n');
+].join('\n'));
 
 const headerDir = isRtl ? 'dir="rtl"' : 'dir="ltr"';
 const headerFont = isRtl ? 'Arial,Tahoma,sans-serif' : 'Arial,Helvetica,sans-serif';
@@ -1569,8 +1656,8 @@ const browserlessPayload = {
     format: 'A4',
     printBackground: true,
     displayHeaderFooter: true,
-    headerTemplate: `<div ${headerDir} style="box-sizing:border-box;width:100%;font-family:${headerFont};font-size:7.2px;letter-spacing:${headerLetterSpacing};color:#64748b;padding:0 16mm 4px 16mm;display:flex;justify-content:space-between;align-items:center;border-bottom:0.6px solid #d4af37;"><span style="font-weight:700;color:#0a192f;"><span dir="ltr">E-META LABS SASU</span> &bull; <span style="color:#8a6d16;">${esc(tierLabel)}</span></span><span style="font-family:monospace;" dir="ltr">${esc(L.refWord)} ${esc(ref)}</span></div>`,
-    footerTemplate: `<div ${headerDir} style="box-sizing:border-box;width:100%;font-family:${headerFont};font-size:7.2px;color:#64748b;padding:4px 16mm 0 16mm;display:flex;justify-content:space-between;align-items:center;border-top:0.5px solid #e2e8f0;"><span>${footerPrefix} &bull; <span dir="ltr">${esc(legalName)} (RCCM ${esc(legalRccm)}; NINEA ${esc(legalNinea)})</span></span><span style="font-family:monospace;color:#0a192f;font-weight:700;">${esc(L.pageWord)} <span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
+    headerTemplate: `<div ${headerDir} style="box-sizing:border-box;width:100%;font-family:${headerFont};font-size:7.2px;letter-spacing:${headerLetterSpacing};color:#64748b;padding:0 16mm 4px 16mm;display:flex;justify-content:space-between;align-items:center;border-bottom:0.6px solid #d4af37;"><span style="font-weight:700;color:#0a192f;"><span dir="ltr">${esc(legalName)}</span> &bull; <span style="color:#8a6d16;">${esc(tierLabel)}</span></span><span style="font-family:monospace;" dir="ltr">${esc(L.refWord)} ${esc(ref)}</span></div>`,
+    footerTemplate: applyConfiguredTextNormalizations(`<div ${headerDir} style="box-sizing:border-box;width:100%;font-family:${headerFont};font-size:7.2px;color:#64748b;padding:4px 16mm 0 16mm;display:flex;justify-content:space-between;align-items:center;border-top:0.5px solid #e2e8f0;"><span>${footerPrefix} &bull; <span dir="ltr">${esc(legalName)} (RCCM ${esc(legalRccm)}; NINEA ${esc(legalNinea)})</span></span><span style="font-family:monospace;color:#0a192f;font-weight:700;">${esc(L.pageWord)} <span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`),
     margin: { top: '20mm', right: '16mm', bottom: '20mm', left: '16mm' }
   }
 };
