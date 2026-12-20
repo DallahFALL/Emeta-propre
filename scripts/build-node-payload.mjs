@@ -34,6 +34,7 @@ export function buildNodePayload(input, coreAuditConfig = config) {
   }
   const identity = coreAuditConfig.identity;
   const qa = coreAuditConfig.qa;
+  const financial = qa.financialPresentation;
   const rawLanguage = input.langue_dossier ?? input.langue ?? input.language;
   const language = rawLanguage === undefined
     ? undefined
@@ -50,8 +51,11 @@ export function buildNodePayload(input, coreAuditConfig = config) {
     `Supported report languages: ${coreAuditConfig.languages.map(({ code }) => code).join(', ')}.`,
     ...(language ? [`Write the report in ${language.code}.`] : []),
     `Quality requirements: ${qa.requiredActs} acts and ${qa.requiredChapters} numbered chapters.`,
+    `Chapter 20 must contain exactly ${qa.requiredResolutions} sequential resolutions, R-01 through R-${String(qa.requiredResolutions).padStart(2, '0')}.`,
     `Tables with at least ${qa.tableWideMinimumColumns} columns must carry the CSS class table-wide.`,
-    `Reject these OCR/LaTeX residues: ${qa.forbiddenResidues.join(', ')}.`
+    `Reject these OCR/LaTeX residues: ${qa.forbiddenResidues.join(', ')}.`,
+    `Apply these configured OCR normalizations before rendering: ${qa.textNormalizations.map(({ name, replacement }) => `${name} -> ${replacement}`).join('; ')}.`,
+    ...(financial ? [`For FCFA financial source data, preserve M FCFA and show M€ only with the documented reference ${financial.fcfaPerEuroText} (${financial.millionFcfaEuroText}); use "${financial.closingLabel}" in the closing currency label.`] : [])
   ].join('\n');
   const userText = String(
     input.gemini_user_prompt ??

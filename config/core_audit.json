@@ -39,6 +39,7 @@
   "qa": {
     "requiredActs": 4,
     "requiredChapters": 20,
+    "requiredResolutions": 5,
     "tableWideMinimumColumns": 5,
     "uniqueDeclarations": [
       "safeHtml",
@@ -48,9 +49,103 @@
       "ΝΙΝΕΑ",
       "8768",
       "ΜΕ",
+      "Μ€",
       "~",
       "\\theta",
       "\\epsilon"
-    ]
+    ],
+    "forbiddenPatterns": [
+      {
+        "name": "incorrect RCCM suffix",
+        "pattern": "2026\\s+8768\\b",
+        "flags": "gi"
+      },
+      {
+        "name": "Greek NINEA",
+        "pattern": "ΝΙΝΕΑ",
+        "flags": "g"
+      },
+      {
+        "name": "Greek M euro",
+        "pattern": "Μ(?:Ε|€)",
+        "flags": "g"
+      },
+      {
+        "name": "incorrect cold-chain temperature",
+        "pattern": "1\\s*[-–]\\s*18\\s*°\\s*C",
+        "flags": "gi"
+      },
+      {
+        "name": "OCR euro exchange notation",
+        "pattern": "1\\s*[εΕ]\\s*=\\s*655[,.]957",
+        "flags": "g"
+      },
+      {
+        "name": "OCR million FCFA euro notation",
+        "pattern": "1\\s*M\\s*FCFA\\s*=\\s*1\\s*524[,.]49\\s*E\\b",
+        "flags": "gi"
+      },
+      {
+        "name": "missing space before positive amount",
+        "pattern": "à\\+(?:250,00|540,00)\\b",
+        "flags": "gi"
+      }
+    ],
+    "textNormalizations": [
+      {
+        "name": "Greek NINEA",
+        "pattern": "ΝΙΝΕΑ",
+        "replacement": "NINEA",
+        "flags": "g"
+      },
+      {
+        "name": "incorrect RCCM suffix",
+        "pattern": "2026\\s+8768\\b",
+        "replacement": "2026 B768",
+        "flags": "gi"
+      },
+      {
+        "name": "incorrect cold-chain temperature",
+        "pattern": "1\\s*[-–]\\s*18\\s*°\\s*C",
+        "replacement": "-18°C",
+        "flags": "gi"
+      },
+      {
+        "name": "Greek M euro",
+        "pattern": "Μ(?:Ε|€)",
+        "replacement": "M€",
+        "flags": "g"
+      },
+      {
+        "name": "OCR euro exchange notation",
+        "pattern": "1\\s*[εΕ]\\s*=\\s*655[,.]957",
+        "replacement": "1 € = 655,957 FCFA",
+        "flags": "g"
+      },
+      {
+        "name": "OCR million FCFA euro notation",
+        "pattern": "1\\s*M\\s*FCFA\\s*=\\s*1\\s*524[,.]49\\s*E\\b",
+        "replacement": "1 M FCFA = 1 524,49 €",
+        "flags": "gi"
+      },
+      {
+        "name": "missing space before positive amount",
+        "pattern": "à\\s*\\+(250,00|540,00)\\b",
+        "replacement": "à +$1",
+        "flags": "gi"
+      },
+      {
+        "name": "misformatted Senegal law reference",
+        "pattern": "Loi\\s+n[°º]?\\s*2001\\s*[-–—]\\s*01\\b",
+        "replacement": "Loi n° 2001-01",
+        "flags": "gi"
+      }
+    ],
+    "financialPresentation": {
+      "fcfaPerEuro": 655.957,
+      "fcfaPerEuroText": "655,957 FCFA/€",
+      "millionFcfaEuroText": "1 M FCFA = 1 524,49 €",
+      "closingLabel": "M FCFA / M€"
+    }
   }
 }

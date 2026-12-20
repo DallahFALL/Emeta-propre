@@ -68,6 +68,47 @@ async function checkWorkflowJson(directory) {
   return { files, errors };
 }
 
+function findWorkflowNode(workflow, name) {
+  return workflow.nodes?.find((node) => node.name === name);
+}
+
+async function checkWorkflowSync(directory) {
+  const errors = [];
+  const workflow02Path = path.join(directory, '02_cortex_analyse_rag_pdf.json');
+  const workflow03Path = path.join(directory, '03_cortex_desk_telegram_hitl.json');
+  const rendererPath = path.join(root, 'cortex_scripts', '02-cortex-assemblage-html.js');
+
+  const workflow02 = parseJson(await readFile(workflow02Path, 'utf8'));
+  const contextCode = findWorkflowNode(workflow02, 'Assembler contexte et audit 20 chapitres')?.parameters?.jsCode || '';
+  const renderedCode = findWorkflowNode(workflow02, 'Assemblage HTML du rapport')?.parameters?.jsCode || '';
+  const rendererSource = await readFile(rendererPath, 'utf8');
+  if (renderedCode.replace(/\r\n/g, '\n') !== rendererSource.replace(/\r\n/g, '\n')) {
+    errors.push('Workflow 02 renderer is out of sync with cortex_scripts/02-cortex-assemblage-html.js');
+  }
+  if (!contextCode.includes(JSON.stringify(config)) || !contextCode.includes('core_audit_config: CORE_AUDIT_CONFIG')) {
+    errors.push('Workflow 02 does not pass the canonical core_audit_config to the renderer');
+  }
+  if (
+    !contextCode.includes('CORE_AUDIT_CONFIG.languages') ||
+    ![0, 1, 2].every((index) => contextCode.includes(`CORE_AUDIT_CONFIG.tiers[${index}]`))
+  ) {
+    errors.push('Workflow 02 language and tier selection must use the canonical config');
+  }
+
+  const workflow03 = parseJson(await readFile(workflow03Path, 'utf8'));
+  const revisionCode = findWorkflowNode(workflow03, 'Préparer contenu révisé')?.parameters?.jsCode || '';
+  if (
+    !revisionCode.includes(JSON.stringify(config)) ||
+    !revisionCode.includes('core_audit_config: coreAuditConfig') ||
+    !revisionCode.includes('2026\\\\s+8768') ||
+    !revisionCode.includes('ΝΙΝΕΑ') ||
+    ![0, 1, 2].every((index) => revisionCode.includes(`coreAuditConfig.tiers[${index}]`))
+  ) {
+    errors.push('Workflow 03 revision node is missing the canonical config, tier values, or RCCM/NINEA OCR normalizations');
+  }
+  return errors;
+}
+
 function checkTables(html) {
   const errors = [];
   const tablePattern = /<table\b([^>]*)>([\s\S]*?)<\/table\s*>/gi;
@@ -82,6 +123,105 @@ function checkTables(html) {
     }
   }
   return errors;
+}
+
+function chapterHtml(html, chapterNumber) {
+  const anchor = new RegExp(`id=["']chap-${String(chapterNumber).padStart(2, '0')}["']`, 'i');
+  const start = html.search(anchor);
+  if (start < 0) return '';
+  const nextAnchor = /id=["']chap-\d{2}["']/gi;
+  nextAnchor.lastIndex = start + 1;
+  const next = nextAnchor.exec(html);
+  return html.slice(start, next ? next.index : html.length);
+}
+
+function visibleText(html) {
+  return html
+    .replace(/<script\b[^>]*>[\s\S]*?<\/script\s*>/gi, ' ')
+    .replace(/<style\b[^>]*>[\s\S]*?<\/style\s*>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;|&#160;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&lt;/gi, '<')
+    .replace(/&gt;/gi, '>')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+export function checkResolutionCount(html) {
+  const errors = [];
+  const text = visibleText(chapterHtml(html, 20));
+  const resolutionIds = [...text.matchAll(/\bR\s*[-–—]?\s*0?(\d+)\b/gi)]
+    .map((match) => Number(match[1]));
+  const uniqueIds = [...new Set(resolutionIds)].sort((left, right) => left - right);
+  const expected = config.qa.requiredResolutions;
+  const countWords = {
+    one: 1, un: 1, une: 1,
+    two: 2, deux: 2,
+    three: 3, trois: 3,
+    four: 4, quatre: 4, cuatro: 4,
+    five: 5, cinco: 5, cinq: 5
+  };
+  const declaredCounts = [...text.matchAll(/\b(\d+|one|un|une|two|deux|three|trois|four|quatre|five|cinq|cinco)\s+(?:projets?\s+de\s+)?(?:draft\s+)?r[eé]solutions?\b/gi)]
+    .map((match) => /^\d+$/.test(match[1]) ? Number(match[1]) : countWords[match[1].toLowerCase()]);
+  if (uniqueIds.length !== expected) {
+    errors.push(`Chapter 20 must contain ${expected} resolutions; found ${uniqueIds.length}`);
+  }
+  if (uniqueIds.some((id, index) => id !== index + 1)) {
+    errors.push(`Chapter 20 resolution IDs must be sequential R-01 through R-${String(expected).padStart(2, '0')}`);
+  }
+  if (declaredCounts.some((count) => count !== expected)) {
+    errors.push(`Chapter 20 contains a declared resolution count that differs from ${expected}`);
+  }
+  return errors;
+}
+
+function normalizeDurationUnit(unit) {
+  const normalized = unit.toLowerCase();
+  if (/^(?:j|jour|jours|day|days|día|días)$/.test(normalized)) return 'days';
+  if (/^(?:semaine|semaines|week|weeks|semana|semanas)$/.test(normalized)) return 'weeks';
+  if (/^(?:mois|month|months|mes|meses)$/.test(normalized)) return 'months';
+  return normalized;
+}
+
+function getDurations(text) {
+  const pattern = /\b(\d+)\s*(jours?|j(?:ours?)?|mois|semaines?|days?|weeks?|months?|días?|semanas?|meses?)\b/gi;
+  return [...text.matchAll(pattern)]
+    .map((match) => `${Number(match[1])} ${normalizeDurationUnit(match[2])}`);
+}
+
+export function checkIcpeDeadlineConsistency(html) {
+  const chapter12 = visibleText(chapterHtml(html, 12));
+  const chapter20 = visibleText(chapterHtml(html, 20));
+  const icpeIndex = chapter12.search(/\bICPE\b/i);
+  const resolutionIndex = chapter20.search(/\bR\s*[-–—]?\s*02\b/i);
+  if (resolutionIndex < 0) return [];
+
+  const resolutionEnd = chapter20.slice(resolutionIndex).search(/\bR\s*[-–—]?\s*03\b/i);
+  const resolutionText = chapter20.slice(
+    resolutionIndex,
+    resolutionEnd < 0 ? undefined : resolutionIndex + resolutionEnd
+  );
+  const mentionsIcpeInResolution = /\bICPE\b/i.test(resolutionText);
+  if (icpeIndex < 0 && !mentionsIcpeInResolution) return [];
+  if (icpeIndex < 0 || !mentionsIcpeInResolution) {
+    return ['ICPE must be addressed consistently in Chapter 12 and resolution R-02'];
+  }
+
+  const icpeWindows = [...chapter12.matchAll(/\bICPE\b/gi)]
+    .map((match) => chapter12.slice(Math.max(0, match.index - 150), match.index + 250));
+  const icpeDurations = [...new Set(icpeWindows.flatMap(getDurations))];
+  const resolutionDurations = [...new Set(getDurations(resolutionText))];
+  if (icpeDurations.length === 0 && resolutionDurations.length === 0) return [];
+  if (icpeDurations.length !== 1 || resolutionDurations.length !== 1) {
+    return ['ICPE deadline must be stated once in both Chapter 12 and resolution R-02, or omitted from both'];
+  }
+  if (icpeDurations[0] !== resolutionDurations[0]) {
+    return [`ICPE deadline differs between Chapter 12 (${icpeDurations[0]}) and resolution R-02 (${resolutionDurations[0]})`];
+  }
+  return [];
 }
 
 function checkUniqueDeclarations(files, sources) {
@@ -101,8 +241,10 @@ function checkUniqueDeclarations(files, sources) {
 
 export async function validateAudit({ report, language, tier, workflowsDirectory, sourceRoot } = {}) {
   const errors = [];
-  const checkedWorkflows = await checkWorkflowJson(workflowsDirectory ?? path.join(root, 'cortex_workflows'));
+  const workflowDirectory = workflowsDirectory ?? path.join(root, 'cortex_workflows');
+  const checkedWorkflows = await checkWorkflowJson(workflowDirectory);
   errors.push(...checkedWorkflows.errors);
+  if (!workflowsDirectory) errors.push(...await checkWorkflowSync(workflowDirectory));
 
   if (language && !findLanguage(language)) {
     errors.push(`Unsupported language: ${language}`);
@@ -120,6 +262,11 @@ export async function validateAudit({ report, language, tier, workflowsDirectory
     for (const residue of config.qa.forbiddenResidues) {
       if (content.includes(residue)) errors.push(`Forbidden OCR/LaTeX residue found: ${residue}`);
     }
+    for (const rule of config.qa.forbiddenPatterns || []) {
+      if (new RegExp(rule.pattern, rule.flags || 'i').test(content)) {
+        errors.push(`Forbidden text pattern found: ${rule.name}`);
+      }
+    }
     errors.push(...checkTables(content));
     if (tier && tier !== config.tiers[0]) {
       const chapterCount = [...content.matchAll(/\bclass\s*=\s*["'][^"']*\bchapter-head\b/gi)].length;
@@ -129,6 +276,10 @@ export async function validateAudit({ report, language, tier, workflowsDirectory
       }
       if (actCount !== config.qa.requiredActs) {
         errors.push(`Expected ${config.qa.requiredActs} acts, found ${actCount}`);
+      }
+      if (tier === config.tiers[1]) {
+        errors.push(...checkResolutionCount(content));
+        errors.push(...checkIcpeDeadlineConsistency(content));
       }
     }
   }

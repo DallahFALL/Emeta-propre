@@ -11,8 +11,28 @@
 
 const response = $input.item.json || {};
 const meta = $('Assembler contexte et audit 20 chapitres').first().json || {};
-const qaConfig = meta.core_audit_config?.qa || {};
+const coreAuditConfig = meta.core_audit_config || {};
+const qaConfig = coreAuditConfig.qa || {};
 const tableWideMinimumColumns = Number(qaConfig.tableWideMinimumColumns);
+const legalIdentity = coreAuditConfig.identity;
+const configuredLanguages = coreAuditConfig.languages;
+const configuredTiers = coreAuditConfig.tiers;
+if (
+  !Number.isInteger(tableWideMinimumColumns) ||
+  !Array.isArray(qaConfig.textNormalizations) ||
+  !legalIdentity?.legalName ||
+  !legalIdentity?.rccm ||
+  !legalIdentity?.ninea ||
+  !Array.isArray(configuredLanguages) ||
+  configuredLanguages.length === 0 ||
+  !Array.isArray(configuredTiers) ||
+  configuredTiers.length !== 3
+) {
+  throw new Error('La configuration QA canonique est absente ou incomplète.');
+}
+const legalName = String(legalIdentity.legalName);
+const legalRccm = String(legalIdentity.rccm);
+const legalNinea = String(legalIdentity.ninea);
 const rawMd = String(response.candidates?.[0]?.content?.parts?.[0]?.text || response.report_text || '').trim();
 if (!rawMd) {
   throw new Error('Gemini n\u2019a retourn\u00e9 aucun contenu textuel exploitable pour la compilation PDF.');
@@ -20,8 +40,10 @@ if (!rawMd) {
 
 // 1. Métadonnées universelles
 const rawLang = String(meta.langue_dossier || meta.langue || 'fr').toLowerCase().slice(0, 2);
-const lang = ['fr', 'en', 'es', 'ar'].includes(rawLang) ? rawLang : 'fr';
-const isRtl = lang === 'ar';
+const defaultLanguage = configuredLanguages.find(({ code }) => String(code).toUpperCase() === 'FR') || configuredLanguages[0];
+const languageConfig = configuredLanguages.find(({ htmlLang }) => String(htmlLang).toLowerCase() === rawLang) || defaultLanguage;
+const lang = String(languageConfig.htmlLang).toLowerCase();
+const isRtl = languageConfig.direction === 'rtl';
 
 const SECTOR_LABELS_I18N = {
   agro:          { fr: 'Agro-industrie & Souveraineté Alimentaire', en: 'Agribusiness & Food Sovereignty',         es: 'Agroindustria y Soberanía Alimentaria',       ar: 'الصناعات الزراعية والسيادة الغذائية' },
@@ -55,12 +77,21 @@ const paysVille = String(meta.pays_ville || '').trim();
 const frameworkRef = String(meta.cadre_juridique_ref || 'IFRS / International').trim();
 const mandateLabel = String(meta.type_mandat || '').trim();
 const declaredCurr = String(meta.devise || meta.currency || 'EUR').toUpperCase().trim();
+const financialPresentation = qaConfig.financialPresentation || {};
+const sourceCurrencyContext = `${meta.mission_contexte || ''} ${meta.rag_context || ''}`;
+const hasFcfaSource = /(?:\bM\s*FCFA\b|\bFCFA\b|\bXOF\b)/i.test(sourceCurrencyContext);
+const closingCurrency = declaredCurr === 'EUR' && hasFcfaSource
+  ? String(financialPresentation.closingLabel || declaredCurr)
+  : declaredCurr;
 
 const localeMap = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES', ar: 'ar-AE-u-nu-latn' };
 const numLocaleMap = { fr: 'fr-FR', en: 'en-GB', es: 'es-ES', ar: 'fr-FR' };
 const dateStr = new Date().toLocaleDateString(localeMap[lang] || 'fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
-const isP3 = /palier[_\s-]*0?3|chambre|tier\s*3|executive|souverain/i.test(palierRaw);
-const isP1 = /palier[_\s-]*0?1|d[e\u00e9]couver/i.test(palierRaw);
+const tier1 = String(configuredTiers[0]);
+const tier3 = String(configuredTiers[2]);
+const isP3 = new RegExp(`palier[_\\s-]*0?${tier3}|chambre|tier\\s*0?${tier3}|executive|souverain`, 'i').test(palierRaw);
+const isP1 = new RegExp(`palier[_\\s-]*0?${tier1}|tier\\s*0?${tier1}|d[e\\u00e9]couver`, 'i').test(palierRaw);
+const tierId = isP3 ? configuredTiers[2] : (isP1 ? configuredTiers[0] : configuredTiers[1]);
 
 // 2. Dictionnaire intégral de l'habillage PDF (FR / EN / ES / AR)
 const PDF_I18N = {
@@ -327,7 +358,7 @@ const PDF_I18N = {
 };
 
 const L = PDF_I18N[lang] || PDF_I18N.fr;
-const tierLabel = isP3 ? L.tier3 : (isP1 ? L.tier1 : L.tier2);
+const tierLabel = (isP3 ? L.tier3 : (isP1 ? L.tier1 : L.tier2)).replace(/\b\d{2}\b/, tierId);
 const tierShort = isP3 ? L.short3 : (isP1 ? L.short1 : L.short2);
 const coverKicker = isP3 ? L.kicker3 : (isP1 ? L.kicker1 : L.kicker2);
 const activeActs = isP1 ? {} : (isP3 ? L.actsP3 : L.actsP2);
@@ -336,11 +367,16 @@ const dossierScopeDisplay = [sectorLabel, mandateLabel].filter(Boolean).join(' �
 
 const normalizeTrailingMinus = (s) => String(s || '').replace(/(\d[\d\s.,]*\d|\d)-(\s|$|[.,;)])/g, '-$1$2');
 
+const applyConfiguredTextNormalizations = (s) => qaConfig.textNormalizations.reduce((text, rule) => {
+  if (!rule || typeof rule.pattern !== 'string' || typeof rule.replacement !== 'string') {
+    throw new Error('Une règle de normalisation QA est invalide.');
+  }
+  return text.replace(new RegExp(rule.pattern, rule.flags || 'g'), rule.replacement);
+}, String(s || ''));
+
 const sanitizeFormulaArtifacts = (s) => {
-  let out = normalizeTrailingMinus(s)
-    .replace(/ΝΙΝΕΑ/g, 'NINEA')
+  let out = applyConfiguredTextNormalizations(normalizeTrailingMinus(s))
     .replace(/\bMIS-2026-6680\b/gi, 'MIS-2026-0080')
-    .replace(/\b2026\s+8768\b/g, '2026 B768')
     .replace(/\b20,([123])\b/g, '20.$1')
     .replace(/\b1\s*~?\$?LEUR\s*=\s*655,957\$?/gi, '1 € = 655,957 FCFA')
     .replace(/\b1\s*~\s*EUR\s*=\s*655,957\s*~\s*FCFA\b/gi, '1 € = 655,957 FCFA')
@@ -801,17 +837,19 @@ const buildMaturityScorecardSvg = (headers, bodyRows) => {
   if (!isScoreTable) return '';
 
   const rowsData = [];
+  const currentScoreIndex = Math.max(1, headers.findIndex((header) => /actuel|current|actual|التقييم الحالي/i.test(header)));
+  const targetScoreIndex = Math.max(1, headers.findIndex((header) => /cible|target|objetivo|المستهدف/i.test(header)));
   for (const r of bodyRows.slice(0, 6)) {
     const lbl = String(r[0] || '').replace(/\*\*/g, '').trim();
-    const cur = parseNum(r[1]);
-    const tgt = parseNum(r[2]);
+    const cur = parseNum(r[currentScoreIndex]);
+    const tgt = parseNum(r[targetScoreIndex]);
     if (lbl && cur !== null && cur >= 0 && cur <= 100) {
       rowsData.push({ label: lbl, cur, tgt: (tgt !== null && tgt >= 0 && tgt <= 100) ? tgt : null });
     }
   }
   if (rowsData.length < 3) return '';
 
-  const W = 660, labelW = 215, barAreaW = 340, rowH = 32, topPad = 24, H = topPad + rowsData.length * rowH + 10;
+  const W = 660, labelW = 205, barAreaW = 250, rowH = 34, topPad = 35, H = topPad + rowsData.length * rowH + 10;
   const fontBody = isRtl ? 'Cairo, Arial, sans-serif' : 'Plus Jakarta Sans, Arial, sans-serif';
 
   const bars = rowsData.map((p, idx) => {
@@ -820,14 +858,14 @@ const buildMaturityScorecardSvg = (headers, bodyRows) => {
     const wTgt = p.tgt !== null ? Math.max(6, Math.round((p.tgt / 100) * barAreaW)) : 0;
     const cCur = p.cur < 45 ? '#be123c' : (p.cur < 70 ? '#0a192f' : '#0f766e');
     const shortLbl = p.label.length > 30 ? p.label.slice(0, 29) + '\u2026' : p.label;
-    const valTxt = p.tgt !== null ? `${Math.round(p.cur)} \u2192 ${Math.round(p.tgt)} / 100` : `${Math.round(p.cur)} / 100`;
     return [
       `<text x="${labelW - 10}" y="${y + 15}" text-anchor="end" direction="ltr" font-family="${fontBody}" font-size="9" font-weight="600" fill="#1e293b">${esc(shortLbl)}</text>`,
       `<rect x="${labelW}" y="${y + 4}" width="${barAreaW}" height="15" rx="3" fill="#f1f5f9"/>`,
       p.tgt !== null ? `<rect x="${labelW}" y="${y + 4}" width="${wTgt}" height="15" rx="3" fill="#d4af37" opacity="0.32"/>` : '',
       `<rect x="${labelW}" y="${y + 6}" width="${wCur}" height="11" rx="2.5" fill="${cCur}"/>`,
       p.tgt !== null ? `<line x1="${labelW + wTgt}" y1="${y + 2}" x2="${labelW + wTgt}" y2="${y + 21}" stroke="#8a6d16" stroke-width="2"/>` : '',
-      `<text x="${labelW + barAreaW + 8}" y="${y + 15}" text-anchor="start" direction="ltr" font-family="JetBrains Mono, monospace" font-size="8.6" font-weight="700" fill="#0a192f">${esc(valTxt)}</text>`
+      `<text class="maturity-current" x="${labelW + barAreaW + 8}" y="${y + 15}" text-anchor="start" direction="ltr" font-family="JetBrains Mono, monospace" font-size="8.2" font-weight="700" fill="#0a192f">${Math.round(p.cur)} / 100</text>`,
+      p.tgt !== null ? `<text class="maturity-target" x="${labelW + barAreaW + 82}" y="${y + 15}" text-anchor="start" direction="ltr" font-family="JetBrains Mono, monospace" font-size="8.2" font-weight="700" fill="#8a6d16">${Math.round(p.tgt)} / 100</text>` : ''
     ].join('');
   }).join('');
 
@@ -836,6 +874,8 @@ const buildMaturityScorecardSvg = (headers, bodyRows) => {
     '<div class="viz-card">',
     `  <div class="viz-head"><span class="viz-kicker">${esc(L.vizMatK)}</span><span class="viz-title">${esc(L.vizMatT)}</span></div>`,
     `  <svg viewBox="0 0 ${W} ${H}" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" dir="ltr" direction="ltr">`,
+    `    <text x="${labelW + barAreaW + 8}" y="14" text-anchor="start" direction="ltr" font-family="${fontBody}" font-size="7" font-weight="700" fill="#64748b">${esc(headers[currentScoreIndex])}</text>`,
+    `    <text x="${labelW + barAreaW + 82}" y="14" text-anchor="start" direction="ltr" font-family="${fontBody}" font-size="7" font-weight="700" fill="#8a6d16">${esc(headers[targetScoreIndex])}</text>`,
     `    <line x1="${labelW}" y1="12" x2="${labelW}" y2="${H - 8}" stroke="#cbd5e1" stroke-width="1"/>`,
     bars,
     '  </svg>',
@@ -921,7 +961,7 @@ const extractHeroKpis = (mdText) => {
     { kicker: L.kpiProto, value: tierShort, sub: ref, tone: 'navy' },
     { kicker: L.kpiProb, value: isP1 ? L.kpiProbP1 : L.kpiProbP2, sub: isP1 ? L.short1 : 'OpenTimestamps', tone: 'gold' },
     { kicker: L.kpiFrame, value: frameworkRef.length > 26 ? frameworkRef.slice(0, 25) + '\u2026' : frameworkRef, sub: dossierJurisDisplay, tone: 'emerald' },
-    { kicker: L.kpiDate, value: dateStr, sub: sectorLabel || 'e-META LABS SASU', tone: 'crimson' }
+    { kicker: L.kpiDate, value: dateStr, sub: sectorLabel || legalName, tone: 'crimson' }
   ];
   for (const fb of fallbacks) {
     if (kpis.length >= 4) break;
@@ -1333,18 +1373,18 @@ const closingBlockHtml = isP1
       '<div class="crypto-seal closing-seal">',
       `  <div class="closing-seal-head">${esc(L.closingHeadP1)}</div>`,
       `  <p class="closing-seal-text">${L.closingTxtP1}</p>`,
-      `  <div class="closing-seal-foot" dir="ltr">e-META LABS SASU &bull; RCCM SN STL 2026 B768 &bull; NINEA 012887553 &bull; ${esc(ref)}</div>`,
+      `  <div class="closing-seal-foot" dir="ltr">${esc(legalName)} &bull; RCCM ${esc(legalRccm)} &bull; NINEA ${esc(legalNinea)} &bull; ${esc(ref)}</div>`,
       '</div>'
     ].join('\n')
   : [
       '<div class="crypto-seal closing-seal">',
       `  <div class="closing-seal-head">${esc(L.closingHead + tierLabel)}</div>`,
-      `  <div class="closing-seal-row"><strong>${esc(L.closingRef)}</strong> <span dir="ltr">${esc(ref)}</span> &nbsp;|&nbsp; <strong>${esc(L.closingDate)}</strong> ${esc(dateStr)} &nbsp;|&nbsp; <strong dir="ltr">${esc(declaredCurr)}</strong></div>`,
+      `  <div class="closing-seal-row"><strong>${esc(L.closingRef)}</strong> <span dir="ltr">${esc(ref)}</span> &nbsp;|&nbsp; <strong>${esc(L.closingDate)}</strong> ${esc(dateStr)} &nbsp;|&nbsp; <strong dir="ltr">${esc(closingCurrency)}</strong></div>`,
       `  <div class="closing-seal-row"><strong>${esc(L.sealHashLbl)}</strong></div>`,
       `  <div class="seal-hash seal-hash-close">${esc(sha || L.sealFallback)}</div>`,
       `  <div class="closing-seal-row"><strong>${esc(L.closingOts)}</strong> ${esc(L.sealOtsVal)}</div>`,
       `  <p class="closing-seal-text">${esc(L.closingDisc)}</p>`,
-      '  <div class="closing-seal-foot" dir="ltr">e-META LABS SASU &bull; RCCM SN STL 2026 B768 &bull; NINEA 012887553 &bull; Rosso / Dakar / Paris / Dubai</div>',
+      `  <div class="closing-seal-foot" dir="ltr">${esc(legalName)} &bull; RCCM ${esc(legalRccm)} &bull; NINEA ${esc(legalNinea)} &bull; Rosso / Dakar / Paris / Dubai</div>`,
       '</div>'
     ].join('\n');
 
@@ -1456,6 +1496,8 @@ const fullHtml = [
   '.audit-list li, .audit-olist li { margin-bottom: 4.5px; }',
 
   '.audit-table { width: 100%; border-collapse: collapse; table-layout: auto; margin: 10px 0 14px 0; font-size: 8.3pt; line-height: 1.4; page-break-inside: auto; }',
+  '.audit-table.table-wide { table-layout: fixed; font-size: 7.5pt; }',
+  '.audit-table.table-wide th, .audit-table.table-wide td { padding-inline: 5px; overflow-wrap: anywhere; }',
   '.audit-table.table-keep { page-break-inside: avoid; break-inside: avoid; }',
   '.audit-table thead { display: table-header-group; }',
   '.audit-table th { background: var(--navy); color: #f8fafc; font-family: "JetBrains Mono", monospace; font-weight: 700; text-transform: uppercase; font-size: 7.1pt; letter-spacing: 0.04em; padding: 7.5px 9px; border: none; border-bottom: 2.5px solid var(--gold); }',
@@ -1468,9 +1510,9 @@ const fullHtml = [
   '.audit-table tbody tr.row-highlight td { color: var(--navy); font-weight: 700; }',
 
   '.viz-card { margin: 11px 0 15px 0; padding: 11px 14px 9px 14px; border: 1px solid var(--line); border-radius: 10px; background: #ffffff; }',
-  '.viz-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 7px; padding-bottom: 5px; border-bottom: 1px solid var(--line); }',
+  '.viz-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 7px; padding: 1px 0 5px; border-bottom: 1px solid var(--line); }',
   '.viz-kicker { font-family: "JetBrains Mono", monospace; font-size: 6.9pt; font-weight: 700; letter-spacing: 1.2px; color: var(--gold-dark); }',
-  '.viz-title { font-size: 8.6pt; font-weight: 700; color: var(--navy); }',
+  '.viz-title { font-size: 8.6pt; font-weight: 700; line-height: 1.35; color: var(--navy); }',
   '.gauge-flex { display: flex; align-items: center; gap: 18px; }',
   '.gauge-meta { flex: 1; }',
   '.gauge-pill { display: inline-block; font-family: "JetBrains Mono", monospace; font-size: 7.2pt; font-weight: 700; letter-spacing: 0.7px; padding: 3px 9px; border-radius: 999px; margin-bottom: 6px; }',
@@ -1528,7 +1570,7 @@ const browserlessPayload = {
     printBackground: true,
     displayHeaderFooter: true,
     headerTemplate: `<div ${headerDir} style="box-sizing:border-box;width:100%;font-family:${headerFont};font-size:7.2px;letter-spacing:${headerLetterSpacing};color:#64748b;padding:0 16mm 4px 16mm;display:flex;justify-content:space-between;align-items:center;border-bottom:0.6px solid #d4af37;"><span style="font-weight:700;color:#0a192f;"><span dir="ltr">E-META LABS SASU</span> &bull; <span style="color:#8a6d16;">${esc(tierLabel)}</span></span><span style="font-family:monospace;" dir="ltr">${esc(L.refWord)} ${esc(ref)}</span></div>`,
-    footerTemplate: `<div ${headerDir} style="box-sizing:border-box;width:100%;font-family:${headerFont};font-size:7.2px;color:#64748b;padding:4px 16mm 0 16mm;display:flex;justify-content:space-between;align-items:center;border-top:0.5px solid #e2e8f0;"><span>${footerPrefix} &bull; <span dir="ltr">e-META LABS SASU (RCCM SN STL 2026 B768)</span></span><span style="font-family:monospace;color:#0a192f;font-weight:700;">${esc(L.pageWord)} <span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
+    footerTemplate: `<div ${headerDir} style="box-sizing:border-box;width:100%;font-family:${headerFont};font-size:7.2px;color:#64748b;padding:4px 16mm 0 16mm;display:flex;justify-content:space-between;align-items:center;border-top:0.5px solid #e2e8f0;"><span>${footerPrefix} &bull; <span dir="ltr">${esc(legalName)} (RCCM ${esc(legalRccm)}; NINEA ${esc(legalNinea)})</span></span><span style="font-family:monospace;color:#0a192f;font-weight:700;">${esc(L.pageWord)} <span class="pageNumber"></span> / <span class="totalPages"></span></span></div>`,
     margin: { top: '20mm', right: '16mm', bottom: '20mm', left: '16mm' }
   }
 };
@@ -1548,6 +1590,7 @@ return {
     cadre_juridique_ref: frameworkRef,
     empreinte_sha256: sha,
     htmlContent: fullHtml,
-    pdfOptions: browserlessPayload.options
+    pdfOptions: browserlessPayload.options,
+    core_audit_config: meta.core_audit_config
   }
 };
