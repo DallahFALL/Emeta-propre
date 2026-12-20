@@ -198,12 +198,15 @@ const assertFinancialIntegrity = (markdown) => {
         }
       }
     }
-    if (conflict) {
+    if (typeof conflict !== 'undefined' && conflict) {
       const label = metric === 'netIncome' ? 'Résultat Net' : 'CAPEX';
+      const firstVal = Number(conflict?.first?.value ?? 0).toFixed(2);
+      const secondVal = Number(conflict?.second?.value ?? 0).toFixed(2);
+      const unit = conflict?.first?.unit || 'M FCFA';
+      const tol = Number(conflict?.tolerance ?? 0).toFixed(2);
       throw new Error(
-        `Valeurs Option B contradictoires pour ${label} : ${conflict.first.value.toFixed(2)} et ` +
-        `${conflict.second.value.toFixed(2)} ${conflict.first.unit} (écart maximal autorisé ` +
-        `${conflict.tolerance.toFixed(2)} M FCFA).`
+        `Valeurs Option B contradictoires pour ${label} : ${firstVal} et ` +
+        `${secondVal} ${unit} (écart maximal autorisé ${tol} M FCFA).`
       );
     }
   }
