@@ -1,0 +1,56 @@
+{
+  "schemaVersion": 1,
+  "identity": {
+    "legalName": "e-META LABS SASU",
+    "rccm": "SN STL 2026 B768",
+    "ninea": "012887553"
+  },
+  "tiers": [
+    "01",
+    "02",
+    "03"
+  ],
+  "languages": [
+    {
+      "code": "FR",
+      "htmlLang": "fr",
+      "direction": "ltr"
+    },
+    {
+      "code": "EN",
+      "htmlLang": "en",
+      "direction": "ltr"
+    },
+    {
+      "code": "ES",
+      "htmlLang": "es",
+      "direction": "ltr"
+    },
+    {
+      "code": "AR-RTL",
+      "htmlLang": "ar",
+      "direction": "rtl"
+    }
+  ],
+  "generation": {
+    "temperature": 0.15,
+    "maxOutputTokens": 32768
+  },
+  "qa": {
+    "requiredActs": 4,
+    "requiredChapters": 20,
+    "tableWideMinimumColumns": 5,
+    "uniqueDeclarations": [
+      "safeHtml",
+      "normalizeTrailingMinus"
+    ],
+    "forbiddenResidues": [
+      "ΝΙΝΕΑ",
+      "8768",
+      "ΜΕ",
+      "~",
+      "\\theta",
+      "\\epsilon"
+    ]
+  }
+}

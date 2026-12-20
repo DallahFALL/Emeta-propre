@@ -11,6 +11,8 @@
 
 const response = $input.item.json || {};
 const meta = $('Assembler contexte et audit 20 chapitres').first().json || {};
+const qaConfig = meta.core_audit_config?.qa || {};
+const tableWideMinimumColumns = Number(qaConfig.tableWideMinimumColumns);
 const rawMd = String(response.candidates?.[0]?.content?.parts?.[0]?.text || response.report_text || '').trim();
 if (!rawMd) {
   throw new Error('Gemini n\u2019a retourn\u00e9 aucun contenu textuel exploitable pour la compilation PDF.');
@@ -1081,7 +1083,12 @@ while (i < lines.length) {
       return '<tr class="' + (isHighlight ? 'row-highlight' : '') + '">' + tds + '</tr>';
     }).join('');
 
-    const tableClass = bodyRows.length <= 15 ? 'audit-table table-keep' : 'audit-table';
+    const tableClasses = ['audit-table'];
+    if (bodyRows.length <= 15) tableClasses.push('table-keep');
+    if (Number.isInteger(tableWideMinimumColumns) && headers.length >= tableWideMinimumColumns) {
+      tableClasses.push('table-wide');
+    }
+    const tableClass = tableClasses.join(' ');
     htmlParts.push('<table class="' + tableClass + '"><thead><tr>' + thHtml + '</tr></thead><tbody>' + trHtml + '</tbody></table>');
 
     const bridgeSvg = buildBridgeSvg(headers, bodyRows);
