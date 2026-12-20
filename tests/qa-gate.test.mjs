@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  classifyAuditDiagnostics,
   checkFinancialConsistency,
   checkIcpeDeadlineConsistency,
   checkResolutionCount,
@@ -40,6 +41,21 @@ test('fails when the cover and closing SHA-256 fingerprints differ', () => {
     '<div class="seal-hash">' + 'a'.repeat(64) + '</div><div class="seal-hash seal-hash-close">' + 'a'.repeat(64) + '</div>',
     '02'
   ), []);
+});
+
+test('classifies editorial checks as WARN and evidence-integrity failures as HARD_FAIL', () => {
+  assert.equal(classifyAuditDiagnostics([]).status, 'PASS');
+  const warning = classifyAuditDiagnostics(['ICPE deadline differs between Chapter 12 and resolution R-02']);
+  assert.equal(warning.status, 'WARN');
+  assert.equal(warning.warnings[0].severity, 'WARN');
+  assert.equal(warning.warnings[0].chapter, '12');
+
+  const hardFail = classifyAuditDiagnostics([
+    'Required legal identity field missing: rccm',
+    'SHA-256 fingerprint differs between cover and closing'
+  ]);
+  assert.equal(hardFail.status, 'HARD_FAIL');
+  assert.equal(hardFail.hardFailures.length, 2);
 });
 
 test('blocks inconsistent Option B financial values and malformed financial tables', () => {

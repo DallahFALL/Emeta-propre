@@ -66,7 +66,12 @@ const financialAmount = (cell, unitContext = '', defaultUnit = 'M FCFA') => {
   const hasFcfa = /\b(?:FCFA|XOF)\b/i.test(context) && !hasMillionFcfa;
   const hasEuro = /\bEUR\b|€/i.test(context) && !hasMillionEuro;
   if ([hasMillionFcfa, hasMillionEuro, hasFcfa, hasEuro].filter(Boolean).length > 1) {
-    throw new Error('Unité monétaire ambiguë pour un montant Option B.');
+    return {
+      value: numericValue,
+      unit: 'ambiguous',
+      roundingAllowance: 0,
+      diagnostic: 'Unité monétaire ambiguë pour un montant Option B.'
+    };
   }
   const rate = Number(qaConfig.financialPresentation?.fcfaPerEuro);
   let multiplier = 1;
@@ -90,6 +95,7 @@ const financialAmount = (cell, unitContext = '', defaultUnit = 'M FCFA') => {
 };
 const assertFinancialIntegrity = (markdown) => {
   const optionBValues = new Map();
+  const diagnostics = [];
   const policy = qaConfig.financialConsistency || {};
   const maximumSpread = Number(policy.maximumOptionBSpreadMFCFA);
   const canonicalUnit = String(policy.canonicalUnit || '');
@@ -106,7 +112,12 @@ const assertFinancialIntegrity = (markdown) => {
     const section = financialSection(markdown, chapterNumber);
     if (!section) continue;
     if (/\b1\s+(?:00|20),00\b/i.test(section)) {
-      throw new Error(`Formule financière tronquée détectée au chapitre ${String(chapterNumber).padStart(2, '0')}.`);
+      diagnostics.push({
+        rule_id: 'FINANCIAL_FORMULA_TRUNCATED',
+        chapter: String(chapterNumber).padStart(2, '0'),
+        severity: 'WARN',
+        excerpt: 'Formule financière tronquée détectée.'
+      });
     }
     const lines = section.split(/\r?\n/);
     for (let index = 0; index < lines.length;) {
@@ -122,7 +133,12 @@ const assertFinancialIntegrity = (markdown) => {
       const commaDecimals = /(?<![\d.,])\d{1,3}(?:[ \u00a0]\d{3})*,\d{1,2}(?!\d)/.test(financialText);
       const dotDecimals = /(?<![\d.,])\d{1,3}(?:,\d{3})*\.\d{1,2}(?!\d)/.test(financialText);
       if (commaDecimals && dotDecimals) {
-        throw new Error(`Décimales mixtes dans un tableau financier du chapitre ${String(chapterNumber).padStart(2, '0')}.`);
+        diagnostics.push({
+          rule_id: 'FINANCIAL_DECIMAL_FORMAT_MIXED',
+          chapter: String(chapterNumber).padStart(2, '0'),
+          severity: 'WARN',
+          excerpt: 'Séparateurs décimaux mixtes dans un tableau financier.'
+        });
       }
       const optionColumns = headers.map((header, col) => /option\s*b|opci[oó]n\s*b/i.test(header) ? col : -1).filter((col) => col >= 0);
       const unitColumns = headers.map((header, col) => /unit[eé]|devise|currency|monnaie/i.test(header) ? col : -1).filter((col) => col >= 0);
@@ -144,23 +160,40 @@ const assertFinancialIntegrity = (markdown) => {
             [row[0], headers[col], ...unitColumns.map((unitCol) => row[unitCol])].join(' '),
             canonicalUnit
           )).filter(Boolean);
+          for (const amount of amounts.filter(({ unit }) => unit === 'ambiguous')) {
+            diagnostics.push({
+              rule_id: 'FINANCIAL_OPTION_B_UNIT_AMBIGUOUS',
+              chapter: String(chapterNumber).padStart(2, '0'),
+              severity: 'WARN',
+              excerpt: amount.diagnostic
+            });
+          }
           if (!amounts.length) continue;
           if (!optionBValues.has(metric)) optionBValues.set(metric, new Set());
-          for (const amount of amounts) optionBValues.get(metric).add(amount);
+          for (const amount of amounts.filter(({ unit }) => unit !== 'ambiguous')) {
+            optionBValues.get(metric).add({ ...amount, chapter: String(chapterNumber).padStart(2, '0') });
+          }
         }
       }
     }
   }
   for (const [metric, values] of optionBValues) {
     const amounts = [...values];
-    let conflict = null;
-    for (let left = 0; left < amounts.length && !conflict; left += 1) {
+    for (let left = 0; left < amounts.length; left += 1) {
       for (let right = left + 1; right < amounts.length; right += 1) {
         const first = amounts[left];
         const second = amounts[right];
         const tolerance = Math.max(maximumSpread, first.roundingAllowance + second.roundingAllowance);
         if (first.unit !== second.unit || Math.abs(first.value - second.value) > tolerance) {
-          conflict = { first, second, tolerance };
+          diagnostics.push({
+            rule_id: `FINANCIAL_OPTION_B_${metric === 'netIncome' ? 'NET_INCOME' : 'CAPEX'}_CONFLICT`,
+            chapter: `${first.chapter}/${second.chapter}`,
+            severity: 'WARN',
+            excerpt:
+              `${first.value.toFixed(2)} et ${second.value.toFixed(2)} ${first.unit} ` +
+              `(écart maximal autorisé ${tolerance.toFixed(2)} M FCFA).`
+          });
+          left = amounts.length;
           break;
         }
       }
@@ -174,8 +207,9 @@ const assertFinancialIntegrity = (markdown) => {
       );
     }
   }
+  return diagnostics;
 };
-assertFinancialIntegrity(rawMd);
+const renderDiagnostics = assertFinancialIntegrity(rawMd);
 
 // 1. Métadonnées universelles
 const rawLang = String(meta.langue_dossier || meta.langue || 'fr').toLowerCase().slice(0, 2);
@@ -1741,6 +1775,7 @@ return {
     empreinte_sha256: sha,
     htmlContent: fullHtml,
     pdfOptions: browserlessPayload.options,
+    render_diagnostics: renderDiagnostics,
     core_audit_config: meta.core_audit_config
   }
 };

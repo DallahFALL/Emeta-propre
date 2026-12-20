@@ -92,26 +92,30 @@ test('normalizes OCR text, applies wide-table styling, and separates maturity sc
   assert.doesNotMatch(html, /ΝΙΝΕΑ|2026 8768|1-18°C|1 ε=655,957|1 M FCFA=1 524,49 E|à\+250,00|à\+540,00|ΜΕ|Μ€/);
 });
 
-test('blocks contradictory Option B values, truncated amounts, and mixed decimals before PDF rendering', () => {
+test('reports financial inconsistencies for HITL instead of aborting HTML rendering', () => {
   const conflict = sampleReport()
     .replace('## 7. Chapitre 7', '## 7. Chapitre 7\n\n| Indicateur | Option A | Option B |\n|---|---:|---:|\n| Résultat Net | 465,50 | 542,01 |\n| CAPEX | 2900,00 | 850,00 |')
     .replace('## 15. Chapitre 15', '## 15. Chapitre 15\n\n| Indicateur | Option A | Option B |\n|---|---:|---:|\n| Résultat Net | 452,00 | 451,50 |')
     .replace('## 17. Chapitre 17', '## 17. Chapitre 17\n\n| Indicateur | Option A | Option B |\n|---|---:|---:|\n| CAPEX | 2900,00 | 1850,00 |');
-  assert.throws(() => render(conflict), /Option B contradictoires/);
+  const conflictResult = renderResult(conflict);
+  assert.ok(conflictResult.render_diagnostics.some(({ rule_id }) => rule_id === 'FINANCIAL_OPTION_B_NET_INCOME_CONFLICT'));
+  assert.ok(conflictResult.render_diagnostics.some(({ rule_id }) => rule_id === 'FINANCIAL_OPTION_B_CAPEX_CONFLICT'));
 
   const signedConflict = sampleReport()
     .replace('## 7. Chapitre 7', '## 7. Chapitre 7\n\n| Indicateur | Option B | Unité |\n|---|---:|---|\n| Résultat Net | -451,50 | M FCFA |')
     .replace('## 15. Chapitre 15', '## 15. Chapitre 15\n\n| Indicateur | Option B | Unité |\n|---|---:|---|\n| Résultat Net | 451,50 | M FCFA |');
-  assert.throws(() => render(signedConflict), /Option B contradictoires/);
+  assert.ok(renderResult(signedConflict).render_diagnostics.some(
+    ({ rule_id }) => rule_id === 'FINANCIAL_OPTION_B_NET_INCOME_CONFLICT'
+  ));
 
   const truncated = sampleReport().replace('## 7. Chapitre 7', '## 7. Chapitre 7\n\nFormule : 1 00,00.');
-  assert.throws(() => render(truncated), /tronquée/);
+  assert.ok(renderResult(truncated).render_diagnostics.some(({ rule_id }) => rule_id === 'FINANCIAL_FORMULA_TRUNCATED'));
 
   const mixedDecimals = sampleReport().replace(
     '| Chiffre d’affaires | 4800 | M FCFA | 2026 | Source |',
     '| Résultat Net | 542.01 | M FCFA | 2026 | Source |\n| CAPEX | 465,50 | M FCFA | 2026 | Source |'
   );
-  assert.throws(() => render(mixedDecimals), /Décimales mixtes/);
+  assert.ok(renderResult(mixedDecimals).render_diagnostics.some(({ rule_id }) => rule_id === 'FINANCIAL_DECIMAL_FORMAT_MIXED'));
 });
 
 test('allows documented rounding and equivalent M FCFA/M€ presentations', () => {

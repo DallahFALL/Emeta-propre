@@ -405,6 +405,29 @@ function checkUniqueDeclarations(files, sources) {
   return errors;
 }
 
+export function classifyAuditDiagnostics(errors) {
+  const diagnostics = errors.map((message) => {
+    const hardFail = /Required legal identity field missing|SHA-256 fingerprint differs|must contain one SHA-256 fingerprint|Report HTML (?:is )?(?:malformed|incomplete|corrupt)|\.json:/i.test(message);
+    const chapterMatch = message.match(/(?:Chapter|Chapitre)\s*0?(\d{1,2})/i);
+    const normalized = message.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const ruleId = normalized.replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '').toUpperCase().slice(0, 80);
+    return {
+      rule_id: ruleId || 'QA_DIAGNOSTIC',
+      chapter: chapterMatch ? chapterMatch[1].padStart(2, '0') : null,
+      severity: hardFail ? 'HARD_FAIL' : 'WARN',
+      excerpt: String(message).slice(0, 320)
+    };
+  });
+  const hardFailures = diagnostics.filter(({ severity }) => severity === 'HARD_FAIL');
+  const warnings = diagnostics.filter(({ severity }) => severity === 'WARN');
+  return {
+    status: hardFailures.length ? 'HARD_FAIL' : warnings.length ? 'WARN' : 'PASS',
+    diagnostics,
+    hardFailures,
+    warnings
+  };
+}
+
 export async function validateAudit({ report, language, tier, workflowsDirectory, sourceRoot } = {}) {
   const errors = [];
   const workflowDirectory = workflowsDirectory ?? path.join(root, 'cortex_workflows');
@@ -423,6 +446,9 @@ export async function validateAudit({ report, language, tier, workflowsDirectory
     const content = String(report);
     const reportText = visibleText(content);
     if (!tier) errors.push('Specify --tier to apply the tier-specific chapter requirements');
+    if (!/<html\b[^>]*>/i.test(content) || !/<\/html\s*>/i.test(content)) {
+      errors.push('Report HTML is malformed or incomplete');
+    }
     for (const [field, value] of Object.entries(config.identity)) {
       if (!reportText.includes(value)) errors.push(`Required legal identity field missing: ${field}`);
     }
@@ -463,10 +489,15 @@ export async function validateAudit({ report, language, tier, workflowsDirectory
     }
   }
   errors.push(...checkUniqueDeclarations(sourceFiles, sourceContents));
+  const classification = classifyAuditDiagnostics(errors);
 
   return {
-    ok: errors.length === 0,
+    ok: classification.status !== 'HARD_FAIL',
+    status: classification.status,
     errors,
+    diagnostics: classification.diagnostics,
+    hardFailures: classification.hardFailures,
+    warnings: classification.warnings,
     checkedWorkflowCount: checkedWorkflows.files.length,
     checkedSourceCount: sourceFiles.length
   };
@@ -489,11 +520,11 @@ async function main() {
     sourceRoot: options['source-root'] ? path.resolve(options['source-root']) : undefined
   });
 
-  console.log(`${result.ok ? 'PASS' : 'FAIL'} QA gate`);
+  console.log(`${result.status} QA gate`);
   console.log(`Validated workflow JSON files: ${result.checkedWorkflowCount}`);
   console.log(`Scanned executable JS files: ${result.checkedSourceCount}`);
   for (const error of result.errors) console.error(`- ${error}`);
-  if (!result.ok) process.exitCode = 1;
+  if (result.status === 'HARD_FAIL') process.exitCode = 1;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
