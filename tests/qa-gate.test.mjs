@@ -45,15 +45,35 @@ test('fails when the cover and closing SHA-256 fingerprints differ', () => {
 test('blocks inconsistent Option B financial values and malformed financial tables', () => {
   const conflicting = [
     '<div id="chap-07"><table><tr><th>Indicateur</th><th>Option B</th></tr><tr><td>Résultat Net</td><td>542,01</td></tr><tr><td>CAPEX</td><td>850,00</td></tr></table></div>',
-    '<div id="chap-15"><table><tr><th>Indicateur</th><th>Option B</th></tr><tr><td>Résultat Net</td><td>465,50</td></tr></table></div>',
+    '<div id="chap-15"><table><tr><th>Indicateur</th><th>Option B</th></tr><tr><td>Résultat Net</td><td>451,50</td></tr></table></div>',
     '<div id="chap-17"><table><tr><th>Indicateur</th><th>Option B</th></tr><tr><td>CAPEX</td><td>1850,00</td></tr></table></div>'
   ].join('');
   assert.match(checkFinancialConsistency(conflicting).join(' '), /Résultat Net/);
   assert.match(checkFinancialConsistency(conflicting).join(' '), /CAPEX/);
 
+  const signedConflict = [
+    '<div id="chap-07"><table><tr><th>Indicateur</th><th>Option B</th><th>Unité</th></tr><tr><td>Résultat Net</td><td>-451,50</td><td>M FCFA</td></tr></table></div>',
+    '<div id="chap-15"><table><tr><th>Indicateur</th><th>Option B</th><th>Unité</th></tr><tr><td>Résultat Net</td><td>451,50</td><td>M FCFA</td></tr></table></div>'
+  ].join('');
+  assert.match(checkFinancialConsistency(signedConflict).join(' '), /Résultat Net/);
+
   const malformed = '<div id="chap-07"><table><tr><td>Résultat Net</td><td>542.01</td><td>465,50</td></tr></table>1 20,00</div>';
   assert.match(checkFinancialConsistency(malformed).join(' '), /Truncated financial amount/);
   assert.match(checkFinancialConsistency(malformed).join(' '), /Mixed decimal separators/);
+});
+
+test('accepts nearest-unit rounding and equivalent explicit M FCFA/M€ amounts', () => {
+  const rounded = [
+    '<div id="chap-07"><table><tr><th>Indicateur</th><th>Option B</th><th>Unité</th></tr><tr><td>Résultat Net</td><td>451,50</td><td>M FCFA</td></tr></table></div>',
+    '<div id="chap-15"><table><tr><th>Indicateur</th><th>Option B</th><th>Unité</th></tr><tr><td>Résultat Net</td><td>452,00</td><td>M FCFA</td></tr></table></div>'
+  ].join('');
+  assert.deepEqual(checkFinancialConsistency(rounded), []);
+
+  const converted = [
+    '<div id="chap-07"><table><tr><th>Indicateur</th><th>Option B (M FCFA)</th></tr><tr><td>Résultat Net</td><td>542,01</td></tr></table></div>',
+    '<div id="chap-15"><table><tr><th>Indicateur</th><th>Option B (M€)</th></tr><tr><td>Résultat Net</td><td>0,8263</td></tr></table></div>'
+  ].join('');
+  assert.deepEqual(checkFinancialConsistency(converted), []);
 });
 
 test('requires a declared resolution count to equal the resolution IDs present', () => {

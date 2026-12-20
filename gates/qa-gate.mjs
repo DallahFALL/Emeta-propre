@@ -174,21 +174,62 @@ function parseTableCells(row) {
     .map((match) => visibleText(match[1]));
 }
 
-function parseFinancialAmount(text) {
+function parseFinancialAmount(text, unitContext = '', defaultUnit = '') {
   const compact = String(text).replace(/\s/g, '');
-  const match = compact.match(/(?:\d{1,3}(?:[,.]\d{3})+|\d+)(?:[,.]\d{1,2})?/);
+  const match = compact.match(/[-−]?(?:\d{1,3}(?:[,.]\d{3})+|\d+)(?:[,.]\d{1,6})?(?!\d)/);
   if (!match) return null;
   const amount = match[0];
   const separator = Math.max(amount.lastIndexOf(','), amount.lastIndexOf('.'));
   const decimals = separator >= 0 ? amount.length - separator - 1 : 0;
-  const hasDecimals = decimals > 0 && decimals <= 2;
+  const hasComma = amount.includes(',');
+  const hasDot = amount.includes('.');
+  const separatorCount = (amount.match(/[,.]/g) || []).length;
+  const thousandsOnly = hasComma !== hasDot &&
+    (separatorCount > 1 || (decimals === 3 && !/^[-−]?0[,.]/.test(amount)));
+  const hasDecimals = !thousandsOnly && decimals > 0 && decimals <= 6;
   const integer = (hasDecimals ? amount.slice(0, separator) : amount).replace(/[,.]/g, '');
-  return Number(`${integer}${hasDecimals ? `.${amount.slice(separator + 1)}` : ''}`);
+  const numericValue = Number(`${integer}${hasDecimals ? `.${amount.slice(separator + 1)}` : ''}`);
+  const context = `${text} ${unitContext}`;
+  const hasMillionFcfa = /\bM\s*(?:FCFA|XOF)\b/i.test(context);
+  const hasMillionEuro = /\bM\s*EUR\b|\bM€/i.test(context);
+  const hasFcfa = /\b(?:FCFA|XOF)\b/i.test(context) && !hasMillionFcfa;
+  const hasEuro = /\bEUR\b|€/i.test(context) && !hasMillionEuro;
+  if ([hasMillionFcfa, hasMillionEuro, hasFcfa, hasEuro].filter(Boolean).length > 1) {
+    throw new Error('Ambiguous currency units for an Option B amount');
+  }
+
+  const rate = Number(config.qa.financialPresentation?.fcfaPerEuro);
+  let multiplier = 1;
+  let unit = defaultUnit || 'unspecified';
+  if (hasMillionFcfa) unit = 'M FCFA';
+  else if (hasMillionEuro) {
+    unit = 'M FCFA';
+    multiplier = rate;
+  } else if (hasFcfa) {
+    unit = 'M FCFA';
+    multiplier = 1 / 1_000_000;
+  } else if (hasEuro) {
+    unit = 'M FCFA';
+    multiplier = rate / 1_000_000;
+  }
+  return {
+    value: numericValue * multiplier,
+    unit,
+    roundingAllowance: multiplier === 1 ? 0 : 0.5 * (10 ** -(hasDecimals ? decimals : 0)) * multiplier
+  };
 }
 
 export function checkFinancialConsistency(html) {
   const errors = [];
   const optionBValues = new Map();
+  const defaultFinancialUnit = String(config.qa.financialConsistency?.canonicalUnit || '');
+  const maximumSpread = Number(config.qa.financialConsistency?.maximumOptionBSpreadMFCFA);
+  if (defaultFinancialUnit !== 'M FCFA' || !Number.isFinite(maximumSpread) || maximumSpread < 0 ||
+      !Number.isFinite(Number(config.qa.financialPresentation?.fcfaPerEuro)) ||
+      Number(config.qa.financialPresentation.fcfaPerEuro) <= 0) {
+    errors.push('Canonical financial conversion rate or rounding tolerance is missing or invalid');
+    return errors;
+  }
   const metricPatterns = {
     netIncome: /r[eé]sultat\s+net|net\s+income|net\s+profit|resultado\s+neto/i,
     capex: /\bcapex\b|d[eé]penses?\s+d['’]investissement/i
@@ -215,6 +256,9 @@ export function checkFinancialConsistency(html) {
       const optionColumns = headers
         .map((header, index) => /option\s*b|opci[oó]n\s*b/i.test(header) ? index : -1)
         .filter((index) => index >= 0);
+      const unitColumns = headers
+        .map((header, index) => /unit[eé]|devise|currency|monnaie/i.test(header) ? index : -1)
+        .filter((index) => index >= 0);
       const metricColumns = Object.fromEntries(
         Object.entries(metricPatterns).map(([metric, pattern]) => [metric, headers.findIndex((header) => pattern.test(header))])
       );
@@ -222,25 +266,43 @@ export function checkFinancialConsistency(html) {
       for (const row of rows.slice(1)) {
         const rowLabel = row[0] || '';
         for (const [metric, pattern] of Object.entries(metricPatterns)) {
-          let valueCells = [];
+          let valueColumns = [];
           if (pattern.test(rowLabel) && optionColumns.length) {
-            valueCells = optionColumns.map((index) => row[index]).filter((value) => !/option\s*b/i.test(value));
+            valueColumns = optionColumns;
           } else if (metricColumns[metric] >= 0 && row.some((value) => /option\s*b|opci[oó]n\s*b/i.test(value))) {
-            valueCells = [row[metricColumns[metric]]];
+            valueColumns = [metricColumns[metric]];
           } else if (pattern.test(rowLabel) && /option\s*b|opci[oó]n\s*b/i.test(rowLabel)) {
-            valueCells = row.slice(1);
+            valueColumns = row.slice(1).map((_, index) => index + 1);
           }
-          const amount = valueCells.map(parseFinancialAmount).find(Number.isFinite);
-          if (amount === undefined) continue;
+          const amounts = valueColumns.map((index) => parseFinancialAmount(
+            row[index],
+            [rowLabel, headers[index], ...unitColumns.map((unitIndex) => row[unitIndex])].join(' '),
+            defaultFinancialUnit
+          )).filter(Boolean);
+          if (!amounts.length) continue;
           if (!optionBValues.has(metric)) optionBValues.set(metric, new Set());
-          optionBValues.get(metric).add(amount);
+          for (const amount of amounts) optionBValues.get(metric).add(amount);
         }
       }
     }
   }
   for (const [metric, values] of optionBValues) {
-    if (values.size > 1) {
-      errors.push(`Conflicting Option B values for ${metric === 'netIncome' ? 'Résultat Net' : 'CAPEX'} across financial chapters`);
+    const amounts = [...values];
+    for (let left = 0; left < amounts.length; left += 1) {
+      for (let right = left + 1; right < amounts.length; right += 1) {
+        const first = amounts[left];
+        const second = amounts[right];
+        const tolerance = Math.max(maximumSpread, first.roundingAllowance + second.roundingAllowance);
+        if (first.unit !== second.unit || Math.abs(first.value - second.value) > tolerance) {
+          errors.push(
+            `Conflicting Option B values for ${metric === 'netIncome' ? 'Résultat Net' : 'CAPEX'}: ` +
+            `${first.value.toFixed(2)} and ${second.value.toFixed(2)} ${first.unit} ` +
+            `(maximum spread ${tolerance.toFixed(2)} M FCFA)`
+          );
+          left = amounts.length;
+          break;
+        }
+      }
     }
   }
   return errors;

@@ -156,6 +156,11 @@
       "fcfaPerEuroText": "655,957 FCFA/€",
       "millionFcfaEuroText": "1 M FCFA = 1 524,49 €",
       "closingLabel": "M FCFA / M€"
+    },
+    "financialConsistency": {
+      "canonicalUnit": "M FCFA",
+      "maximumOptionBSpreadMFCFA": 0.5,
+      "roundingPolicy": "Compare amounts in M FCFA after explicit unit conversion. Allow a maximum spread of 0.5 M FCFA for nearest-unit rounding; for converted values, also allow the sum of half of each source's least displayed unit after conversion."
     }
   }
 }

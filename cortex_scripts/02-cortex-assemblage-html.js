@@ -45,19 +45,59 @@ const financialSection = (markdown, chapterNumber) => {
   return markdown.slice(start, next < 0 ? undefined : start + 1 + next);
 };
 const financialCells = (row) => String(row || '').trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((cell) => cell.trim());
-const financialAmount = (cell) => {
+const financialAmount = (cell, unitContext = '', defaultUnit = 'M FCFA') => {
   const text = String(cell || '').replace(/\s/g, '');
-  const match = text.match(/(?:\d{1,3}(?:[,.]\d{3})+|\d+)(?:[,.]\d{1,2})?/);
+  const match = text.match(/[-−]?(?:\d{1,3}(?:[,.]\d{3})+|\d+)(?:[,.]\d{1,6})?(?!\d)/);
   if (!match) return null;
   const amount = match[0];
   const separator = Math.max(amount.lastIndexOf(','), amount.lastIndexOf('.'));
   const decimals = separator >= 0 ? amount.length - separator - 1 : 0;
-  const hasDecimals = decimals > 0 && decimals <= 2;
+  const hasComma = amount.includes(',');
+  const hasDot = amount.includes('.');
+  const separatorCount = (amount.match(/[,.]/g) || []).length;
+  const thousandsOnly = hasComma !== hasDot &&
+    (separatorCount > 1 || (decimals === 3 && !/^[-−]?0[,.]/.test(amount)));
+  const hasDecimals = !thousandsOnly && decimals > 0 && decimals <= 6;
   const integer = (hasDecimals ? amount.slice(0, separator) : amount).replace(/[,.]/g, '');
-  return Number(`${integer}${hasDecimals ? `.${amount.slice(separator + 1)}` : ''}`);
+  const numericValue = Number(`${integer}${hasDecimals ? `.${amount.slice(separator + 1)}` : ''}`);
+  const context = `${cell} ${unitContext}`;
+  const hasMillionFcfa = /\bM\s*(?:FCFA|XOF)\b/i.test(context);
+  const hasMillionEuro = /\bM\s*EUR\b|\bM€/i.test(context);
+  const hasFcfa = /\b(?:FCFA|XOF)\b/i.test(context) && !hasMillionFcfa;
+  const hasEuro = /\bEUR\b|€/i.test(context) && !hasMillionEuro;
+  if ([hasMillionFcfa, hasMillionEuro, hasFcfa, hasEuro].filter(Boolean).length > 1) {
+    throw new Error('Unité monétaire ambiguë pour un montant Option B.');
+  }
+  const rate = Number(qaConfig.financialPresentation?.fcfaPerEuro);
+  let multiplier = 1;
+  let unit = defaultUnit;
+  if (hasMillionFcfa) unit = 'M FCFA';
+  else if (hasMillionEuro) {
+    unit = 'M FCFA';
+    multiplier = rate;
+  } else if (hasFcfa) {
+    unit = 'M FCFA';
+    multiplier = 1 / 1_000_000;
+  } else if (hasEuro) {
+    unit = 'M FCFA';
+    multiplier = rate / 1_000_000;
+  }
+  return {
+    value: numericValue * multiplier,
+    unit,
+    roundingAllowance: multiplier === 1 ? 0 : 0.5 * (10 ** -(hasDecimals ? decimals : 0)) * multiplier
+  };
 };
 const assertFinancialIntegrity = (markdown) => {
   const optionBValues = new Map();
+  const policy = qaConfig.financialConsistency || {};
+  const maximumSpread = Number(policy.maximumOptionBSpreadMFCFA);
+  const canonicalUnit = String(policy.canonicalUnit || '');
+  const fcfaPerEuro = Number(qaConfig.financialPresentation?.fcfaPerEuro);
+  if (!Number.isFinite(maximumSpread) || maximumSpread < 0 || canonicalUnit !== 'M FCFA' ||
+      !Number.isFinite(fcfaPerEuro) || fcfaPerEuro <= 0) {
+    throw new Error('La politique de cohérence financière canonique est absente ou invalide.');
+  }
   const metrics = {
     netIncome: /r[eé]sultat\s+net|net\s+income|net\s+profit|resultado\s+neto/i,
     capex: /\bcapex\b|d[eé]penses?\s+d['’]investissement/i
@@ -85,30 +125,53 @@ const assertFinancialIntegrity = (markdown) => {
         throw new Error(`Décimales mixtes dans un tableau financier du chapitre ${String(chapterNumber).padStart(2, '0')}.`);
       }
       const optionColumns = headers.map((header, col) => /option\s*b|opci[oó]n\s*b/i.test(header) ? col : -1).filter((col) => col >= 0);
+      const unitColumns = headers.map((header, col) => /unit[eé]|devise|currency|monnaie/i.test(header) ? col : -1).filter((col) => col >= 0);
       for (const row of bodyRows) {
         for (const [metric, pattern] of Object.entries(metrics)) {
-          let cells = [];
+          let valueColumns = [];
           if (pattern.test(row[0] || '') && optionColumns.length) {
-            cells = optionColumns.map((col) => row[col]).filter((cell) => !/option\s*b/i.test(cell));
+            valueColumns = optionColumns;
           } else {
             const metricColumn = headers.findIndex((header) => pattern.test(header));
             if (metricColumn >= 0 && row.some((cell) => /option\s*b|opci[oó]n\s*b/i.test(cell))) {
-              cells = [row[metricColumn]];
+              valueColumns = [metricColumn];
             } else if (pattern.test(row[0] || '') && /option\s*b|opci[oó]n\s*b/i.test(row[0])) {
-              cells = row.slice(1);
+              valueColumns = row.slice(1).map((_, index) => index + 1);
             }
           }
-          const value = cells.map(financialAmount).find(Number.isFinite);
-          if (value === undefined) continue;
+          const amounts = valueColumns.map((col) => financialAmount(
+            row[col],
+            [row[0], headers[col], ...unitColumns.map((unitCol) => row[unitCol])].join(' '),
+            canonicalUnit
+          )).filter(Boolean);
+          if (!amounts.length) continue;
           if (!optionBValues.has(metric)) optionBValues.set(metric, new Set());
-          optionBValues.get(metric).add(value);
+          for (const amount of amounts) optionBValues.get(metric).add(amount);
         }
       }
     }
   }
   for (const [metric, values] of optionBValues) {
-    if (values.size > 1) {
-      throw new Error(`Valeurs Option B contradictoires pour ${metric === 'netIncome' ? 'Résultat Net' : 'CAPEX'} dans les chapitres financiers.`);
+    const amounts = [...values];
+    let conflict = null;
+    for (let left = 0; left < amounts.length && !conflict; left += 1) {
+      for (let right = left + 1; right < amounts.length; right += 1) {
+        const first = amounts[left];
+        const second = amounts[right];
+        const tolerance = Math.max(maximumSpread, first.roundingAllowance + second.roundingAllowance);
+        if (first.unit !== second.unit || Math.abs(first.value - second.value) > tolerance) {
+          conflict = { first, second, tolerance };
+          break;
+        }
+      }
+    }
+    if (conflict) {
+      const label = metric === 'netIncome' ? 'Résultat Net' : 'CAPEX';
+      throw new Error(
+        `Valeurs Option B contradictoires pour ${label} : ${conflict.first.value.toFixed(2)} et ` +
+        `${conflict.second.value.toFixed(2)} ${conflict.first.unit} (écart maximal autorisé ` +
+        `${conflict.tolerance.toFixed(2)} M FCFA).`
+      );
     }
   }
 };
