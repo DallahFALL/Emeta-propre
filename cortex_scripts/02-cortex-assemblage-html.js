@@ -1013,16 +1013,34 @@ const buildMaturityScorecardSvg = (headers, bodyRows) => {
   if (!isScoreTable) return '';
 
   const rowsData = [];
-  const currentScoreIndex = Math.max(1, headers.findIndex((header) => /actuel|current|actual|التقييم الحالي/i.test(header)));
-  const targetScoreIndex = Math.max(1, headers.findIndex((header) => /cible|target|objetivo|المستهدف/i.test(header)));
+  const isWeightHeader = (h) => /poids|weight|peso|pond[e\u00e9]r|\u0627\u0644\u0648\u0632\u0646|%/i.test(String(h || ''));
+  let currentScoreIndex = headers.findIndex((header, idx) => idx > 0 && !isWeightHeader(header) && /actuel|current|actual|note|score|maturit|\/100|\u0627\u0644\u062a\u0642\u064a\u064a\u0645/i.test(header));
+  if (currentScoreIndex === -1) {
+    currentScoreIndex = (bodyRows[0] || []).findIndex((cell, idx) => idx > 0 && /\/\s*100/.test(String(cell || '')) && !/%/.test(String(cell || '')));
+  }
+  if (currentScoreIndex === -1) currentScoreIndex = headers.length > 2 ? 2 : 1;
+  const targetScoreIndex = headers.findIndex((header, idx) => idx > 0 && idx !== currentScoreIndex && !isWeightHeader(header) && /cible|target|objetivo|\u0627\u0644\u0645\u0633\u062a\u0647\u062f\u0641/i.test(header));
+  const defaultTarget = isP1 ? 80 : 85;
+  const currentHeaderLabel = lang === 'en' ? 'Current' : (lang === 'es' ? 'Actual' : (lang === 'ar' ? '\u0627\u0644\u062d\u0627\u0644\u064a' : 'Actuel'));
+  const targetHeaderLabel = targetScoreIndex !== -1 ? headers[targetScoreIndex] : (lang === 'en' ? 'Target' : (lang === 'es' ? 'Objetivo' : (lang === 'ar' ? '\u0627\u0644\u0645\u0633\u062a\u0647\u062f\u0641' : 'Cible')));
   for (const r of bodyRows.slice(0, 6)) {
     const lbl = String(r[0] || '').replace(/\*\*/g, '').trim();
     const cur = parseNum(r[currentScoreIndex]);
-    const tgt = parseNum(r[targetScoreIndex]);
+    const tgt = targetScoreIndex !== -1 ? parseNum(r[targetScoreIndex]) : defaultTarget;
     if (lbl && cur !== null && cur >= 0 && cur <= 100) {
-      rowsData.push({ label: lbl, cur, tgt: (tgt !== null && tgt >= 0 && tgt <= 100) ? tgt : null });
+      rowsData.push({ label: lbl, cur, tgt: (tgt !== null && tgt >= 0 && tgt <= 100) ? tgt : defaultTarget });
     }
   }
+
+
+
+
+
+
+
+
+
+
   if (rowsData.length < 3) return '';
 
   const W = 660, labelW = 205, barAreaW = 250, currentValueX = 530, targetValueX = 650;
@@ -1051,8 +1069,8 @@ const buildMaturityScorecardSvg = (headers, bodyRows) => {
     '<div class="viz-card">',
     `  <div class="viz-head"><span class="viz-kicker">${esc(L.vizMatK)}</span><span class="viz-title">${esc(L.vizMatT)}</span></div>`,
     `  <svg viewBox="0 0 ${W} ${H}" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" dir="ltr" direction="ltr">`,
-    `    <text x="${currentValueX}" y="14" text-anchor="end" direction="ltr" font-family="${fontBody}" font-size="7" font-weight="700" fill="#64748b">${esc(headers[currentScoreIndex])}</text>`,
-    `    <text x="${targetValueX}" y="14" text-anchor="end" direction="ltr" font-family="${fontBody}" font-size="7" font-weight="700" fill="#8a6d16">${esc(headers[targetScoreIndex])}</text>`,
+    `    <text x="${currentValueX}" y="14" text-anchor="end" direction="ltr" font-family="${fontBody}" font-size="7" font-weight="700" fill="#64748b">${esc(currentHeaderLabel)}</text>`,
+    `    <text x="${targetValueX}" y="14" text-anchor="end" direction="ltr" font-family="${fontBody}" font-size="7" font-weight="700" fill="#8a6d16">${esc(targetHeaderLabel)}</text>`,
     `    <line x1="${labelW}" y1="12" x2="${labelW}" y2="${H - 8}" stroke="#cbd5e1" stroke-width="1"/>`,
     bars,
     '  </svg>',
@@ -1071,7 +1089,8 @@ const extractHeroKpis = (mdText) => {
   const UNIT = '(M[ \\u00a0\\u202f]*FCFA|M[ \\u00a0\\u202f]*XOF|FCFA|XOF|M[ \\u00a0\\u202f]*€|k[ \\u00a0\\u202f]*€|€|M[ \\u00a0\\u202f]*EUR|k[ \\u00a0\\u202f]*EUR|EUR|M[ \\u00a0\\u202f]*USD|k[ \\u00a0\\u202f]*USD|USD|M[ \\u00a0\\u202f]*\\$|k[ \\u00a0\\u202f]*\\$|\\$|AED|MAD|GBP|مليون[ \\u00a0\\u202f]*دولار(?:[ \\u00a0\\u202f]*أمريكي)?|مليون[ \\u00a0\\u202f]*يورو)';
   const rx = (pat) => new RegExp(pat, 'i');
 
-  const caMatch = mdText.match(rx(`(?<!%\\sdu\\s)(?:Chiffre d['’]Affaires(?:\\s+(?:HT|Hors Taxes|consolid[e\\u00e9]|annuel|202\\d))?|CA\\s+HT|Annual Recurring Revenue|ARR|Revenue|PNB|Ingresos(?:\\s+anuales)?|(?:ال)?إيرادات(?:\\s+(?:ال)?تشغيلية)?(?:\\s+(?:ال)?صافية)?)(?![^.\\n]{0,15}\\))[^.,;()\\n]{0,45}?(${NUM})[ \\u00a0\\u202f]*${UNIT}`))
+  const caBefore = mdText.match(rx(`(${NUM})[ \\u00a0\\u202f]*${UNIT}\\s+(?:de\\s+)?(?:Chiffre d['\\u2019]Affaires|CA\\b|ventes\\s+annuelles|revenues?)`));
+  const caMatch = caBefore || mdText.match(rx(`(?<!%\\sdu\\s)(?:Chiffre d['’]Affaires(?:\\s+(?:HT|Hors Taxes|consolid[e\\u00e9]|annuel|202\\d))?|CA\\s+HT|Annual Recurring Revenue|ARR|Revenue|PNB|Ingresos(?:\\s+anuales)?|(?:ال)?إيرادات(?:\\s+(?:ال)?تشغيلية)?(?:\\s+(?:ال)?صافية)?)(?![^.\\n]{0,15}\\))[^.,;()\\n]{0,45}?(${NUM})[ \\u00a0\\u202f]*${UNIT}`))
     || mdText.match(rx(`(?:Chiffre d['’]Affaires|Revenue|ARR|Ingresos|الإيرادات)[^|\\n]{0,30}\\|\\s*(${NUM})`));
   if (caMatch) {
     kpis.push({ kicker: L.kpiScale, value: caMatch[1].trim() + ' ' + normalizeDisplayUnit(caMatch[2], unit), sub: L.kpiScaleSub, tone: 'navy' });
@@ -1087,7 +1106,7 @@ const extractHeroKpis = (mdText) => {
   if (ebeTarget && ebeInit && ebeTarget[1].trim() !== ebeInit[1].trim()) {
     const initDisp = ebeInit[1].trim() + ' ' + normalizeDisplayUnit(ebeInit[2], unit);
     kpis.push({ kicker: L.kpiEbeT, value: ebeTarget[1].trim() + ' ' + normalizeDisplayUnit(ebeTarget[2], unit), sub: L.kpiEbeSub.replace('{init}', initDisp), tone: 'gold' });
-  } else if (ebeInit) {
+  } else if (ebeInit && (!caMatch || ebeInit[1].replace(/\s+/g, '') !== caMatch[1].replace(/\s+/g, ''))) {
     kpis.push({ kicker: L.kpiEbeP, value: ebeInit[1].trim() + ' ' + normalizeDisplayUnit(ebeInit[2], unit), sub: L.kpiEbePSub, tone: 'gold' });
   }
 
