@@ -538,7 +538,14 @@ const tierLabel = (isP3 ? L.tier3 : (isP1 ? L.tier1 : L.tier2)).replace(/\b\d{2}
 const tierShort = isP3 ? L.short3 : (isP1 ? L.short1 : L.short2);
 const coverKicker = isP3 ? L.kicker3 : (isP1 ? L.kicker1 : L.kicker2);
 const activeActs = isP1 ? {} : (isP3 ? L.actsP3 : L.actsP2);
-const dossierJurisDisplay = [paysVille, zoneLabel].filter(Boolean).join(' — ') || frameworkRef;
+const cleanZoneLabel = (() => {
+  if (!paysVille || !zoneLabel) return zoneLabel;
+  const lastTok = paysVille.split(/[-–—,|/]/).pop().trim();
+  if (!lastTok || lastTok.length < 3) return zoneLabel;
+  const rx = new RegExp('^' + lastTok.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*[/\\-–—,:]\\s*', 'i');
+  return zoneLabel.replace(rx, '').trim();
+})();
+const dossierJurisDisplay = [paysVille, cleanZoneLabel].filter(Boolean).join(' — ') || frameworkRef;
 const dossierScopeDisplay = [sectorLabel, mandateLabel].filter(Boolean).join(' • ') || palierRaw;
 
 const normalizeTrailingMinus = (s) => String(s || '').replace(/(\d[\d\s.,]*\d|\d)-(\s|$|[.,;)])/g, '-$1$2');
@@ -936,16 +943,18 @@ const buildRiskMatrixSvg = (headers, bodyRows) => {
     && /impact|impacto|الأثر/i.test(hJoin);
   if (!isRiskTable) return '';
 
-  const probIdx = headers.findIndex((h) => /probabilit|probabilidad|الاحتمال/i.test(h));
-  const impIdx = headers.findIndex((h) => /impact|impacto|الأثر/i.test(h));
+  const probIdx = headers.findIndex((h) => /probabilit|probabilidad|\u0627\u0644\u0627\u062d\u062a\u0645\u0627\u0644/i.test(h));
+  const impIdx = headers.findIndex((h) => /impact|impacto|\u0627\u0644\u0623\u062b\u0631/i.test(h));
+  const critIdx = headers.findIndex((h) => /criticit|criticalit|criticidad|s[e\u00e9]v[e\u00e9]rit|severit|\u0627\u0644\u062e\u0637\u0648\u0631\u0629|\u0627\u0644\u062d\u0631\u062c\u0629/i.test(h));
   if (probIdx < 0 || impIdx < 0) return '';
 
-  const isHighProb = (v) => /[e\u00e9]lev[e\u00e9]|fort|haut|critique|high|alta|cr[\u00ed]tic|مرتفع|عالي|حرج/i.test(v || '');
-  const isHighImp = (v) => /majeur|critique|[e\u00e9]lev[e\u00e9]|fort|s[e\u00e9]v[e\u00e8]re|major|high|critical|severe|mayor|alto|كبير|حرج|جسيم/i.test(v || '');
+  const isHighProb = (v) => /[e\u00e9]lev[e\u00e9]|fort|haut|critique|high|alta|cr[\u00ed]tic|\u0645\u0631\u062a\u0641\u0639|\u0639\u0627\u0644\u064a|\u062d\u0631\u062c/i.test(v || '');
+  const isHighImp = (v) => /majeur|critique|vital|vitale|catastroph|fatal|extr[e\u00ea]me|[e\u00e9]lev[e\u00e9]|fort|s[e\u00e9]v[e\u00e8]re|perte\s+totale|impasse|rupture|major|high|critical|severe|extreme|total\s+loss|mayor|alto|extremo|p[e\u00e9]rdida\s+total|\u0643\u0628\u064a\u0631|\u062d\u0631\u062c|\u062c\u0633\u064a\u0645|\u0634\u062f\u064a\u062f|\u0643\u0627\u0631\u062b\u064a/i.test(v || '');
 
   const risks = bodyRows.slice(0, 6).map((r, idx) => {
     const label = String(r[0] || '').replace(/\*\*/g, '').trim();
-    const quad = (isHighProb(r[probIdx]) ? 'H' : 'L') + (isHighImp(r[impIdx]) ? 'H' : 'L');
+    const highImp = isHighImp(r[impIdx]) || (critIdx >= 0 && isHighImp(r[critIdx]));
+    const quad = (isHighProb(r[probIdx]) ? 'H' : 'L') + (highImp ? 'H' : 'L');
     return { code: 'R' + (idx + 1), label, quad };
   });
 
@@ -1311,7 +1320,7 @@ while (i < lines.length) {
         const rawCell = cells[idx] || '';
         const plainCell = rawCell.replace(/\*\*/g, '').trim();
         const isNum = colIsNum[idx] || isNumericCell(rawCell);
-        const isShortNum = isNum && plainCell.length <= 18;
+        const isShortNum = isNum && plainCell.length <= 24;
         const al = isNum ? 'right' : (aligns[idx] || (isRtl ? 'right' : 'left'));
         const cls = isShortNum ? ' class="num num-nowrap"' : (isNum ? ' class="num"' : (idx === 0 ? ' class="col-key"' : ''));
         return '<td' + cls + ' style="text-align:' + al + '">' + inlineFmt(rawCell) + '</td>';
@@ -1749,7 +1758,7 @@ const fullHtml = applyConfiguredTextNormalizations([
   '.math-inline { direction: ltr; unicode-bidi: isolate; font-family: "JetBrains Mono", monospace; font-size: 8.5pt; font-weight: 600; color: var(--navy); }',
   '.code-box { direction: ltr; text-align: left; background: var(--bg-soft); border: 1px solid var(--line); border-radius: 6px; padding: 9px 11px; font-family: "JetBrains Mono", monospace; font-size: 8.1pt; white-space: pre-wrap; overflow-wrap: anywhere; page-break-inside: avoid; }',
 
-  '.closing-seal { margin-top: 20px; background: linear-gradient(155deg, #050c18 0%, #0a192f 100%); color: #e2e8f0; border: 1px solid rgba(212,175,55,0.65); border-inline-start: 5px solid var(--gold); border-radius: 10px; padding: 13px 16px; font-size: 8.2pt; line-height: 1.46; }',
+  '.closing-seal { margin-top: 12px; background: linear-gradient(155deg, #050c18 0%, #0a192f 100%); color: #e2e8f0; border: 1px solid rgba(212,175,55,0.65); border-inline-start: 5px solid var(--gold); border-radius: 10px; padding: 10px 14px; font-size: 8.2pt; line-height: 1.46; }',
   '.closing-seal-head { font-family: "JetBrains Mono", monospace; font-size: 8.1pt; font-weight: 700; letter-spacing: 0.9px; color: var(--gold); margin-bottom: 7px; border-bottom: 1px solid rgba(212,175,55,0.3); padding-bottom: 5px; }',
   '.closing-seal-row { margin-bottom: 4px; }',
   '.closing-seal-text { margin: 7px 0 5px 0; color: #cbd5e1; font-size: 7.9pt; text-align: start; }',
