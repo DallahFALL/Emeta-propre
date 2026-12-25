@@ -1098,9 +1098,18 @@ const extractHeroKpis = (mdText) => {
   const UNIT = '(M[ \\u00a0\\u202f]*FCFA|M[ \\u00a0\\u202f]*XOF|FCFA|XOF|M[ \\u00a0\\u202f]*€|k[ \\u00a0\\u202f]*€|€|M[ \\u00a0\\u202f]*EUR|k[ \\u00a0\\u202f]*EUR|EUR|M[ \\u00a0\\u202f]*USD|k[ \\u00a0\\u202f]*USD|USD|M[ \\u00a0\\u202f]*\\$|k[ \\u00a0\\u202f]*\\$|\\$|AED|MAD|GBP|مليون[ \\u00a0\\u202f]*دولار(?:[ \\u00a0\\u202f]*أمريكي)?|مليون[ \\u00a0\\u202f]*يورو)';
   const rx = (pat) => new RegExp(pat, 'i');
 
-  const caBefore = mdText.match(rx(`(${NUM})[ \\u00a0\\u202f]*${UNIT}\\s+(?:de\\s+)?(?:Chiffre d['\\u2019]Affaires|CA\\b|ventes\\s+annuelles|revenues?)`));
-  const caMatch = caBefore || mdText.match(rx(`(?<!%\\sdu\\s)(?:Chiffre d['’]Affaires(?:\\s+(?:HT|Hors Taxes|consolid[e\\u00e9]|annuel|202\\d))?|CA\\s+HT|Annual Recurring Revenue|ARR|Revenue|PNB|Ingresos(?:\\s+anuales)?|(?:ال)?إيرادات(?:\\s+(?:ال)?تشغيلية)?(?:\\s+(?:ال)?صافية)?)(?![^.\\n]{0,15}\\))[^.,;()\\n]{0,45}?(${NUM})[ \\u00a0\\u202f]*${UNIT}`))
-    || mdText.match(rx(`(?:Chiffre d['’]Affaires|Revenue|ARR|Ingresos|الإيرادات)[^|\\n]{0,30}\\|\\s*(${NUM})`));
+  const caExcludeCtx = /cr[e\u00e9]ance|dso|immobilis|encours|bfr|recouvrement|perte|receivable|working\s+capital|tied\s+up|overdue|loss|cuentas?\s+por\s+cobrar|inmoviliz|p[e\u00e9]rdida|\u0630\u0645\u0645|\u0645\u0633\u062a\u062d\u0642\u0627\u062a|\u062e\u0633\u0627\u0631\u0629/i;
+  const matchCleanCa = (pattern) => {
+    for (const m of mdText.matchAll(new RegExp(pattern, 'gi'))) {
+      const ctx = mdText.slice(Math.max(0, m.index - 45), m.index + m[0].length + 45);
+      if (!caExcludeCtx.test(ctx)) return m;
+    }
+    return null;
+  };
+  const caAfter = matchCleanCa(`(?<!%\\sdu\\s)(?:Chiffre d['\u2019]Affaires(?:\\s+(?:HT|Hors Taxes|consolid[e\\u00e9]|annuel|202\\d))?|CA\\s+HT|Annual Recurring Revenue|ARR|Revenue|PNB|Ingresos(?:\\s+anuales)?|(?:\u0627\u0644)?\u0625\u064a\u0631\u0627\u062f\u0627\u062a(?:\\s+(?:\u0627\u0644)?\u062a\u0634\u063a\u064a\u0644\u064a\u0629)?(?:\\s+(?:\u0627\u0644)?\u0635\u0627\u0641\u064a\u0629)?)(?![^.\\n]{0,15}\\))[^.,;()\\n]{0,45}?(${NUM})[ \\u00a0\\u202f]*${UNIT}`);
+  const caTable = matchCleanCa(`(?:Chiffre d['\u2019]Affaires|Revenue|ARR|Ingresos|\u0627\u0644\u0625\u064a\u0631\u0627\u062f\u0627\u062a)[^|\\n]{0,30}\\|\\s*(${NUM})`);
+  const caBefore = matchCleanCa(`(${NUM})[ \\u00a0\\u202f]*${UNIT}\\s+(?:de\\s+|of\\s+|en\\s+)?(?:Chiffre d['\\u2019]Affaires|CA\\b|ventes\\s+annuelles|revenues?|ingresos)`);
+  const caMatch = caAfter || caTable || caBefore;
   if (caMatch) {
     kpis.push({ kicker: L.kpiScale, value: caMatch[1].trim() + ' ' + normalizeDisplayUnit(caMatch[2], unit), sub: L.kpiScaleSub, tone: 'navy' });
   }
