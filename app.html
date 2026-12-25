@@ -1158,7 +1158,7 @@ window.styleEmbeddedFrame = function(ifr){
   <button type="button" class="thumb-btn" data-folder="3" onclick="openFolder(3)"><span>04</span><em id="fc-mb-3" class="not-italic">Juridique</em></button>
 </nav></div><div id="mobileMenu" class="hidden"></div>
 <div id="saisineModal" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="glass-card w-full max-w-lg p-8 rounded-3xl border border-gold/40 relative shadow-2xl max-h-[90vh] overflow-y-auto custom-scrollbar">
+        <div class="glass-card w-full max-w-2xl p-8 rounded-3xl border border-gold/40 relative shadow-2xl max-h-[90vh] overflow-y-auto custom-scrollbar">
             <button onclick="closeSaisineModal()" class="absolute top-6 right-6 p-2 rounded-lg bg-ebony text-slate-400 hover:text-white border border-ebonyBorder" aria-label="Fermer la fenêtre" data-i18n-aria-label="a11y.close">
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
             </button>
@@ -3323,6 +3323,7 @@ applyFolioI18n();
   };
 
   window.closeSaisineModal = function(){
+    const sm = document.getElementById('saisineModal'); if (sm) { sm.querySelectorAll('[data-emeta-hidden-on-ok]').forEach((n) => { n.style.display = ''; n.removeAttribute('data-emeta-hidden-on-ok'); }); const hc = sm.querySelector('.emeta-hybrid-card'); if (hc) hc.remove(); }
     window.closeModal('saisineModal');
   };
 
@@ -4497,16 +4498,39 @@ applyFolioI18n();
       // Carte Complémentarité IA + Expert Humain (une seule par écran de livraison)
       if (!seenContainers.has(container)) {
         seenContainers.add(container);
-        let card = container.querySelector('.emeta-hybrid-card');
+        const targetBox = (container.id === 'saisineModal' && container.querySelector('.glass-card')) ? container.querySelector('.glass-card') : container;
+        if (container.id === 'saisineModal') {
+          const fm = targetBox.querySelector('form');
+          if (fm) {
+            Array.from(fm.children).forEach((ch) => {
+              if (!REF_RX.test(ch.textContent || '') && !ch.classList.contains('emeta-hybrid-card')) {
+                ch.style.display = 'none';
+                ch.setAttribute('data-emeta-hidden-on-ok', '1');
+              }
+            });
+          }
+        }
+        let card = targetBox.querySelector('.emeta-hybrid-card');
         if (!card) {
           card = document.createElement('div');
           card.className = 'emeta-hybrid-card';
-          container.appendChild(card);
+          targetBox.appendChild(card);
         }
-        if (card.dataset.ref !== ref || card.dataset.lang !== lang) {
+        const palEl = document.querySelector('#modalPalier, select[name*="palier" i], input[name*="palier" i]:checked');
+        const palVal = (palEl ? (palEl.value + ' ' + (palEl.options ? (palEl.options[palEl.selectedIndex]?.text || '') : '')) : '') + ' ' + (window.__emetaSelectedPalier || '');
+        const isP1Modal = /palier\s*0?1|p1|d[\u00e9e]couverte|flash/i.test(palVal);
+        const cardKey = ref + '|' + lang + '|' + (isP1Modal ? 'p1' : 'p2');
+        if (card.dataset.cardKey !== cardKey) {
+          card.dataset.cardKey = cardKey;
           card.dataset.ref = ref;
           card.dataset.lang = lang;
           const boardUrl = 'https://e-metalabs.com/app.html?ref=' + encodeURIComponent(ref) + '&lang=' + encodeURIComponent(lang);
+          const visaIaTxt = isP1Modal
+            ? (lang === 'en' ? '\u2713 CORTEX Preliminary Diagnostic (Tier 01 \u2014 no SHA-256)' : '✓ Diagnostic Pr\u00e9liminaire CORTEX (Palier 01 \u2014 hors SHA-256)')
+            : L.visaIa;
+          const iaDescTxt = isP1Modal
+            ? (lang === 'en' ? '4-chapter scoping note, sector maturity score and 15-day action plan. SHA-256 / OTS sealing activates from Tier 02.' : 'Note de cadrage 4 chapitres, score de maturit\u00e9 sectorielle et plan d\'action 15 jours. Scellement SHA-256 / OTS activ\u00e9 d\u00e8s le Palier 02.')
+            : L.iaDesc;
 
           card.innerHTML = [
             '<div class="emeta-hybrid-top">',
@@ -4514,11 +4538,11 @@ applyFolioI18n();
             '  <span style="font-family:\'JetBrains Mono\',monospace;font-size:11px;color:#f3e5ab;" dir="ltr">' + ref + '</span>',
             '</div>',
             '<div class="emeta-visa-row">',
-            '  <span class="emeta-visa-pill is-ia">' + L.visaIa + '</span>',
+            '  <span class="emeta-visa-pill is-ia">' + visaIaTxt + '</span>',
             '  <span class="emeta-visa-pill is-hitl">' + L.visaHitl + '</span>',
             '</div>',
-            '<div class="emeta-roles-grid">',
-            '  <div class="emeta-role-box"><strong>' + L.iaTitle + '</strong>' + L.iaDesc + '</div>',
+            '<div class="emeta-roles-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;">',
+            '  <div class="emeta-role-box"><strong>' + L.iaTitle + '</strong>' + iaDescTxt + '</div>',
             '  <div class="emeta-role-box"><strong>' + L.hitlTitle + '</strong>' + L.hitlDesc + '</div>',
             '</div>',
             '<div class="emeta-hybrid-actions">',
@@ -4527,6 +4551,35 @@ applyFolioI18n();
             '  <button type="button" class="emeta-ux-btn emeta-ux-btn-gold" data-act="mandate-expert">' + L.mandateExpert + '</button>',
             '</div>'
           ].join('');
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
           const btnRef = card.querySelector('[data-act="copy-ref"]');
           const btnBoard = card.querySelector('[data-act="copy-board"]');
