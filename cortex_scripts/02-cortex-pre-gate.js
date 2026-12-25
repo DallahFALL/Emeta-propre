@@ -218,7 +218,7 @@ for (const chapter of [7, 15, 17]) {
       [...rowMatch[1].matchAll(/<t[dh]\b[^>]*>([\s\S]*?)<\/t[dh]\s*>/gi)].map((cell) => visibleText(cell[1]))
     );
     const headers = rows[0] || [];
-    const optionColumns = headers.map((header, index) => /option\s*b|opci[oó]n\s*b/i.test(header) ? index : -1).filter((index) => index >= 0);
+    const optionColumns = headers.map((header, index) => (/option\s*b|opci[oó]n\s*b/i.test(header) && !/[e\u00e9]cart|variation|diff[e\u00e9]rence|delta|\bvs\b/i.test(header)) ? index : -1).filter((index) => index >= 0);
     const unitColumns = headers.map((header, index) => /unit[eé]|devise|currency|monnaie/i.test(header) ? index : -1).filter((index) => index >= 0);
     for (const row of rows.slice(1)) {
       const rowLabel = row[0] || '';

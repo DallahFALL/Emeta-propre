@@ -140,7 +140,7 @@ const assertFinancialIntegrity = (markdown) => {
           excerpt: 'Séparateurs décimaux mixtes dans un tableau financier.'
         });
       }
-      const optionColumns = headers.map((header, col) => /option\s*b|opci[oó]n\s*b/i.test(header) ? col : -1).filter((col) => col >= 0);
+      const optionColumns = headers.map((header, col) => (/option\s*b|opci[oó]n\s*b/i.test(header) && !/[e\u00e9]cart|variation|diff[e\u00e9]rence|delta|\bvs\b/i.test(header)) ? col : -1).filter((col) => col >= 0);
       const unitColumns = headers.map((header, col) => /unit[eé]|devise|currency|monnaie/i.test(header) ? col : -1).filter((col) => col >= 0);
       for (const row of bodyRows) {
         for (const [metric, pattern] of Object.entries(metrics)) {
