@@ -51,16 +51,34 @@ if (qualityScore < scoreThreshold && prePdfStatus === 'PASS') {
 if (!/^https:\/\/archives\.e-metalabs\.com\/.+\.pdf(?:\?.*)?$/i.test(r2Url)) addError('URL Cloudflare R2 invalide ou manquante après archivage.');
 if (!/^[a-f0-9]{64}$/i.test(sha256)) addError('Empreinte SHA-256 absente ou mal formée après archivage.');
 
-const canonicalSector = (value) => {
+const canonicalTier = (value) => {
   const key = normalize(value);
+  const m = key.match(/^(?:palier|tier|p|niveau)(10|0?[1-4])(?:$|[^0-9])/);
+  const n = m ? Number(m[1]) :
+    /decouverte|discovery|descubrimiento|optiona/.test(key) ? 1 :
+    /executive|souverain|chambre|ejecutiv|optionc/.test(key) ? 3 :
+    /certifie|certified|certificad|optionb/.test(key) ? 2 : 0;
+  return n ? `p${n}` : key;
+};
+const canonicalSector = (value) => {
+  const raw = String(value == null ? '' : value).trim();
+  const key = normalize(raw);
   const aliases = {
-    agro: ['agro','agriculture','agribusiness'], energy: ['energy','energie','mine'],
-    banking: ['banking','banque','fintech','assurance'], logistics: ['logistics','logistique','port','supplychain'],
-    health: ['health','sante','pharma','biotech'], telecom: ['telecom','cloud','infrastructure'],
-    property: ['property','immobilier','btp','construction'], manufacturing: ['manufacturing','industrie','transformation'],
-    public: ['public','parapublic','institution'], retail: ['retail','distribution','negoce'], other: ['other','autressecteurs','multisecteur']
+    agro: ['agro','agriculture','agribusiness','agricultura','alimentaire','halieutique'],
+    energy: ['energy','energie','energia','mine','minier','solaire','solar'],
+    banking: ['banking','banque','banca','fintech','assurance','seguro','finance'],
+    logistics: ['logistics','logistique','logistica','port','supplychain','transport'],
+    health: ['health','sante','salud','pharma','biotech'],
+    telecom: ['telecom','cloud','infrastructure','infraestructura'],
+    tech: ['tech','saas','ai','ia','data','digital','intelligenceartificielle','artificialintelligence','tecnologia'],
+    property: ['property','immobilier','inmobiliari','btp','construction','construccion'],
+    manufacturing: ['manufacturing','industrie','industria','transformation'],
+    public: ['public','parapublic','institution','publico'],
+    retail: ['retail','distribution','negoce','comercio'],
+    other: ['other','autressecteurs','multisecteur','otros']
   };
-  return Object.keys(aliases).find((code) => aliases[code].some((alias) => key.includes(alias))) || key;
+  const found = Object.keys(aliases).find((code) => aliases[code].some((alias) => key.includes(alias)));
+  return found || (key || '');
 };
 const missionFields = [
   { key: 'reference_mission', aliases: ['reference_mission','mission_ref','Mission_Ref','Code_Mission'], required: true },
@@ -73,8 +91,8 @@ for (const field of missionFields) {
     for (const alias of field.aliases) if (source && source[alias] !== undefined && source[alias] !== null && String(source[alias]).trim() !== '') return source[alias];
     return '';
   }).filter((value) => String(value).trim() !== '');
-  const canonicalize = field.key === 'secteur_code' ? canonicalSector : normalize;
-  const distinct = [...new Set(values.map((value) => canonicalize(value)))];
+  const canonicalize = field.key === 'secteur_code' ? canonicalSector : (field.key === 'palier_mandat' ? canonicalTier : normalize);
+  const distinct = [...new Set(values.map((value) => canonicalize(value)).filter(Boolean))];
   if (field.required && values.length === 0) addError(`Métadonnée de mission obligatoire absente : ${field.key}.`);
   if (distinct.length > 1) addError(`Métadonnée de mission incohérente (${field.key}) entre les nœuds : ${values.map(String).join(' / ')}.`);
 }
