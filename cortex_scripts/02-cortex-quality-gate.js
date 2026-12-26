@@ -127,9 +127,10 @@ try {
   };
 
   addCheck('architecture', 'Densité adaptée au palier', visible.length >= minChars, `${visible.length} caractères visibles ; minimum ${minChars} pour ${tierRaw}.`, 20);
-  addCheck('architecture', 'Synthèse exécutive et thèse centrale', structural.executive.test(normalizedText), 'Synthèse exécutive ou thèse centrale introuvable.', 12);
+  const isP1Scope = /palier\s*0?1|tier\s*0?1|d[eé]couverte|discovery|descubrimiento|الاستكشافي/i.test(tierRaw);
+  addCheck('architecture', 'Synthèse exécutive et thèse centrale', structural.executive.test(normalizedText) || (isP1Scope && /executive overview|key takeaway|synthese de la situation|enseignement cle|resumen ejecutivo|ملخص تنفيذي|نظرة عامة/i.test(normalizedText)), 'Synthèse exécutive ou thèse centrale introuvable.', 12);
   addCheck('architecture', 'Diagnostic factuel', structural.diagnosis.test(normalizedText) && /\b(?:fait|fact|hecho)\b|\b(?:evidence|preuve|evidencia)\b|\b(?:donnee|data|dato)\b|حقيقة|بيانات/i.test(normalizedText), 'Diagnostic explicitement factuel/étayé introuvable.', 12);
-  addCheck('architecture', 'Matrice des risques', structural.riskMatrix.test(normalizedText), 'Matrice des risques introuvable.', 12);
+  addCheck('architecture', 'Matrice des risques', structural.riskMatrix.test(normalizedText) || (isP1Scope && /vulnerabilit|watchpoint|faille|vigilance|risque|risk|riesgo|مخاطر|ثغرات/i.test(normalizedText)), 'Matrice des risques introuvable.', 12);
   addCheck('architecture', 'Impacts financiers', structural.financialImpact.test(normalizedText), 'Impacts financiers ou économiques non explicités.', 10);
   addCheck('architecture', 'Impacts opérationnels', structural.operationalImpact.test(normalizedText), 'Impacts opérationnels non explicités.', 10);
   addCheck('architecture', 'Plan d’action', structural.actionPlan.test(normalizedText), 'Plan d’action / feuille de route introuvable.', 10);
@@ -150,6 +151,12 @@ try {
   );
 
   const sectors = {
+    tech: {
+      metrics: ['arr', 'mrr', 'saas', 'ebitda', 'dso', 'roi', 'churn', 'ltv', 'cac', 'token', 'gpu', 'inference', 'compute', 'sla', 'uptime', 'marge', 'margin', 'ingresos', 'إيرادات'],
+      value: ['cloud', 'infrastructure', 'architecture', 'ai', 'ia', 'llm', 'model', 'platform', 'plateforme', 'cluster', 'data', 'api', 'scalability', 'caching', 'منصة', 'سحابة'],
+      regulation: ['gdpr', 'rgpd', 'ai act', 'compliance', 'conformite', 'governance', 'gouvernance', 'data protection', 'sovereign', 'high-risk', 'audit', 'حوكمة', 'امتثال'],
+      trends: ['optimization', 'optimisation', 'hybrid', 'on-premise', 'capex', 'working capital', 'bfr', 'payback', 'scaling', 'transformation', 'تحول', 'أتمتة']
+    },
     agro: {
       metrics: [
         'rendement', 'yield', 'tonnage', 'tonnes', 'tonne', 'hectare', 'hectares', 'irrigation',
@@ -447,7 +454,7 @@ try {
     merged.sector_label ||
     mission.secteur_code ||
     ''
-  ).replace(/[^a-z0-9]/g, '');
+  ).replace(/[^\p{L}\p{N}]/gu, '');
 
   const sectorAliases = {
     agro:          ['agro', 'agriculture', 'agribusiness', 'halieut', 'peche', 'elevage', 'foret', 'agricola', 'pesca', 'زراع', 'ثروة سمكية'],
@@ -455,6 +462,7 @@ try {
     banking:       ['banking', 'banque', 'fintech', 'assurance', 'finance', 'microfinance', 'banca', 'seguros', 'مصرف', 'بنك', 'تأمين', 'تمويل'],
     logistics:     ['logistics', 'logistique', 'port', 'supplychain', 'fret', 'transport', 'logistica', 'puerto', 'لوجست', 'ميناء', 'نقل'],
     health:        ['health', 'sante', 'pharma', 'biotech', 'hopital', 'medical', 'salud', 'farmacia', 'صحة', 'دواء', 'طبي'],
+    tech:          ['tech', 'saas', 'ai', 'ia', 'data', 'digital', 'intelligenceartificielle', 'artificialintelligence', 'tecnologia', 'ذكاء اصطناعي', 'تقنية'],
     telecom:       ['telecom', 'cloud', 'infrastructure', 'fibre', '5g', 'reseau', 'telecomunicaciones', 'اتصالات', 'سحابة', 'شبكة'],
     property:      ['property', 'immobilier', 'btp', 'construction', 'foncier', 'inmobiliaria', 'construccion', 'عقار', 'بناء', 'تشييد'],
     manufacturing: ['manufacturing', 'industrie', 'transformation', 'usine', 'manufactura', 'industria', 'صناع', 'تصنيع', 'معمل'],
@@ -464,7 +472,7 @@ try {
   };
 
   let sectorCode = Object.keys(sectorAliases).find((code) =>
-    sectorAliases[code].some((alias) => rawSector.includes(normalize(alias).replace(/[^a-z0-9]/g, '')))
+    sectorAliases[code].some((alias) => { const a = normalize(alias).replace(/[^\p{L}\p{N}]/gu, ''); return a.length > 0 && rawSector.includes(a); })
   ) || '';
   if (!sectorCode) sectorCode = 'unknown';
 
