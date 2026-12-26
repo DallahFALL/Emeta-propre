@@ -429,7 +429,7 @@ try {
       ],
       value: [
         'creation de valeur', 'cout-to-serve', 'cout de service', 'efficience',
-        'business model', 'chaine de valeur', 'value creation', 'operating model',
+        'business model', 'value creation', 'efficiency', 'unit economics', 'creacion de valor', 'eficiencia', 'خلق القيمة', 'كفاءة', 'chaine de valeur', 'value creation', 'operating model',
         'creacion de valor', 'modelo de negocio', 'eficiencia operativa',
         'خلق القيمة', 'سلسلة القيمة', 'نموذج العمل', 'الكفاءة التشغيلية'
       ],

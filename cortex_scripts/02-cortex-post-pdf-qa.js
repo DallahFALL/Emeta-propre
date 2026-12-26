@@ -92,7 +92,8 @@ for (const field of missionFields) {
     return '';
   }).filter((value) => String(value).trim() !== '');
   const canonicalize = field.key === 'secteur_code' ? canonicalSector : (field.key === 'palier_mandat' ? canonicalTier : normalize);
-  const distinct = [...new Set(values.map((value) => canonicalize(value)).filter(Boolean))];
+  let distinct = [...new Set(values.map((value) => canonicalize(value)).filter(Boolean))];
+  if (field.key === 'secteur_code' && distinct.length > 1) distinct = distinct.filter((v) => v !== 'other');
   if (field.required && values.length === 0) addError(`Métadonnée de mission obligatoire absente : ${field.key}.`);
   if (distinct.length > 1) addError(`Métadonnée de mission incohérente (${field.key}) entre les nœuds : ${values.map(String).join(' / ')}.`);
 }
