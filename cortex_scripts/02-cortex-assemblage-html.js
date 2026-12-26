@@ -1032,10 +1032,23 @@ const buildMaturityScorecardSvg = (headers, bodyRows) => {
   const defaultTarget = isP1 ? 80 : 85;
   const currentHeaderLabel = lang === 'en' ? 'Current' : (lang === 'es' ? 'Actual' : (lang === 'ar' ? '\u0627\u0644\u062d\u0627\u0644\u064a' : 'Actuel'));
   const targetHeaderLabel = targetScoreIndex !== -1 ? headers[targetScoreIndex] : (lang === 'en' ? 'Target' : (lang === 'es' ? 'Objetivo' : (lang === 'ar' ? '\u0627\u0644\u0645\u0633\u062a\u0647\u062f\u0641' : 'Cible')));
+  const parseScore100 = (cell) => {
+    const s = String(cell || '').replace(/\*\*/g, '').trim();
+    const frac = s.match(/(\d+(?:[.,]\d+)?)\s*\/\s*(\d+(?:[.,]\d+)?)/);
+    if (frac) {
+      const num = parseFloat(frac[1].replace(',', '.'));
+      const den = parseFloat(frac[2].replace(',', '.'));
+      if (Number.isFinite(num) && Number.isFinite(den) && den > 0) {
+        return Math.min(100, Math.max(0, Math.round((num / den) * 100)));
+      }
+    }
+    const v = parseNum(s);
+    return (v !== null && v >= 0 && v <= 100) ? v : null;
+  };
   for (const r of bodyRows.slice(0, 6)) {
     const lbl = String(r[0] || '').replace(/\*\*/g, '').trim();
-    const cur = parseNum(r[currentScoreIndex]);
-    const tgt = targetScoreIndex !== -1 ? parseNum(r[targetScoreIndex]) : defaultTarget;
+    const cur = parseScore100(r[currentScoreIndex]);
+    const tgt = targetScoreIndex !== -1 ? parseScore100(r[targetScoreIndex]) : defaultTarget;
     if (lbl && cur !== null && cur >= 0 && cur <= 100) {
       rowsData.push({ label: lbl, cur, tgt: (tgt !== null && tgt >= 0 && tgt <= 100) ? tgt : defaultTarget });
     }
