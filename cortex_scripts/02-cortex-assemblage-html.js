@@ -1115,7 +1115,7 @@ const extractHeroKpis = (mdText) => {
   const caExcludeBridge = /\b(?:ebitda|ebe|margin|marge|margen)\b|\u0647\u0627\u0645\u0634|\/\s*100/i;
   const matchCleanCa = (pattern) => {
     for (const m of mdText.matchAll(new RegExp(pattern, 'gi'))) {
-      const afterCtx = mdText.slice(m.index + m[0].length, m.index + m[0].length + 25); if (caExcludeBridge.test(m[0]) || caExcludeBridge.test(afterCtx)) continue;
+      const afterCtx = mdText.slice(m.index + m[0].length, m.index + m[0].length + 20); const afterImmediate = /^\s*(?:in\s+|of\s+|de\s+|d[\x27\u2019]|en\s+)?(?:ebitda|ebe|margin|marge|margen)\b/i; if (caExcludeBridge.test(m[0]) || afterImmediate.test(afterCtx)) continue;
       const ctx = mdText.slice(Math.max(0, m.index - 45), m.index + m[0].length + 45);
       if (!caExcludeCtx.test(ctx)) return m;
     }
