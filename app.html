@@ -371,7 +371,7 @@ window.styleEmbeddedFrame = function(ifr){
   <div>
     <div id="fc-spine-title" class="font-mono text-[10px] tracking-widest text-slate-400 uppercase pb-2 border-b border-slate-800">Classeur Ex&eacute;cutif</div>
     <nav class="fc-nav">
-      <button type="button" class="folder-tab active" data-folder="0" onmouseenter="previewFolder(0)" onmouseleave="resetBanner()" onclick="openFolder(0)"><span class="font-mono text-xs font-bold text-gold">01</span><span><strong id="fc-nav-t0" class="block text-xs">Atelier Saisine IA</strong><small id="fc-nav-s0" class="block text-[10px] text-slate-400">Cockpit &bull; 10 Secteurs &bull; Paliers</small></span></button>
+      <button type="button" class="folder-tab active" data-folder="0" onmouseenter="previewFolder(0)" onmouseleave="resetBanner()" onclick="openFolder(0)"><span class="font-mono text-xs font-bold text-gold">01</span><span><strong id="fc-nav-t0" class="block text-xs">Atelier Saisine IA</strong><small id="fc-nav-s0" class="block text-[10px] text-slate-400">Cockpit &bull; 11 Secteurs &bull; Paliers</small></span></button>
       <button type="button" class="folder-tab" data-folder="1" onmouseenter="previewFolder(1)" onmouseleave="resetBanner()" onclick="openFolder(1)"><span class="font-mono text-xs font-bold text-gold">02</span><span><strong id="fc-nav-t1" class="block text-xs">Chambre des Preuves</strong><small id="fc-nav-s1" class="block text-[10px] text-slate-400">Tracker &bull; SHA-256 &bull; Recette</small></span></button>
       <button type="button" class="folder-tab" data-folder="2" onmouseenter="previewFolder(2)" onmouseleave="resetBanner()" onclick="openFolder(2)"><span class="font-mono text-xs font-bold text-gold">03</span><span><strong id="fc-nav-t2" class="block text-xs">Manifeste &amp; Experts</strong><small id="fc-nav-s2" class="block text-[10px] text-slate-400">3 Piliers &bull; Desk Ex&eacute;cutif 85/15</small></span></button>
       <button type="button" class="folder-tab" data-folder="3" onmouseenter="previewFolder(3)" onmouseleave="resetBanner()" onclick="openFolder(3)"><span class="font-mono text-xs font-bold text-gold">04</span><span><strong id="fc-nav-t3" class="block text-xs">Coffre Juridique</strong><small id="fc-nav-s3" class="block text-[10px] text-slate-400">Gouvernance &bull; 5 Actes L&eacute;gaux</small></span></button>
@@ -388,7 +388,7 @@ window.styleEmbeddedFrame = function(ifr){
   <div class="dossier-head"><div class="flex items-center gap-2 font-bold text-sm text-white"><span id="fc-dh-b0" class="font-mono text-[11px] px-2 py-0.5 rounded bg-gold/15 border border-gold text-gold">DOSSIER 01</span><span id="fc-dh-t0">Atelier de Saisine &amp; Diagnostic IA</span></div><span class="font-mono text-[11px] text-slate-400">CORTEX 01 &rarr; 04</span></div>
   <div class="subfile-bar">
     <button type="button" id="fc-sub-0-0" class="subfile-tab active" onclick="openSubfile(event,0,0)">1A &bull; Cockpit</button>
-    <button type="button" id="fc-sub-0-1" class="subfile-tab" onclick="openSubfile(event,0,1)">1B &bull; 10 Secteurs</button>
+    <button type="button" id="fc-sub-0-1" class="subfile-tab" onclick="openSubfile(event,0,1)">1B &bull; 11 Secteurs</button>
     <button type="button" id="fc-sub-0-2" class="subfile-tab" onclick="openSubfile(event,0,2)">1C &bull; Paliers 1&ndash;3</button>
     <button type="button" id="fc-sub-0-3" class="subfile-tab" onclick="openSubfile(event,0,3)">1D &bull; Terminal &amp; Option B</button>
   </div>
@@ -572,7 +572,7 @@ window.styleEmbeddedFrame = function(ifr){
                 </div>
             </div>
 
-            <!-- Grille stable des 10 secteurs d'excellence -->
+            <!-- Grille stable des 11 Secteurs d'excellence -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mt-8 items-stretch" id="sectorsGrid">
             </div>
         </div>
@@ -886,7 +886,7 @@ window.styleEmbeddedFrame = function(ifr){
                         <div class="terminal-submit-row flex flex-col sm:flex-row justify-between items-center gap-4 pt-4 border-t border-ebonyBorder">
                             <a class="matrix-link text-xs text-gold hover:underline font-mono flex items-center gap-1.5" id="ui-link-matrice" href="#matrixModal" onclick="openModal('matrixModal'); return false;">
                                 <i data-lucide="grid" class="w-3.5 h-3.5"></i>
-                                <span data-i18n="terminal.matrix.link">Matrice des 10 secteurs et grilles d'audit ↗</span>
+                                <span data-i18n="terminal.matrix.link">Matrice des 11 Secteurs et grilles d'audit ↗</span>
                             </a>
 
                             <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full sm:w-auto">
@@ -1313,14 +1313,14 @@ window.styleEmbeddedFrame = function(ifr){
         </div>
     </div>
 
-    <!-- 12. MODAL MATRICE DÉTAILLÉE DES 10 SECTEURS -->
+    <!-- 12. MODAL MATRICE DÉTAILLÉE DES 11 Secteurs -->
     <div class="modal-overlay fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-md flex items-center justify-center p-4" id="matrixModal" role="dialog" aria-modal="true" aria-labelledby="matrix-title" aria-hidden="true">
         <div class="modal-content matrix-content glass-card w-full max-w-3xl p-8 rounded-3xl border border-gold/40 relative shadow-2xl max-h-[85vh] overflow-y-auto custom-scrollbar">
             <button class="modal-close absolute top-6 right-6 p-2 rounded-lg bg-ebony text-slate-400 hover:text-white border border-ebonyBorder" type="button" aria-label="Fermer la fenêtre" data-i18n-aria-label="a11y.close" onclick="closeModal('matrixModal')">
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
             </button>
             <span class="section-number text-xs uppercase tracking-widest text-gold font-mono block mb-1" data-i18n="matrix.kicker">RÉFÉRENTIEL SECTORIEL</span>
-            <h2 id="matrix-title" class="font-serif text-2xl font-bold text-white mb-6" data-i18n="matrix.title">Matrice des 10 Secteurs d'Excellence</h2>
+            <h2 id="matrix-title" class="font-serif text-2xl font-bold text-white mb-6" data-i18n="matrix.title">Matrice des 11 Secteurs d'Excellence</h2>
 
             <ol class="sector-matrix space-y-3.5 text-xs font-mono" id="fullMatrixList">
             </ol>
@@ -2408,17 +2408,17 @@ const FOLIO_I18N = {
   fr: {
     spineTitle:"Classeur Ex\u00e9cutif", saisine:"\u26a1 Saisine", classic:"Vue Classique", dossierWord:"DOSSIER",
     navT:["Atelier Saisine IA","Chambre des Preuves","Manifeste & Experts","Coffre Juridique"],
-    navS:["Cockpit \u2022 10 Secteurs \u2022 Paliers","Tracker \u2022 SHA-256 \u2022 Recette","3 Piliers \u2022 Desk Ex\u00e9cutif 85/15","Gouvernance \u2022 5 Actes L\u00e9gaux"],
+    navS:["Cockpit \u2022 11 Secteurs \u2022 Paliers","Tracker \u2022 SHA-256 \u2022 Recette","3 Piliers \u2022 Desk Ex\u00e9cutif 85/15","Gouvernance \u2022 5 Actes L\u00e9gaux"],
     mb:["Saisine IA","Preuves","Experts","Juridique"],
     dh:["Atelier de Saisine & Diagnostic IA","Chambre des Preuves & Tracker Souverain","Manifeste, Piliers & Vivier Ex\u00e9cutif","Coffre-Fort Juridique & Conformit\u00e9"],
     subs:[
-      ["1A \u2022 Cockpit","1B \u2022 10 Secteurs","1C \u2022 Paliers 1\u20133","1D \u2022 Terminal & Option B"],
+      ["1A \u2022 Cockpit","1B \u2022 11 Secteurs","1C \u2022 Paliers 1\u20133","1D \u2022 Terminal & Option B"],
       ["2A \u2022 V\u00e9rification SHA-256","2B \u2022 Cockpit Tracker & Recette"],
       ["3A \u2022 Manifeste & 3 Piliers","3B \u2022 Desk Ex\u00e9cutif (85/15)"],
       ["4A \u2022 Gouvernance & Coordonn\u00e9es","4B \u2022 Mentions L\u00e9gales","4C \u2022 CGV","4D \u2022 Confidentialit\u00e9","4E \u2022 Remboursement","4F \u2022 Protocole 85/15"]
     ],
     meta:[
-      { kicker:"DOSSIER 01 \u2022 ATELIER DE SAISINE & DIAGNOSTIC IA", desc:"Cockpit ex\u00e9cutif, 10 secteurs strat\u00e9giques, grille des 3 paliers et terminal de saisine CORTEX.", pills:[{label:"1A Cockpit",sub:0},{label:"1B 10 Secteurs",sub:1},{label:"1C Paliers 1-3",sub:2},{label:"1D Terminal IA",sub:3}] },
+      { kicker:"DOSSIER 01 \u2022 ATELIER DE SAISINE & DIAGNOSTIC IA", desc:"Cockpit ex\u00e9cutif, 11 Secteurs strat\u00e9giques, grille des 3 paliers et terminal de saisine CORTEX.", pills:[{label:"1A Cockpit",sub:0},{label:"1B 11 Secteurs",sub:1},{label:"1C Paliers 1-3",sub:2},{label:"1D Terminal IA",sub:3}] },
       { kicker:"DOSSIER 02 \u2022 CHAMBRE DES PREUVES & TRACKER SOUVERAIN", desc:"V\u00e9rification SHA-256 et cockpit interactif Tracker int\u00e9gr\u00e9 dans le m\u00eame cadre.", pills:[{label:"2A V\u00e9rification",sub:0},{label:"2B Cockpit Tracker",sub:1}] },
       { kicker:"DOSSIER 03 \u2022 MANIFESTE, PILIERS & VIVIER EX\u00c9CUTIF", desc:"Doctrine souveraine e-META LABS et portail Desk Ex\u00e9cutif (85/15) int\u00e9gr\u00e9 dans le cadre.", pills:[{label:"3A Manifeste",sub:0},{label:"3B Desk Ex\u00e9cutif",sub:1}] },
       { kicker:"DOSSIER 04 \u2022 COFFRE-FORT JURIDIQUE & CONFORMIT\u00c9", desc:"Gouvernance SASU, Mentions L\u00e9gales, CGV, Confidentialit\u00e9, Remboursement et Protocole 85/15.", pills:[{label:"4A Gouvernance",sub:0},{label:"4B Mentions",sub:1},{label:"4C CGV",sub:2},{label:"4F Protocole",sub:5}] }
@@ -2428,17 +2428,17 @@ const FOLIO_I18N = {
   en: {
     spineTitle:"Executive Binder", saisine:"\u26a1 Initiate", classic:"Classic View", dossierWord:"FOLDER",
     navT:["AI Intake Studio","Chamber of Proofs","Manifesto & Experts","Legal Vault"],
-    navS:["Cockpit \u2022 10 Sectors \u2022 Tiers","Tracker \u2022 SHA-256 \u2022 Sign-off","3 Pillars \u2022 Executive Desk 85/15","Governance \u2022 5 Legal Acts"],
+    navS:["Cockpit \u2022 11 Sectors \u2022 Tiers","Tracker \u2022 SHA-256 \u2022 Sign-off","3 Pillars \u2022 Executive Desk 85/15","Governance \u2022 5 Legal Acts"],
     mb:["AI Intake","Proofs","Experts","Legal"],
     dh:["AI Intake & Strategic Diagnostic Studio","Chamber of Proofs & Sovereign Tracker","Manifesto, Pillars & Executive Pool","Legal Vault & Regulatory Compliance"],
     subs:[
-      ["1A \u2022 Cockpit","1B \u2022 10 Sectors","1C \u2022 Tiers 1\u20133","1D \u2022 Terminal & Option B"],
+      ["1A \u2022 Cockpit","1B \u2022 11 Sectors","1C \u2022 Tiers 1\u20133","1D \u2022 Terminal & Option B"],
       ["2A \u2022 SHA-256 Verification","2B \u2022 Tracker & Sign-off Cockpit"],
       ["3A \u2022 Manifesto & 3 Pillars","3B \u2022 Executive Desk (85/15)"],
       ["4A \u2022 Governance & Contacts","4B \u2022 Legal Notice","4C \u2022 Terms (CGV)","4D \u2022 Privacy Policy","4E \u2022 Refund Policy","4F \u2022 85/15 Protocol"]
     ],
     meta:[
-      { kicker:"FOLDER 01 \u2022 AI INTAKE & STRATEGIC DIAGNOSTIC STUDIO", desc:"Executive cockpit, 10 strategic sectors, 3-tier pricing architecture and CORTEX intake terminal.", pills:[{label:"1A Cockpit",sub:0},{label:"1B 10 Sectors",sub:1},{label:"1C Tiers 1-3",sub:2},{label:"1D AI Terminal",sub:3}] },
+      { kicker:"FOLDER 01 \u2022 AI INTAKE & STRATEGIC DIAGNOSTIC STUDIO", desc:"Executive cockpit, 11 strategic sectors, 3-tier pricing architecture and CORTEX intake terminal.", pills:[{label:"1A Cockpit",sub:0},{label:"1B 11 Sectors",sub:1},{label:"1C Tiers 1-3",sub:2},{label:"1D AI Terminal",sub:3}] },
       { kicker:"FOLDER 02 \u2022 CHAMBER OF PROOFS & SOVEREIGN TRACKER", desc:"Real-time registry lookup, SHA-256 OpenTimestamps proof and interactive client sign-off.", pills:[{label:"2A Verification",sub:0},{label:"2B Tracker Cockpit",sub:1}] },
       { kicker:"FOLDER 03 \u2022 MANIFESTO, PILLARS & EXECUTIVE POOL", desc:"e-META LABS sovereign doctrine and accredited senior consultant portal (85/15 split).", pills:[{label:"3A Manifesto",sub:0},{label:"3B Executive Desk",sub:1}] },
       { kicker:"FOLDER 04 \u2022 LEGAL VAULT & COMPLIANCE", desc:"SASU corporate governance, Legal Notice, Terms, Privacy, Refund Policy and 85/15 Protocol.", pills:[{label:"4A Governance",sub:0},{label:"4B Legal Notice",sub:1},{label:"4C Terms",sub:2},{label:"4F Protocol",sub:5}] }
@@ -2448,17 +2448,17 @@ const FOLIO_I18N = {
   es: {
     spineTitle:"Archivador Ejecutivo", saisine:"\u26a1 Iniciar", classic:"Vista Cl\u00e1sica", dossierWord:"DOSSIER",
     navT:["Estudio de Admisi\u00f3n IA","C\u00e1mara de Pruebas","Manifiesto y Expertos","B\u00f3veda Jur\u00eddica"],
-    navS:["Cockpit \u2022 10 Sectores \u2022 Niveles","Tracker \u2022 SHA-256 \u2022 Recepci\u00f3n","3 Pilares \u2022 Desk Ejecutivo 85/15","Gobernanza \u2022 5 Actos Legales"],
+    navS:["Cockpit \u2022 11 Sectores \u2022 Niveles","Tracker \u2022 SHA-256 \u2022 Recepci\u00f3n","3 Pilares \u2022 Desk Ejecutivo 85/15","Gobernanza \u2022 5 Actos Legales"],
     mb:["Admisi\u00f3n IA","Pruebas","Expertos","Jur\u00eddico"],
     dh:["Estudio de Admisi\u00f3n y Diagn\u00f3stico IA","C\u00e1mara de Pruebas y Tracker Soberano","Manifiesto, Pilares y Red Ejecutiva","B\u00f3veda Jur\u00eddica y Cumplimiento"],
     subs:[
-      ["1A \u2022 Cockpit","1B \u2022 10 Sectores","1C \u2022 Niveles 1\u20133","1D \u2022 Terminal y Opci\u00f3n B"],
+      ["1A \u2022 Cockpit","1B \u2022 11 Sectores","1C \u2022 Niveles 1\u20133","1D \u2022 Terminal y Opci\u00f3n B"],
       ["2A \u2022 Verificaci\u00f3n SHA-256","2B \u2022 Cockpit Tracker y Recepci\u00f3n"],
       ["3A \u2022 Manifiesto y 3 Pilares","3B \u2022 Desk Ejecutivo (85/15)"],
       ["4A \u2022 Gobernanza y Contacto","4B \u2022 Aviso Legal","4C \u2022 Condiciones (CGV)","4D \u2022 Privacidad","4E \u2022 Reembolsos","4F \u2022 Protocolo 85/15"]
     ],
     meta:[
-      { kicker:"DOSSIER 01 \u2022 ESTUDIO DE ADMISI\u00d3N Y DIAGN\u00d3STICO IA", desc:"Cockpit ejecutivo, 10 sectores estrat\u00e9gicos, arquitectura de 3 niveles y terminal CORTEX.", pills:[{label:"1A Cockpit",sub:0},{label:"1B 10 Sectores",sub:1},{label:"1C Niveles 1-3",sub:2},{label:"1D Terminal IA",sub:3}] },
+      { kicker:"DOSSIER 01 \u2022 ESTUDIO DE ADMISI\u00d3N Y DIAGN\u00d3STICO IA", desc:"Cockpit ejecutivo, 11 Sectores estrat\u00e9gicos, arquitectura de 3 niveles y terminal CORTEX.", pills:[{label:"1A Cockpit",sub:0},{label:"1B 11 Sectores",sub:1},{label:"1C Niveles 1-3",sub:2},{label:"1D Terminal IA",sub:3}] },
       { kicker:"DOSSIER 02 \u2022 C\u00c1MARA DE PRUEBAS Y TRACKER SOBERANO", desc:"Consulta en tiempo real, huella SHA-256 OpenTimestamps y recepci\u00f3n del cliente.", pills:[{label:"2A Verificaci\u00f3n",sub:0},{label:"2B Cockpit Tracker",sub:1}] },
       { kicker:"DOSSIER 03 \u2022 MANIFIESTO, PILARES Y RED EJECUTIVA", desc:"Doctrina soberana e-META LABS y portal Desk Ejecutivo para consultores acreditados (85/15).", pills:[{label:"3A Manifiesto",sub:0},{label:"3B Desk Ejecutivo",sub:1}] },
       { kicker:"DOSSIER 04 \u2022 B\u00d3VEDA JUR\u00cdDICA Y CUMPLIMIENTO", desc:"Gobernanza SASU, Aviso Legal, CGV, Privacidad, Reembolsos y Protocolo 85/15.", pills:[{label:"4A Gobernanza",sub:0},{label:"4B Aviso Legal",sub:1},{label:"4C CGV",sub:2},{label:"4F Protocolo",sub:5}] }
@@ -3448,10 +3448,38 @@ applyFolioI18n();
       if (synthBtn) synthBtn.textContent = ui.btn;
     }
 
+    const TECH_PLQ_Q = {
+      fr: [
+        ['1. ARR, base clients & mod\u00e8le SaaS', 'Ex. : ARR 12,4M$, 85 comptes Enterprise, NRR 108%, MRR...'],
+        ['2. Co\u00fbts GPU/Cloud (FinOps) & latence', 'Ex. : Inf\u00e9rence GPU = 38% ARR, d\u00e9rive AWS/GCP, SLA...'],
+        ['3. Marge EBITDA, DSO & tr\u00e9sorerie', 'Ex. : EBITDA 15%, DSO 72 jours, burn rate, cash...'],
+        ['4. Arbitrage CAPEX & conformit\u00e9 AI Act', 'Ex. : Option A (Cloud) vs Option B (Cluster hybride), RGPD/AI Act...']
+      ],
+      en: [
+        ['1. ARR, Enterprise Accounts & SaaS Scale', 'E.g., $12.4M ARR, 85 Enterprise clients, 108% NRR...'],
+        ['2. GPU/Cloud Inference (FinOps) & SLA', 'E.g., GPU inference at 38% of ARR, cloud unit economics...'],
+        ['3. EBITDA Margin, DSO & Cash Conversion', 'E.g., 15% EBITDA, 72-day DSO, working capital tie-up...'],
+        ['4. CAPEX Arbitration & AI Act / GDPR', 'E.g., Option A (Cloud FinOps) vs Option B (Hybrid GPU cluster)...']
+      ],
+      es: [
+        ['1. ARR, cartera Enterprise y escala SaaS', 'Ej.: ARR 12,4M$, 85 clientes Enterprise, NRR 108%...'],
+        ['2. Costes GPU/Cloud (FinOps) y SLA', 'Ej.: Inferencia GPU = 38% del ARR, costes cloud...'],
+        ['3. Margen EBITDA, DSO y caja', 'Ej.: EBITDA 15%, DSO 72 d\u00edas, capital circulante...'],
+        ['4. Arbitraje CAPEX y EU AI Act / RGPD', 'Ej.: Opci\u00f3n A (Cloud) vs Opci\u00f3n B (Cl\u00faster h\u00edbrido)...']
+      ],
+      ar: [
+        ['1. \u0627\u0644\u0625\u064a\u0631\u0627\u062f\u0627\u062a ARR \u0648\u0646\u0645\u0648\u0630\u062c SaaS', '\u0645\u062b\u0627\u0644: ARR 12.4M$\u060c \u0639\u062f\u062f \u0639\u0645\u0644\u0627\u0621 \u0627\u0644\u0634\u0631\u0643\u0627\u062a\u060c NRR...'],
+        ['2. \u062a\u0643\u0627\u0644\u064a\u0641 GPU/Cloud (FinOps)', '\u0645\u062b\u0627\u0644: \u062a\u0643\u0644\u0641\u0629 \u0627\u0644\u062d\u0648\u0633\u0628\u0629 38% \u0645\u0646 ARR\u060c \u0627\u0644\u0623\u062f\u0627\u0621 SLA...'],
+        ['3. \u0647\u0627\u0645\u0634 EBITDA \u0648\u0623\u064a\u0627\u0645 \u0627\u0644\u062a\u062d\u0635\u064a\u0644 DSO', '\u0645\u062b\u0627\u0644: EBITDA 15%\u060c DSO 72 \u064a\u0648\u0645\u0627\u064b\u060c \u0627\u0644\u0633\u064a\u0648\u0644\u0629...'],
+        ['4. \u062a\u062d\u0643\u064a\u0645 CAPEX \u0648\u0642\u0627\u0646\u0648\u0646 \u0627\u0644\u0630\u0643\u0627\u0621 \u0627\u0644\u0627\u0635\u0637\u0646\u0627\u0639\u064a', '\u0645\u062b\u0627\u0644: \u0627\u0644\u062e\u064a\u0627\u0631 A \u0645\u0642\u0627\u0628\u0644 B\u060c \u0627\u0644\u0627\u0645\u062a\u062b\u0627\u0644 GDPR/AI Act...']
+      ]
+    };
+    const activeQ = (activeSector === 'tech' && TECH_PLQ_Q[lang]) ? TECH_PLQ_Q[lang] : ui.q;
     if (qGrid) {
       const savedVals = [0, 1, 2, 3].map((i) => document.getElementById('plq-q-' + i)?.value || '');
-      if (qGrid.children.length === 0 || forceRebuild || lastRenderedLang !== lang) {
-        qGrid.innerHTML = ui.q.map((pair, i) =>
+      if (qGrid.children.length === 0 || forceRebuild || lastRenderedLang !== lang || qGrid.dataset.sec !== activeSector) {
+        qGrid.dataset.sec = activeSector;
+        qGrid.innerHTML = activeQ.map((pair, i) =>
           `<div class="space-y-1"><label for="plq-q-${i}" class="block text-[11px] font-mono text-slate-300">${pair[0]}</label><input id="plq-q-${i}" type="text" value="${savedVals[i].replace(/"/g, '&quot;')}" placeholder="${pair[1]}" class="w-full px-3 py-2 rounded-xl bg-ebonyCard border border-ebonyBorder text-white text-xs focus:outline-none focus:border-gold transition font-mono" /></div>`
         ).join('');
       }
