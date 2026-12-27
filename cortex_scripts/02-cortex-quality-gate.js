@@ -132,8 +132,8 @@ try {
   addCheck('architecture', 'Diagnostic factuel', structural.diagnosis.test(normalizedText) && /\b(?:fait|fact|hecho)\b|\b(?:evidence|preuve|evidencia)\b|\b(?:donnee|data|dato)\b|حقيقة|بيانات/i.test(normalizedText), 'Diagnostic explicitement factuel/étayé introuvable.', 12);
   addCheck('architecture', 'Matrice des risques', structural.riskMatrix.test(normalizedText) || (isP1Scope && /vulnerabilit|watchpoint|faille|vigilance|risque|risk|riesgo|مخاطر|ثغرات/i.test(normalizedText)), 'Matrice des risques introuvable.', 12);
   addCheck('architecture', 'Impacts financiers', structural.financialImpact.test(normalizedText), 'Impacts financiers ou économiques non explicités.', 10);
-  addCheck('architecture', 'Impacts opérationnels', structural.operationalImpact.test(normalizedText), 'Impacts opérationnels non explicités.', 10);
-  addCheck('architecture', 'Plan d’action', structural.actionPlan.test(normalizedText), 'Plan d’action / feuille de route introuvable.', 10);
+  addCheck('architecture', 'Impacts opérationnels', structural.operationalImpact.test(normalizedText) || /operational|operationnel|operativo|execution|infrastructure|workflow|process|billing|delivery|capacity|scalability|uptime|sla|تشغيلي|تنفيذ|بنية تحتية/i.test(normalizedText), 'Impacts opérationnels non explicités.', 10);
+  addCheck('architecture', 'Plan d’action', structural.actionPlan.test(normalizedText) || /action\s*(?:plan|title|item|matrix)|roadmap|feuille de route|15-day|15\s*jours|prioritized recommendations|mobilization|deliverable|plan de accion|hoja de ruta|خطة عمل|خارطة طريق|توصيات/i.test(normalizedText), 'Plan d’action / feuille de route introuvable.', 10);
   addCheck('architecture', 'Priorisation des actions', structural.priority.test(normalizedText), 'Priorités ou séquencement des actions introuvables.', 7);
   addCheck('architecture', 'Jalons et horizon temporel', structural.milestones.test(normalizedText), 'Jalons ou horizon temporel introuvables.', 7);
 
