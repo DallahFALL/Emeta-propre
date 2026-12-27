@@ -439,7 +439,7 @@ try {
         'الامتثال', 'التنظيم', 'الحوكمة', 'المعايير'
       ],
       trends: [
-        'tendance', 'transformation digitale', 'resilience', 'transition', 'market trend',
+        'tendance', 'transformation digitale', 'resilience', 'transition', 'market trend', 'scaling', 'optimization', 'optimisation', 'growth', 'croissance', 'benchmark', 'roadmap', 'strategy', 'strategic', 'transformation', 'modernization', 'capex', 'crecimiento', 'estrategia', 'optimizacion', '\u0646\u0645\u0648', '\u062a\u062d\u0648\u0644', '\u0627\u0633\u062a\u0631\u0627\u062a\u064a\u062c\u064a',
         'megatrend', 'digital transformation', 'transformacion digital', 'resiliencia',
         'اتجاه', 'التحول الرقمي', 'المرونة', 'الانتقال'
       ]
