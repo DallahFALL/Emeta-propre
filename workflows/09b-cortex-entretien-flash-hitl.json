@@ -21,7 +21,7 @@
       "id": "044c4710-6f0b-45c3-a045-99001c6e7c4b",
       "name": "A1_WH_Invite",
       "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
+      "typeVersion": 2.1,
       "position": [
         0,
         0
@@ -33,13 +33,19 @@
         "responseMode": "responseNode",
         "options": {}
       },
-      "webhookId": "4e2baadb-1893-4a7b-a464-def22f494265"
+      "webhookId": "4e2baadb-1893-4a7b-a464-def22f494265",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eyOk7Br81jKexyHq",
+          "name": "Header Auth account 3"
+        }
+      }
     },
     {
       "id": "c0a07bf9-0f4a-4b78-a032-eef58c76408a",
       "name": "A2_Get_Expert",
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "typeVersion": 4.4,
       "position": [
         240,
         0
@@ -63,13 +69,19 @@
           ]
         },
         "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eyOk7Br81jKexyHq",
+          "name": "Header Auth account 3"
+        }
       }
     },
     {
       "id": "312ce2de-486d-4436-a08b-8b97f31521f8",
       "name": "A3_IF_Eligible",
       "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
+      "typeVersion": 2.3,
       "position": [
         480,
         0
@@ -111,7 +123,7 @@
       "id": "3d9b3993-f1a4-4965-adc7-304f18b66f0b",
       "name": "A3b_Resp_Skip",
       "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.1,
+      "typeVersion": 1.5,
       "position": [
         720,
         160
@@ -128,7 +140,7 @@
       "id": "379948e6-1d11-4194-a36d-33a2a4e05709",
       "name": "A4_Get_MicroCas",
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "typeVersion": 4.4,
       "position": [
         720,
         -40
@@ -152,6 +164,12 @@
           ]
         },
         "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eyOk7Br81jKexyHq",
+          "name": "Header Auth account 3"
+        }
       }
     },
     {
@@ -171,7 +189,7 @@
       "id": "a7832540-ab34-4ccb-a1f8-62a72fd72485",
       "name": "A6_Update_Expert",
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "typeVersion": 4.4,
       "position": [
         1200,
         -40
@@ -185,6 +203,12 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ Id: $json.row_id, MicroCas_ID: $json.MicroCas_ID, Token_Hash: $json.Token_Hash, Token_Exp: $json.Token_Exp, Date_Invite_Async: $json.Date_Invite_Async, Token_Consomme: false, Relance_H36_Envoyee: false, Statut_Accreditation: 'Entretien_Invite' }) }}",
         "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eyOk7Br81jKexyHq",
+          "name": "Header Auth account 3"
+        }
       }
     },
     {
@@ -203,13 +227,19 @@
         "emailFormat": "html",
         "html": "={{ $('A5_Select_Case_And_Token').first().json.email_html }}",
         "options": {}
+      },
+      "credentials": {
+        "smtp": {
+          "id": "EYgJ1ZIwAIiqA4jl",
+          "name": "SMTP account"
+        }
       }
     },
     {
       "id": "57332abb-76d3-4b7b-a582-b32bd3be8a7b",
       "name": "A7b_WA_Optional",
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "typeVersion": 4.4,
       "position": [
         1680,
         -40
@@ -228,7 +258,7 @@
       "id": "f38becb8-d6ea-4af2-a88d-b8f268a6e3e3",
       "name": "A8_Resp_OK",
       "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.1,
+      "typeVersion": 1.5,
       "position": [
         1920,
         -40
@@ -261,7 +291,7 @@
       "id": "356882d4-52c4-45e8-acf2-a579a59cfb1f",
       "name": "B1_WH_Session",
       "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
+      "typeVersion": 2.1,
       "position": [
         0,
         420
@@ -293,7 +323,7 @@
       "id": "3bddbce4-2da4-46ce-a1bd-c81a98cee847",
       "name": "B1_Get_Expert",
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "typeVersion": 4.4,
       "position": [
         480,
         420
@@ -317,13 +347,19 @@
           ]
         },
         "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eyOk7Br81jKexyHq",
+          "name": "Header Auth account 3"
+        }
       }
     },
     {
       "id": "2584f35e-56ae-423b-a6eb-97efc3acc646",
       "name": "B1_Get_Case",
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "typeVersion": 4.4,
       "position": [
         720,
         420
@@ -347,6 +383,12 @@
           ]
         },
         "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eyOk7Br81jKexyHq",
+          "name": "Header Auth account 3"
+        }
       }
     },
     {
@@ -366,7 +408,7 @@
       "id": "ce040bfb-2355-4f70-a702-331355df4324",
       "name": "B1_IF_Valid",
       "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
+      "typeVersion": 2.3,
       "position": [
         1200,
         420
@@ -400,7 +442,7 @@
       "id": "f784b077-ac75-43cd-ab4e-fbf5cba060ca",
       "name": "B1_Resp_200",
       "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.1,
+      "typeVersion": 1.5,
       "position": [
         1460,
         360
@@ -416,7 +458,7 @@
       "id": "d507d394-b1a5-4b2d-aa24-3c95cca046ea",
       "name": "B1_Resp_410",
       "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.1,
+      "typeVersion": 1.5,
       "position": [
         1460,
         520
@@ -449,7 +491,7 @@
       "id": "3e21acc4-435e-41d6-adde-b7e93b7a7c0c",
       "name": "B2_WH_Submit",
       "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
+      "typeVersion": 2.1,
       "position": [
         0,
         860
@@ -481,7 +523,7 @@
       "id": "a5792815-c628-4823-a4e3-2ff4e193e7dd",
       "name": "B2_Get_Expert",
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "typeVersion": 4.4,
       "position": [
         480,
         860
@@ -505,13 +547,19 @@
           ]
         },
         "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eyOk7Br81jKexyHq",
+          "name": "Header Auth account 3"
+        }
       }
     },
     {
       "id": "5c94db8d-3650-45f2-a852-35b982e6a029",
       "name": "B2_Get_MicroCas",
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "typeVersion": 4.4,
       "position": [
         720,
         860
@@ -535,6 +583,12 @@
           ]
         },
         "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eyOk7Br81jKexyHq",
+          "name": "Header Auth account 3"
+        }
       }
     },
     {
@@ -554,7 +608,7 @@
       "id": "4c789e28-16dd-410a-a1aa-bcb11eb6cb4b",
       "name": "B2_IF_Valid",
       "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
+      "typeVersion": 2.3,
       "position": [
         1200,
         860
@@ -588,7 +642,7 @@
       "id": "89f8504c-1a9c-42ab-a365-527efa5f4f98",
       "name": "B2_Resp_400",
       "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.1,
+      "typeVersion": 1.5,
       "position": [
         1440,
         1020
@@ -636,7 +690,7 @@
       "id": "445f55c2-e4fd-4aee-abc5-df571a2958b8",
       "name": "B2_Whisper_STT",
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "typeVersion": 4.4,
       "position": [
         1920,
         820
@@ -671,6 +725,12 @@
         },
         "options": {
           "timeout": 60000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eyOk7Br81jKexyHq",
+          "name": "Header Auth account 3"
         }
       }
     },
@@ -709,7 +769,7 @@
       "id": "da9593b3-92ac-4fd5-a57e-e8138818fd2c",
       "name": "B2_LLM_Eval",
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "typeVersion": 4.4,
       "position": [
         2640,
         820
@@ -724,6 +784,12 @@
         "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.1, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: 'Tu es un evaluateur senior e-META LABS. Sortie OBLIGATOIRE en francais meme si reponse EN/ES/AR. Ne calcule pas de total : sous-scores entiers uniquement. Reponds STRICTEMENT en JSON : {\"rigueur_technique\":0,\"maitrise_reglementaire\":0,\"posture_executive\":0,\"adhesion_modele_85_15_sla\":0,\"signal_copier_coller\":\"faible|modere|eleve\",\"motif_alerte\":\"\",\"langue_detectee\":\"FR|EN|ES|AR\",\"resume_desk_fr\":\"\",\"points_forts\":[\"\",\"\"],\"point_vigilance\":\"\",\"recommandation_ia\":\"ACCREDITER|RESERVE|APPEL_10MIN|REFUSER\"}. Bornes : rigueur_technique 0..35, maitrise_reglementaire 0..25, posture_executive 0..25, adhesion_modele_85_15_sla 0..15.' }, { role: 'user', content: 'SECTEUR: ' + $('B2_Prep_Transcript').first().json.Secteur_Principal + '\\nZONE: ' + $('B2_Prep_Transcript').first().json.Zone_Juridique + '\\nMICRO-CAS: ' + $('B2_Prep_Transcript').first().json.enonce + '\\nCRITERES: ' + $('B2_Prep_Transcript').first().json.criteres + '\\nTEXTE: ' + ($('B2_Prep_Transcript').first().json.texte || '(aucun)') + '\\nAUDIO: ' + ($('B2_Prep_Transcript').first().json.transcript || '(vide)') }] }) }}",
         "options": {
           "timeout": 60000
+        }
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eyOk7Br81jKexyHq",
+          "name": "Header Auth account 3"
         }
       }
     },
@@ -744,7 +810,7 @@
       "id": "dd2fc9d7-6c29-4018-a1a7-9b769fe7263f",
       "name": "B2_Update_Expert",
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "typeVersion": 4.4,
       "position": [
         3120,
         820
@@ -758,13 +824,19 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ Id: $json.row_id, Score_Entretien_Async: $json.total_score, Score_Detail_JSON: $json.score_detail_json, Lien_Reponse_R2: $json.r2_audio_key, Transcript_R2_Key: $json.r2_txt_key, Fuseau_Horaire: $json.timezone, Consent_85_15: $json.consent_85_15, Consent_SLA_2H: $json.consent_sla_2h, Consent_NDA: $json.consent_nda, Token_Consomme: true, Statut_Accreditation: $json.next_status, Date_Refus_Prevue: $json.Date_Refus_Prevue, Email_Refus_Envoye: false }) }}",
         "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eyOk7Br81jKexyHq",
+          "name": "Header Auth account 3"
+        }
       }
     },
     {
       "id": "411f37bb-9a86-4155-ab65-aced86345cff",
       "name": "B2_Resp_200",
       "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.1,
+      "typeVersion": 1.5,
       "position": [
         3360,
         820
@@ -949,7 +1021,7 @@
       "id": "2b286fdd-7dd8-4bb3-a122-878638575823",
       "name": "B3_WH_Media",
       "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
+      "typeVersion": 2.1,
       "position": [
         0,
         1320
@@ -979,7 +1051,7 @@
       "id": "265d482a-8549-4b90-a87e-0f82203f0429",
       "name": "B3_IF_Valid",
       "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
+      "typeVersion": 2.3,
       "position": [
         480,
         1320
@@ -1013,7 +1085,7 @@
       "id": "a41db1a6-859c-436a-aa48-b956f5659c35",
       "name": "B3_Resp_403",
       "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.1,
+      "typeVersion": 1.5,
       "position": [
         720,
         1440
@@ -1030,7 +1102,7 @@
       "id": "8d512a28-8924-4936-a4f6-48044f8631f3",
       "name": "B3_Get_Expert",
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "typeVersion": 4.4,
       "position": [
         720,
         1280
@@ -1054,6 +1126,12 @@
           ]
         },
         "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eyOk7Br81jKexyHq",
+          "name": "Header Auth account 3"
+        }
       }
     },
     {
@@ -1076,7 +1154,7 @@
       "id": "a9a6f7a1-46dc-4d05-af3f-d3c74c12ac63",
       "name": "B3_Resp_Audio",
       "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.1,
+      "typeVersion": 1.5,
       "position": [
         1200,
         1280
@@ -1109,7 +1187,7 @@
       "id": "6a26e5a7-a655-4796-a5f3-3ca2a42f8223",
       "name": "C1_WH_Telegram",
       "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
+      "typeVersion": 2.1,
       "position": [
         0,
         1760
@@ -1139,7 +1217,7 @@
       "id": "efd74224-828e-4fb4-a0c1-fbdcfd6b1e52",
       "name": "C3_IF_Authorized",
       "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
+      "typeVersion": 2.3,
       "position": [
         480,
         1760
@@ -1210,7 +1288,7 @@
       "id": "60895244-b075-4b05-a250-304ee3b381a5",
       "name": "C5_Get_Expert",
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "typeVersion": 4.4,
       "position": [
         960,
         1720
@@ -1234,13 +1312,19 @@
           ]
         },
         "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eyOk7Br81jKexyHq",
+          "name": "Header Auth account 3"
+        }
       }
     },
     {
       "id": "4e454909-f38f-456b-a93a-08c6b92b78a0",
       "name": "C6_IF_Pending_Desk",
       "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
+      "typeVersion": 2.3,
       "position": [
         1200,
         1720
@@ -1303,7 +1387,7 @@
       "id": "efb1f20d-8bbc-4a09-a61d-08919eb51513",
       "name": "C8_Update_Expert",
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "typeVersion": 4.4,
       "position": [
         1680,
         1720
@@ -1317,6 +1401,12 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ Id: $json.row_id, Statut_Accreditation: $json.next_status, Date_Decision_Desk: $json.decided_at }) }}",
         "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eyOk7Br81jKexyHq",
+          "name": "Header Auth account 3"
+        }
       }
     },
     {
@@ -1335,6 +1425,12 @@
         "emailFormat": "html",
         "html": "={{ $('C7_Prepare_Emails').first().json.email_html }}",
         "options": {}
+      },
+      "credentials": {
+        "smtp": {
+          "id": "EYgJ1ZIwAIiqA4jl",
+          "name": "SMTP account"
+        }
       }
     },
     {
@@ -1374,7 +1470,7 @@
       "id": "eb5d4ef8-2d32-41ea-ab43-5bd8ff01a3bc",
       "name": "CB_WH_NDA_Signed",
       "type": "n8n-nodes-base.webhook",
-      "typeVersion": 2,
+      "typeVersion": 2.1,
       "position": [
         0,
         2240
@@ -1386,13 +1482,19 @@
         "responseMode": "responseNode",
         "options": {}
       },
-      "webhookId": "12db42a2-fc8a-4faf-a268-76ce8c30b3bc"
+      "webhookId": "12db42a2-fc8a-4faf-a268-76ce8c30b3bc",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eyOk7Br81jKexyHq",
+          "name": "Header Auth account 3"
+        }
+      }
     },
     {
       "id": "0c6060a9-4deb-4510-ab94-41af67026f65",
       "name": "CB_Get_Expert",
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "typeVersion": 4.4,
       "position": [
         240,
         2240
@@ -1416,13 +1518,19 @@
           ]
         },
         "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eyOk7Br81jKexyHq",
+          "name": "Header Auth account 3"
+        }
       }
     },
     {
       "id": "f5205e30-92ad-4a18-ac79-a063102fc94e",
       "name": "CB_IF_Found",
       "type": "n8n-nodes-base.if",
-      "typeVersion": 2.2,
+      "typeVersion": 2.3,
       "position": [
         480,
         2240
@@ -1456,7 +1564,7 @@
       "id": "38610c7e-cdfe-4cfb-ab44-41c7cd19c5fb",
       "name": "CB_Resp_404",
       "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.1,
+      "typeVersion": 1.5,
       "position": [
         720,
         2370
@@ -1473,7 +1581,7 @@
       "id": "e0450541-f04a-4f8e-a647-967b0b2c3276",
       "name": "CB_Update_Accredite",
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "typeVersion": 4.4,
       "position": [
         720,
         2200
@@ -1487,6 +1595,12 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ Id: $('CB_Get_Expert').first().json.list[0].Id, NDA_Signe: true, NDA_Signe_Le: new Date().toISOString(), Statut_Accreditation: 'Accredite' }) }}",
         "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eyOk7Br81jKexyHq",
+          "name": "Header Auth account 3"
+        }
       }
     },
     {
@@ -1506,7 +1620,7 @@
       "id": "c113067d-b979-4e45-aa8f-7a4a076068e5",
       "name": "CB_WA_Welcome",
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "typeVersion": 4.4,
       "position": [
         1200,
         2200
@@ -1537,13 +1651,19 @@
         "emailFormat": "html",
         "html": "={{ $('CB_Prep_Welcome').first().json.email_html }}",
         "options": {}
+      },
+      "credentials": {
+        "smtp": {
+          "id": "EYgJ1ZIwAIiqA4jl",
+          "name": "SMTP account"
+        }
       }
     },
     {
       "id": "8846b2ef-92b9-4dae-aa16-fbfecd25b75d",
       "name": "CB_Resp_OK",
       "type": "n8n-nodes-base.respondToWebhook",
-      "typeVersion": 1.1,
+      "typeVersion": 1.5,
       "position": [
         1680,
         2200
@@ -1596,7 +1716,7 @@
       "id": "4b9fb622-2c86-4a2d-af9f-ddcf0610c50c",
       "name": "D2a_Get_Invited",
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "typeVersion": 4.4,
       "position": [
         280,
         2780
@@ -1620,6 +1740,12 @@
           ]
         },
         "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eyOk7Br81jKexyHq",
+          "name": "Header Auth account 3"
+        }
       }
     },
     {
@@ -1651,13 +1777,19 @@
         "emailFormat": "html",
         "html": "={{ $json.h }}",
         "options": {}
+      },
+      "credentials": {
+        "smtp": {
+          "id": "EYgJ1ZIwAIiqA4jl",
+          "name": "SMTP account"
+        }
       }
     },
     {
       "id": "ffc6b40d-e9fc-43b2-a375-06fcbbefe835",
       "name": "D2a_Update_H36",
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "typeVersion": 4.4,
       "position": [
         1060,
         2780
@@ -1671,13 +1803,19 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ Id: $('D2a_Filter_H36').item.json.Id, Relance_H36_Envoyee: true, Statut_Accreditation: 'Relance_H36' }) }}",
         "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eyOk7Br81jKexyHq",
+          "name": "Header Auth account 3"
+        }
       }
     },
     {
       "id": "8317b001-f987-4bbb-a374-163930819ff9",
       "name": "D2b_Get_Open",
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "typeVersion": 4.4,
       "position": [
         280,
         2940
@@ -1701,6 +1839,12 @@
           ]
         },
         "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eyOk7Br81jKexyHq",
+          "name": "Header Auth account 3"
+        }
       }
     },
     {
@@ -1720,7 +1864,7 @@
       "id": "43a17091-2b17-4239-a9ba-aacb6389688f",
       "name": "D2b_Update_Expired",
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "typeVersion": 4.4,
       "position": [
         800,
         2940
@@ -1734,13 +1878,19 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ Id: $json.Id, Statut_Accreditation: 'Non_Finalise', Token_Hash: '', Token_Exp: null }) }}",
         "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eyOk7Br81jKexyHq",
+          "name": "Header Auth account 3"
+        }
       }
     },
     {
       "id": "accd5ec1-f0cb-4338-ade7-0eac68a4c02d",
       "name": "D2c_Get_Refused",
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "typeVersion": 4.4,
       "position": [
         280,
         3100
@@ -1764,6 +1914,12 @@
           ]
         },
         "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eyOk7Br81jKexyHq",
+          "name": "Header Auth account 3"
+        }
       }
     },
     {
@@ -1795,13 +1951,19 @@
         "emailFormat": "html",
         "html": "={{ $json.h }}",
         "options": {}
+      },
+      "credentials": {
+        "smtp": {
+          "id": "EYgJ1ZIwAIiqA4jl",
+          "name": "SMTP account"
+        }
       }
     },
     {
       "id": "d5e94e7b-ab9c-4b5d-ace7-50a33e6c4003",
       "name": "D2c_Update_Refus",
       "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
+      "typeVersion": 4.4,
       "position": [
         1060,
         3100
@@ -1815,6 +1977,12 @@
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ Id: $('D2c_Filter_24h').item.json.Id, Email_Refus_Envoye: true }) }}",
         "options": {}
+      },
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eyOk7Br81jKexyHq",
+          "name": "Header Auth account 3"
+        }
       }
     }
   ],
