@@ -1,0 +1,2548 @@
+{
+  "name": "09b - CORTEX Entretien Flash Asynchrone & Accréditation HITL",
+  "nodes": [
+    {
+      "id": "4c0a1e99-c172-48fd-a1c0-36ab3163ae99",
+      "name": "Note_Branche_A",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -140
+      ],
+      "parameters": {
+        "content": "## Branche A — Invitation (POST /cortex-09b-invite)\nAuth Header interne, sélection MicroCas (11 secteurs / 11 zones / 4 langues), token 32o SHA-256 (+72h).",
+        "height": 100,
+        "width": 2250,
+        "color": 4
+      }
+    },
+    {
+      "id": "044c4710-6f0b-45c3-a045-99001c6e7c4b",
+      "name": "A1_WH_Invite",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cortex-09b-invite",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "4e2baadb-1893-4a7b-a464-def22f494265"
+    },
+    {
+      "id": "c0a07bf9-0f4a-4b78-a032-eef58c76408a",
+      "name": "A2_Get_Expert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.NOCODB_BASE_URL }}/api/v2/tables/{{ $env.NOCODB_TABLE_EXPERTS }}/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "where",
+              "value": "=(Expert_ID,eq,{{ $('A1_WH_Invite').first().json.body.Expert_ID }})"
+            },
+            {
+              "name": "limit",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "312ce2de-486d-4436-a08b-8b97f31521f8",
+      "name": "A3_IF_Eligible",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        0
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "e270d844-9bc7-4b2b-a9e0-e6fd1896a58d",
+              "leftValue": "={{ Number($json.list?.[0]?.Score_IA_Sourcing || 0) }}",
+              "rightValue": 75,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            },
+            {
+              "id": "57ca0ad9-3fa0-4f3b-a5eb-c2268551c52b",
+              "leftValue": "={{ String($json.list?.[0]?.Statut_Accreditation || '') }}",
+              "rightValue": "^(Candidat|Pre_Qualifie)$",
+              "operator": {
+                "type": "string",
+                "operation": "regex"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "3d9b3993-f1a4-4965-adc7-304f18b66f0b",
+      "name": "A3b_Resp_Skip",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        160
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, reason: 'not_eligible_or_already_invited' }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "379948e6-1d11-4194-a36d-33a2a4e05709",
+      "name": "A4_Get_MicroCas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        -40
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.NOCODB_BASE_URL }}/api/v2/tables/{{ $env.NOCODB_TABLE_MICROCAS }}/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "where",
+              "value": "=(Secteur_Principal,eq,{{ $('A2_Get_Expert').first().json.list[0].Secteur_Principal }})~and(Actif,eq,true)"
+            },
+            {
+              "name": "limit",
+              "value": "100"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "90695a9f-df96-4b6a-a908-8c9af6dc4e23",
+      "name": "A5_Select_Case_And_Token",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        -40
+      ],
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst expert = $('A2_Get_Expert').first().json.list?.[0];\nif (!expert) throw new Error('Expert introuvable dans College_Experts');\nconst cases = $input.first().json.list || [];\n\nconst allowedLangs = ['fr', 'en', 'es', 'ar'];\nconst rawLang = String(expert.Langue_Preferee || expert.Langues_Travail || 'fr').toLowerCase();\nconst lang = allowedLangs.find((l) => rawLang.includes(l)) || 'fr';\n\nconst zones = String(expert.Zone_Juridique || 'international')\n  .toLowerCase()\n  .split(',')\n  .map((z) => z.trim())\n  .filter(Boolean);\n\nconst byLang = cases.filter((c) => String(c.Langue || '').toLowerCase() === lang);\nconst pool = byLang.length ? byLang : cases;\nconst chosen =\n  pool.find((c) => zones.some((z) => String(c.Zone_Cible || '').toLowerCase().includes(z))) ||\n  pool.find((c) => String(c.Zone_Cible || '').toLowerCase().includes('international')) ||\n  pool[0];\n\nif (!chosen) throw new Error('Aucun MicroCas actif pour le secteur ' + expert.Secteur_Principal);\n\nconst rawToken = crypto.randomBytes(32).toString('base64url');\nconst tokenHash = crypto.createHash('sha256').update(rawToken).digest('hex');\nconst now = new Date();\nconst exp = new Date(now.getTime() + 72 * 60 * 60 * 1000);\nconst url = 'https://e-metalabs.com/entretien.html?t=' + encodeURIComponent(rawToken) + '&lang=' + lang;\nconst firstName = String(expert.Nom_Complet || '').trim().split(/\\s+/)[0] || '';\n\nconst tpl = {\n  fr: {\n    s: 'e-META LABS \\u2014 Session de cadrage ex\\u00e9cutif (5 min, asynchrone)',\n    p: `Bonjour ${firstName},<br><br>Votre profil a \\u00e9t\\u00e9 pr\\u00e9s\\u00e9lectionn\\u00e9 pour le Coll\\u00e8ge des Experts Accr\\u00e9dit\\u00e9s d'e-META LABS (mod\\u00e8le 85/15, lib\\u00e9ration par jalon apr\\u00e8s recette). Pour respecter votre fuseau horaire, cette \\u00e9tape est asynchrone (5 \\u00e0 7 min : un micro-cas sectoriel et une capsule audio de 90 s).<br><br><a href=\"${url}\">D\\u00e9marrer ma session (lien valide 72h)</a><br><br>Bien cordialement,<br>Desk Ex\\u00e9cutif \\u2014 e-META LABS`\n  },\n  en: {\n    s: 'e-META LABS \\u2014 Executive Scoping Session (5 min, asynchronous)',\n    p: `Hello ${firstName},<br><br>Your profile has been shortlisted for the e-META LABS Accredited Experts College (85/15 milestone model released after client sign-off). To respect your time zone, this step is asynchronous (5\\u20137 min: one sector micro-case and a 90s audio note).<br><br><a href=\"${url}\">Start my session (valid for 72h)</a><br><br>Best regards,<br>Executive Desk \\u2014 e-META LABS`\n  },\n  es: {\n    s: 'e-META LABS \\u2014 Sesi\\u00f3n de encuadre ejecutivo (5 min, as\\u00edncrona)',\n    p: `Hola ${firstName},<br><br>Su perfil ha sido preseleccionado para el Colegio de Expertos Acreditados de e-META LABS (modelo 85/15 por hito tras conformidad). Esta etapa es as\\u00edncrona (5\\u20137 min: un micro-caso sectorial y una nota de audio de 90 s).<br><br><a href=\"${url}\">Iniciar mi sesi\\u00f3n (v\\u00e1lido 72h)</a><br><br>Atentamente,<br>Desk Ejecutivo \\u2014 e-META LABS`\n  },\n  ar: {\n    s: 'e-META LABS \\u2014 \\u062c\\u0644\\u0633\\u0629 \\u062a\\u0623\\u0637\\u064a\\u0631 \\u062a\\u0646\\u0641\\u064a\\u0630\\u064a\\u0629 (5 \\u062f\\u0642\\u0627\\u0626\\u0642\\u060c \\u063a\\u064a\\u0631 \\u0645\\u062a\\u0632\\u0627\\u0645\\u0646\\u0629)',\n    p: `<div dir=\"rtl\" style=\"text-align:right;\">\\u0645\\u0631\\u062d\\u0628\\u0627\\u064b ${firstName}\\u060c<br><br>\\u062a\\u0645 \\u062a\\u0631\\u0634\\u064a\\u062d \\u0645\\u0644\\u0641\\u0643\\u0645 \\u0644\\u0644\\u0627\\u0646\\u0636\\u0645\\u0627\\u0645 \\u0625\\u0644\\u0649 \\u0647\\u064a\\u0626\\u0629 \\u0627\\u0644\\u062e\\u0628\\u0631\\u0627\\u0621 \\u0627\\u0644\\u0645\\u0639\\u062a\\u0645\\u062f\\u064a\\u0646 \\u0641\\u064a e-META LABS (\\u0646\\u0645\\u0648\\u0630\\u062c 85/15). \\u062a\\u062a\\u0645 \\u0647\\u0630\\u0647 \\u0627\\u0644\\u062e\\u0637\\u0648\\u0629 \\u0628\\u0634\\u0643\\u0644 \\u063a\\u064a\\u0631 \\u0645\\u062a\\u0632\\u0627\\u0645\\u0646 (5 \\u0625\\u0644\\u0649 7 \\u062f\\u0642\\u0627\\u0626\\u0642: \\u062d\\u0627\\u0644\\u0629 \\u0642\\u0637\\u0627\\u0639\\u064a\\u0629 \\u0645\\u0635\\u063a\\u0631\\u0629 \\u0648\\u062a\\u0633\\u062c\\u064a\\u0644 \\u0635\\u0648\\u062a\\u064a \\u0644\\u0645\\u062f\\u0629 90 \\u062b\\u0627\\u0646\\u064a\\u0629).<br><br><a href=\"${url}\">\\u0628\\u062f\\u0621 \\u0627\\u0644\\u062c\\u0644\\u0633\\u0629 (\\u0627\\u0644\\u0631\\u0627\\u0628\\u0637 \\u0635\\u0627\\u0644\\u062d \\u0644\\u0645\\u062f\\u0629 72 \\u0633\\u0627\\u0639\\u0629)</a><br><br>\\u0645\\u0639 \\u062e\\u0627\\u0644\\u0635 \\u0627\\u0644\\u062a\\u062d\\u064a\\u0629\\u060c<br>\\u0627\\u0644\\u0645\\u0643\\u062a\\u0628 \\u0627\\u0644\\u062a\\u0646\\u0641\\u064a\\u0630\\u064a \\u2014 e-META LABS</div>`\n  }\n};\n\nreturn [{\n  json: {\n    row_id: expert.Id,\n    Expert_ID: expert.Expert_ID,\n    Email: expert.Email,\n    WhatsApp: expert.WhatsApp || '',\n    MicroCas_ID: chosen.MicroCas_ID,\n    Token_Hash: tokenHash,\n    Token_Exp: exp.toISOString(),\n    Date_Invite_Async: now.toISOString(),\n    lang,\n    interview_url: url,\n    email_subject: tpl[lang].s,\n    email_html: tpl[lang].p\n  }\n}];"
+      }
+    },
+    {
+      "id": "a7832540-ab34-4ccb-a1f8-62a72fd72485",
+      "name": "A6_Update_Expert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        -40
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $env.NOCODB_BASE_URL }}/api/v2/tables/{{ $env.NOCODB_TABLE_EXPERTS }}/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ Id: $json.row_id, MicroCas_ID: $json.MicroCas_ID, Token_Hash: $json.Token_Hash, Token_Exp: $json.Token_Exp, Date_Invite_Async: $json.Date_Invite_Async, Token_Consomme: false, Relance_H36_Envoyee: false, Statut_Accreditation: 'Entretien_Invite' }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "7452f1c1-3879-413b-a9e8-3f8c31f782f1",
+      "name": "A7_Email_Invite",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1440,
+        -40
+      ],
+      "parameters": {
+        "fromEmail": "desk@e-metalabs.com",
+        "toEmail": "={{ $('A5_Select_Case_And_Token').first().json.Email }}",
+        "subject": "={{ $('A5_Select_Case_And_Token').first().json.email_subject }}",
+        "emailFormat": "html",
+        "html": "={{ $('A5_Select_Case_And_Token').first().json.email_html }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "57332abb-76d3-4b7b-a582-b32bd3be8a7b",
+      "name": "A7b_WA_Optional",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        -40
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v21.0/{{ $env.WA_PHONE_NUMBER_ID || \"PHONE_NUMBER_ID\" }}/messages",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $('A5_Select_Case_And_Token').first().json.WhatsApp, type: 'template', template: { name: 'invite_expert_emeta', language: { code: $('A5_Select_Case_And_Token').first().json.lang } } }) }}",
+        "options": {}
+      },
+      "disabled": true
+    },
+    {
+      "id": "f38becb8-d6ea-4af2-a88d-b8f268a6e3e3",
+      "name": "A8_Resp_OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1920,
+        -40
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, Expert_ID: $('A5_Select_Case_And_Token').first().json.Expert_ID, MicroCas_ID: $('A5_Select_Case_And_Token').first().json.MicroCas_ID }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "24587bc0-4e35-4f9f-ada1-dc91f658a6e9",
+      "name": "Note_Branche_B1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        280
+      ],
+      "parameters": {
+        "content": "## Branche B1 — Lecture Session (GET /cortex-09b-session)\nCORS e-metalabs.com, vérification SHA-256 + expiration + idempotence.",
+        "height": 100,
+        "width": 1800,
+        "color": 5
+      }
+    },
+    {
+      "id": "356882d4-52c4-45e8-acf2-a579a59cfb1f",
+      "name": "B1_WH_Session",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        420
+      ],
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "cortex-09b-session",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "https://e-metalabs.com"
+        }
+      },
+      "webhookId": "8d0ec748-8f78-484c-abb1-e386111d081f"
+    },
+    {
+      "id": "407732e5-f4d8-4f4b-a6d7-38c62277bdeb",
+      "name": "B1_Hash_Token",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        420
+      ],
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst t = String($input.first().json.query?.t || '').trim();\nif (!t || t.length < 20) {\n  return [{ json: { valid_input: false, token_hash: '' } }];\n}\nreturn [{\n  json: {\n    valid_input: true,\n    token_hash: crypto.createHash('sha256').update(t).digest('hex')\n  }\n}];"
+      }
+    },
+    {
+      "id": "3bddbce4-2da4-46ce-a1bd-c81a98cee847",
+      "name": "B1_Get_Expert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        420
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.NOCODB_BASE_URL }}/api/v2/tables/{{ $env.NOCODB_TABLE_EXPERTS }}/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "where",
+              "value": "=(Token_Hash,eq,{{ $json.token_hash || 'INVALID' }})"
+            },
+            {
+              "name": "limit",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "2584f35e-56ae-423b-a6eb-97efc3acc646",
+      "name": "B1_Get_Case",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        420
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.NOCODB_BASE_URL }}/api/v2/tables/{{ $env.NOCODB_TABLE_MICROCAS }}/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "where",
+              "value": "=(MicroCas_ID,eq,{{ $json.list?.[0]?.MicroCas_ID || 'NONE' }})"
+            },
+            {
+              "name": "limit",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a8b03210-2b63-496c-a76b-5348017e0346",
+      "name": "B1_Check_Session",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        420
+      ],
+      "parameters": {
+        "jsCode": "const parseDateMs = (v) => {\n  if (!v) return 0;\n  let s = String(v).trim().replace(' ', 'T');\n  if (!/[zZ]$|[+-]\\d{2}:?\\d{2}$/.test(s)) s += 'Z';\n  const ms = Date.parse(s);\n  return Number.isFinite(ms) ? ms : 0;\n};\n\nconst expert = $('B1_Get_Expert').first().json.list?.[0];\nconst mcase = $input.first().json.list?.[0];\nconst reqValid = $('B1_Hash_Token').first().json.valid_input;\nconst expMs = parseDateMs(expert?.Token_Exp);\n\nconst isValid = Boolean(reqValid && expert && mcase && !expert.Token_Consomme && expMs > Date.now());\nif (!isValid) return [{ json: { ok: false, error: 'expired_or_used' } }];\n\nconst rawLang = String(mcase.Langue || expert.Langue_Preferee || 'fr').toLowerCase();\nconst lang = ['fr', 'en', 'es', 'ar'].find((l) => rawLang.includes(l)) || 'fr';\nconst firstName = String(expert.Nom_Complet || '').trim().split(/\\s+/)[0] || '';\n\nreturn [{\n  json: {\n    ok: true,\n    first_name: firstName,\n    lang,\n    dir: lang === 'ar' ? 'rtl' : 'ltr',\n    sector_label: expert.Secteur_Principal,\n    zone_label: expert.Zone_Juridique,\n    enonce: mcase.Enonce,\n    max_sec: 90,\n    expires_at: expert.Token_Exp\n  }\n}];"
+      }
+    },
+    {
+      "id": "ce040bfb-2355-4f70-a702-331355df4324",
+      "name": "B1_IF_Valid",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        420
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6ee8a012-2e16-4c1c-a3e0-d879b2e79750",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f784b077-ac75-43cd-ab4e-fbf5cba060ca",
+      "name": "B1_Resp_200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1460,
+        360
+      ],
+      "parameters": {
+        "respondWith": "firstIncomingItem",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "d507d394-b1a5-4b2d-aa24-3c95cca046ea",
+      "name": "B1_Resp_410",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1460,
+        520
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ error: 'expired_or_used' }) }}",
+        "options": {
+          "responseCode": 410
+        }
+      }
+    },
+    {
+      "id": "706e0c60-28f7-4598-a400-d5772ec3f970",
+      "name": "Note_Branche_B2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        720
+      ],
+      "parameters": {
+        "content": "## Branche B2 — Soumission Asynchrone (POST /cortex-09b-submit)\nAudio <= 15 Mo -> R2 privé -> Whisper STT -> LLM JSON (synthèse FR) -> Score déterministe -> Respond 200 -> Telegram 3 boutons.",
+        "height": 100,
+        "width": 4100,
+        "color": 5
+      }
+    },
+    {
+      "id": "3e21acc4-435e-41d6-adde-b7e93b7a7c0c",
+      "name": "B2_WH_Submit",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        860
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cortex-09b-submit",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "https://e-metalabs.com"
+        }
+      },
+      "webhookId": "126c291b-9712-48a0-aa58-d73545329363"
+    },
+    {
+      "id": "1dc393b9-1f7c-44c0-aaaa-0ff5d4f1769b",
+      "name": "B2_Parse_And_Hash",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        860
+      ],
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst item = $input.first();\nconst body = item.json.body || item.json || {};\nconst binary = item.binary || {};\n\nconst toBool = (v) => ['true', '1', 'on', 'yes'].includes(String(v || '').toLowerCase());\nconst token = String(body.token || '').trim();\nconst c85 = toBool(body.consent_85_15);\nconst csla = toBool(body.consent_sla_2h);\nconst cnda = toBool(body.consent_nda);\n\nconst binKeys = Object.keys(binary);\nconst audioKey = binKeys.find((k) => /audio|file|media|pitch/i.test(k)) || binKeys[0] || '';\nconst allowedMime = [\n  'audio/webm', 'audio/mp4', 'audio/mpeg', 'audio/mp3', 'audio/wav',\n  'audio/ogg', 'audio/x-m4a', 'audio/aac', 'video/webm', 'video/mp4'\n];\nconst extMap = {\n  'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/x-m4a': 'm4a',\n  'audio/mpeg': 'mp3', 'audio/mp3': 'mp3', 'audio/wav': 'wav',\n  'audio/ogg': 'ogg', 'audio/aac': 'aac', 'video/webm': 'webm', 'video/mp4': 'mp4'\n};\n\nlet err = '';\nlet mimeClean = '';\nlet ext = 'webm';\nlet sizeBytes = 0;\n\nif (!token || token.length < 20) err = 'invalid_token';\nelse if (!c85 || !csla || !cnda) err = 'missing_consents';\nelse if (!audioKey) err = 'missing_audio';\nelse {\n  mimeClean = String(binary[audioKey].mimeType || '').split(';')[0].trim().toLowerCase();\n  const buf = await this.helpers.getBinaryDataBuffer(0, audioKey);\n  sizeBytes = buf.length;\n  if (!allowedMime.includes(mimeClean)) err = 'invalid_mime';\n  else if (sizeBytes === 0 || sizeBytes > 15 * 1024 * 1024) err = 'file_too_large';\n  ext = extMap[mimeClean] || 'webm';\n}\n\nreturn [{\n  json: {\n    input_ok: !err,\n    error: err,\n    token_hash: token ? crypto.createHash('sha256').update(token).digest('hex') : 'INVALID',\n    texte: String(body.texte || '').trim().slice(0, 2000),\n    timezone: String(body.timezone || '').trim().slice(0, 80),\n    consent_85_15: c85,\n    consent_sla_2h: csla,\n    consent_nda: cnda,\n    audio_key_in: audioKey,\n    mime_clean: mimeClean,\n    ext,\n    size_bytes: sizeBytes\n  },\n  binary: audioKey ? { audio: binary[audioKey] } : {}\n}];"
+      }
+    },
+    {
+      "id": "a5792815-c628-4823-a4e3-2ff4e193e7dd",
+      "name": "B2_Get_Expert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        860
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.NOCODB_BASE_URL }}/api/v2/tables/{{ $env.NOCODB_TABLE_EXPERTS }}/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "where",
+              "value": "=(Token_Hash,eq,{{ $json.token_hash }})"
+            },
+            {
+              "name": "limit",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "5c94db8d-3650-45f2-a852-35b982e6a029",
+      "name": "B2_Get_MicroCas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        860
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.NOCODB_BASE_URL }}/api/v2/tables/{{ $env.NOCODB_TABLE_MICROCAS }}/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "where",
+              "value": "=(MicroCas_ID,eq,{{ $json.list?.[0]?.MicroCas_ID || 'NONE' }})"
+            },
+            {
+              "name": "limit",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "6f8a9da0-faa3-4829-a737-02f22b115ccf",
+      "name": "B2_Guard_And_Reattach",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        860
+      ],
+      "parameters": {
+        "jsCode": "const parseDateMs = (v) => {\n  if (!v) return 0;\n  let s = String(v).trim().replace(' ', 'T');\n  if (!/[zZ]$|[+-]\\d{2}:?\\d{2}$/.test(s)) s += 'Z';\n  const ms = Date.parse(s);\n  return Number.isFinite(ms) ? ms : 0;\n};\n\nconst parsed = $('B2_Parse_And_Hash').first();\nconst expert = $('B2_Get_Expert').first().json.list?.[0];\nconst mcase = $input.first().json.list?.[0];\nconst expMs = parseDateMs(expert?.Token_Exp);\n\nlet err = parsed.json.error;\nif (!err && !expert) err = 'invalid_token';\nif (!err && expert.Token_Consomme) err = 'already_submitted';\nif (!err && expMs <= Date.now()) err = 'expired';\nif (!err && !mcase) err = 'microcase_not_found';\n\nconst year = new Date().getUTCFullYear();\nconst safeExpId = expert ? String(expert.Expert_ID).replace(/[^A-Za-z0-9_-]/g, '') : 'UNKNOWN';\nconst r2AudioKey = `experts/interviews/${year}/${safeExpId}/pitch.${parsed.json.ext}`;\nconst r2TxtKey = `experts/interviews/${year}/${safeExpId}/transcription.txt`;\nconst rawLang = String(mcase?.Langue || expert?.Langue_Preferee || 'fr').toLowerCase();\nconst lang = ['fr', 'en', 'es', 'ar'].find((l) => rawLang.includes(l)) || 'fr';\n\nreturn [{\n  json: {\n    valid: !err,\n    error: err,\n    row_id: expert?.Id,\n    Expert_ID: expert?.Expert_ID,\n    Nom_Complet: expert?.Nom_Complet,\n    Secteur_Principal: expert?.Secteur_Principal,\n    Zone_Juridique: expert?.Zone_Juridique,\n    Langues_Travail: expert?.Langues_Travail,\n    TJM_Indicatif: expert?.TJM_Indicatif,\n    Score_IA_Sourcing: expert?.Score_IA_Sourcing,\n    lang,\n    enonce: mcase?.Enonce || '',\n    criteres: mcase?.Criteres_Attendus || '',\n    texte: parsed.json.texte,\n    timezone: parsed.json.timezone,\n    r2_audio_key: r2AudioKey,\n    r2_txt_key: r2TxtKey,\n    consent_85_15: parsed.json.consent_85_15,\n    consent_sla_2h: parsed.json.consent_sla_2h,\n    consent_nda: parsed.json.consent_nda\n  },\n  binary: err ? {} : (parsed.binary || {})\n}];"
+      }
+    },
+    {
+      "id": "4c789e28-16dd-410a-a1aa-bcb11eb6cb4b",
+      "name": "B2_IF_Valid",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        860
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "7efdaf9b-45a6-4348-adc1-5a13c0d6a115",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "89f8504c-1a9c-42ab-a365-527efa5f4f98",
+      "name": "B2_Resp_400",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1440,
+        1020
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: $json.error }) }}",
+        "options": {
+          "responseCode": 400
+        }
+      }
+    },
+    {
+      "id": "83c92431-c393-47d5-a8f9-fab9bb416790",
+      "name": "B2_R2_Upload_Audio",
+      "type": "n8n-nodes-base.awsS3",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        820
+      ],
+      "parameters": {
+        "operation": "upload",
+        "bucketName": "={{ $env.R2_BUCKET }}",
+        "fileName": "={{ $json.r2_audio_key }}",
+        "binaryData": true,
+        "binaryPropertyName": "audio",
+        "additionalFields": {}
+      }
+    },
+    {
+      "id": "7b8b2558-98ca-4130-a643-73baaac671da",
+      "name": "B2_Reattach_STT",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1680,
+        820
+      ],
+      "parameters": {
+        "jsCode": "const prev = $('B2_Guard_And_Reattach').first();\nreturn [{ json: prev.json, binary: prev.binary || {} }];"
+      }
+    },
+    {
+      "id": "445f55c2-e4fd-4aee-abc5-df571a2958b8",
+      "name": "B2_Whisper_STT",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1920,
+        820
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/audio/transcriptions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "contentType": "multipart-form-data",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "parameterType": "formBinaryData",
+              "name": "file",
+              "inputDataFieldName": "audio"
+            },
+            {
+              "name": "model",
+              "value": "whisper-1"
+            },
+            {
+              "name": "language",
+              "value": "={{ $json.lang }}"
+            },
+            {
+              "name": "response_format",
+              "value": "json"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "0d365212-c06e-47a1-a985-f5112972008e",
+      "name": "B2_Prep_Transcript",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2160,
+        820
+      ],
+      "parameters": {
+        "jsCode": "const ctx = $('B2_Guard_And_Reattach').first().json;\nconst transcript = String($input.first().json.text || '').trim();\nconst bin = await this.helpers.prepareBinaryData(\n  Buffer.from(transcript, 'utf8'),\n  'transcription.txt',\n  'text/plain; charset=utf-8'\n);\nreturn [{ json: { ...ctx, transcript }, binary: { data: bin } }];"
+      }
+    },
+    {
+      "id": "2f10e9e2-ddfe-4643-a296-904f0e9898be",
+      "name": "B2_R2_Upload_Txt",
+      "type": "n8n-nodes-base.awsS3",
+      "typeVersion": 2,
+      "position": [
+        2400,
+        820
+      ],
+      "parameters": {
+        "operation": "upload",
+        "bucketName": "={{ $env.R2_BUCKET }}",
+        "fileName": "={{ $json.r2_txt_key }}",
+        "binaryData": true,
+        "binaryPropertyName": "data",
+        "additionalFields": {}
+      }
+    },
+    {
+      "id": "da9593b3-92ac-4fd5-a57e-e8138818fd2c",
+      "name": "B2_LLM_Eval",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        820
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ model: 'gpt-4o-mini', temperature: 0.1, response_format: { type: 'json_object' }, messages: [{ role: 'system', content: 'Tu es un evaluateur senior e-META LABS. Sortie OBLIGATOIRE en francais meme si reponse EN/ES/AR. Ne calcule pas de total : sous-scores entiers uniquement. Reponds STRICTEMENT en JSON : {\"rigueur_technique\":0,\"maitrise_reglementaire\":0,\"posture_executive\":0,\"adhesion_modele_85_15_sla\":0,\"signal_copier_coller\":\"faible|modere|eleve\",\"motif_alerte\":\"\",\"langue_detectee\":\"FR|EN|ES|AR\",\"resume_desk_fr\":\"\",\"points_forts\":[\"\",\"\"],\"point_vigilance\":\"\",\"recommandation_ia\":\"ACCREDITER|RESERVE|APPEL_10MIN|REFUSER\"}. Bornes : rigueur_technique 0..35, maitrise_reglementaire 0..25, posture_executive 0..25, adhesion_modele_85_15_sla 0..15.' }, { role: 'user', content: 'SECTEUR: ' + $('B2_Prep_Transcript').first().json.Secteur_Principal + '\\nZONE: ' + $('B2_Prep_Transcript').first().json.Zone_Juridique + '\\nMICRO-CAS: ' + $('B2_Prep_Transcript').first().json.enonce + '\\nCRITERES: ' + $('B2_Prep_Transcript').first().json.criteres + '\\nTEXTE: ' + ($('B2_Prep_Transcript').first().json.texte || '(aucun)') + '\\nAUDIO: ' + ($('B2_Prep_Transcript').first().json.transcript || '(vide)') }] }) }}",
+        "options": {
+          "timeout": 60000
+        }
+      }
+    },
+    {
+      "id": "b7f4968d-5482-444b-aacd-478a031019ac",
+      "name": "B2_Score_And_Card",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2880,
+        820
+      ],
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst ctx = $('B2_Prep_Transcript').first().json;\nlet rawContent = String($input.first().json.choices?.[0]?.message?.content || '{}').trim();\nrawContent = rawContent.replace(/^```json\\s*/i, '').replace(/```$/i, '').trim();\n\nlet evalRaw = {};\ntry {\n  evalRaw = JSON.parse(rawContent);\n} catch (e) {\n  evalRaw = {\n    rigueur_technique: 0,\n    maitrise_reglementaire: 0,\n    posture_executive: 0,\n    adhesion_modele_85_15_sla: 0,\n    signal_copier_coller: 'modere',\n    motif_alerte: 'Sortie LLM non JSON',\n    resume_desk_fr: 'Analyse automatique incomplete ; revue manuelle conseillee.',\n    points_forts: [],\n    point_vigilance: 'Verifier la transcription brute dans R2.',\n    recommandation_ia: 'RESERVE'\n  };\n}\n\nconst clamp = (v, max) => Math.max(0, Math.min(max, Number.isFinite(Number(v)) ? Math.round(Number(v)) : 0));\nconst rTech = clamp(evalRaw.rigueur_technique, 35);\nconst rReg = clamp(evalRaw.maitrise_reglementaire, 25);\nconst rPost = clamp(evalRaw.posture_executive, 25);\nconst rAdh = clamp(evalRaw.adhesion_modele_85_15_sla, 15);\nconst total = rTech + rReg + rPost + rAdh;\n\nconst signal = ['faible', 'modere', 'eleve'].includes(evalRaw.signal_copier_coller)\n  ? evalRaw.signal_copier_coller\n  : 'modere';\nconst consentsOk = Boolean(ctx.consent_85_15 && ctx.consent_sla_2h && ctx.consent_nda);\nconst route = (total >= 80 && signal !== 'eleve' && consentsOk) ? 'desk' : (total >= 65 ? 'reserve' : 'refus');\nconst nextStatus = route === 'desk' ? 'En_Attente_Desk' : (route === 'reserve' ? 'Reserve' : 'Non_Retenu');\nconst refusAt = route === 'refus' ? new Date(Date.now() + 24 * 3600 * 1000).toISOString() : null;\n\nconst secret = String($env.MEDIA_SIGNING_SECRET || $env.INTERNAL_09B_KEY || '');\nif (!secret) throw new Error('Missing MEDIA_SIGNING_SECRET or INTERNAL_09B_KEY');\nconst expTs = Math.floor(Date.now() / 1000) + 48 * 3600;\nconst sig = crypto.createHmac('sha256', secret).update(`${ctx.Expert_ID}:${expTs}`).digest('hex');\nconst mediaProxyUrl = `https://automation.e-metalabs.com/webhook/cortex-09b-media?id=${encodeURIComponent(ctx.Expert_ID)}&exp=${expTs}&sig=${sig}`;\nconst nocodbBase = String($env.NOCODB_BASE_URL || 'https://nocodb.e-metalabs.com').replace(/\\/+$/, '');\nconst nocodbUrl = `${nocodbBase}/dashboard/#/nc`;\n\nconst esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');\nconst strengths = Array.isArray(evalRaw.points_forts) && evalRaw.points_forts.length\n  ? evalRaw.points_forts.slice(0, 2).map(esc).join(' \\u2022 ')\n  : '\\u2014';\n\nconst telegramHtml = [\n  `<b>\\ud83c\\udfdb\\ufe0f CANDIDATURE EXPERT \\u2014 ${esc(ctx.Expert_ID)}</b>`,\n  `<b>${esc(ctx.Nom_Complet)}</b> | ${esc(ctx.Secteur_Principal)} | ${esc(ctx.Zone_Juridique)}`,\n  `\\ud83c\\udf10 Langue : <b>${esc(evalRaw.langue_detectee || String(ctx.lang || 'fr').toUpperCase())}</b> | \\ud83d\\udd52 ${esc(ctx.timezone || 'N/A')} | TJM : <b>${esc(ctx.TJM_Indicatif || 'N/A')}</b>`,\n  '',\n  `\\ud83d\\udcca <b>Score Async : ${total}/100</b> (Sourcing : ${esc(ctx.Score_IA_Sourcing)}/100)`,\n  `\\u2022 Technique : <code>${rTech}/35</code>  \\u2022 R\\u00e9glementaire : <code>${rReg}/25</code>`,\n  `\\u2022 Posture : <code>${rPost}/25</code>    \\u2022 85/15 &amp; SLA : <code>${rAdh}/15</code>`,\n  `\\u2022 Alerte copier-coller : <b>${esc(signal)}</b>${evalRaw.motif_alerte ? ' \\u2014 ' + esc(evalRaw.motif_alerte) : ''}`,\n  '',\n  '<b>Synth\\u00e8se Desk (FR) :</b>',\n  esc(evalRaw.resume_desk_fr || ''),\n  '',\n  `\\u2705 <b>Points forts :</b> ${strengths}`,\n  `\\u26a0\\ufe0f <b>Vigilance :</b> ${esc(evalRaw.point_vigilance || '\\u2014')}`,\n  `\\ud83e\\udd16 <b>Avis IA :</b> <code>${esc(evalRaw.recommandation_ia || 'RESERVE')}</code>`\n].join('\\n');\n\nreturn [{\n  json: {\n    row_id: ctx.row_id,\n    Expert_ID: ctx.Expert_ID,\n    total_score: total,\n    route,\n    next_status: nextStatus,\n    Date_Refus_Prevue: refusAt,\n    score_detail_json: JSON.stringify({ rTech, rReg, rPost, rAdh, total, signal, ...evalRaw }),\n    r2_audio_key: ctx.r2_audio_key,\n    r2_txt_key: ctx.r2_txt_key,\n    timezone: ctx.timezone,\n    lang: ctx.lang,\n    consent_85_15: ctx.consent_85_15,\n    consent_sla_2h: ctx.consent_sla_2h,\n    consent_nda: ctx.consent_nda,\n    telegram_html: telegramHtml,\n    media_proxy_url: mediaProxyUrl,\n    nocodb_url: nocodbUrl\n  }\n}];"
+      }
+    },
+    {
+      "id": "dd2fc9d7-6c29-4018-a1a7-9b769fe7263f",
+      "name": "B2_Update_Expert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3120,
+        820
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $env.NOCODB_BASE_URL }}/api/v2/tables/{{ $env.NOCODB_TABLE_EXPERTS }}/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ Id: $json.row_id, Score_Entretien_Async: $json.total_score, Score_Detail_JSON: $json.score_detail_json, Lien_Reponse_R2: $json.r2_audio_key, Transcript_R2_Key: $json.r2_txt_key, Fuseau_Horaire: $json.timezone, Consent_85_15: $json.consent_85_15, Consent_SLA_2H: $json.consent_sla_2h, Consent_NDA: $json.consent_nda, Token_Consomme: true, Statut_Accreditation: $json.next_status, Date_Refus_Prevue: $json.Date_Refus_Prevue, Email_Refus_Envoye: false }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "411f37bb-9a86-4155-ab65-aced86345cff",
+      "name": "B2_Resp_200",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        3360,
+        820
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, Expert_ID: $('B2_Score_And_Card').first().json.Expert_ID }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "1de8cb38-0112-4dd4-ae2e-278094212772",
+      "name": "B2_Switch_Route",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        3600,
+        820
+      ],
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('B2_Score_And_Card').first().json.route }}",
+                    "rightValue": "desk",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "desk"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('B2_Score_And_Card').first().json.route }}",
+                    "rightValue": "reserve",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "reserve"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $('B2_Score_And_Card').first().json.route }}",
+                    "rightValue": "refus",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "refus"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ae21d014-e579-40e2-ad19-b09fc28542e6",
+      "name": "B2_TG_Send_Card",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        3860,
+        780
+      ],
+      "parameters": {
+        "chatId": "={{ $env.TELEGRAM_DESK_CHAT_ID }}",
+        "text": "={{ $('B2_Score_And_Card').first().json.telegram_html }}",
+        "replyMarkup": "inlineKeyboard",
+        "inlineKeyboard": {
+          "rows": [
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "✅ ACCRÉDITER",
+                    "additionalFields": {
+                      "callback_data": "=e09b:acc:{{ $('B2_Score_And_Card').first().json.Expert_ID }}"
+                    }
+                  },
+                  {
+                    "text": "⏸ RÉSERVE",
+                    "additionalFields": {
+                      "callback_data": "=e09b:res:{{ $('B2_Score_And_Card').first().json.Expert_ID }}"
+                    }
+                  },
+                  {
+                    "text": "📞 APPEL 10M",
+                    "additionalFields": {
+                      "callback_data": "=e09b:cal:{{ $('B2_Score_And_Card').first().json.Expert_ID }}"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "row": {
+                "buttons": [
+                  {
+                    "text": "🎧 Écouter (48h)",
+                    "additionalFields": {
+                      "url": "={{ $('B2_Score_And_Card').first().json.media_proxy_url }}"
+                    }
+                  },
+                  {
+                    "text": "🗂 Fiche NocoDB",
+                    "additionalFields": {
+                      "url": "={{ $('B2_Score_And_Card').first().json.nocodb_url }}"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "additionalFields": {
+          "parse_mode": "HTML",
+          "disable_web_page_preview": true
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "id": "1a28e27e-c9c1-4e27-a23f-06d4e0869d41",
+      "name": "Note_Branche_B3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        1180
+      ],
+      "parameters": {
+        "content": "## Branche B3 — Proxy Audio Privé R2 (GET /cortex-09b-media)\nVérification HMAC-SHA256 (timingSafeEqual, 48h).",
+        "height": 100,
+        "width": 1650,
+        "color": 6
+      }
+    },
+    {
+      "id": "2b286fdd-7dd8-4bb3-a122-878638575823",
+      "name": "B3_WH_Media",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        1320
+      ],
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "cortex-09b-media",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "c3155d5e-1f76-456e-a1fe-7b4ebc85a5a5"
+    },
+    {
+      "id": "416fdeba-7c29-4ea5-ab8f-38e4f51736d9",
+      "name": "B3_Verify_HMAC",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        1320
+      ],
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst q = $input.first().json.query || {};\nconst id = String(q.id || '').trim();\nconst exp = Number(q.exp || 0);\nconst sig = String(q.sig || '').trim();\nconst secret = String($env.MEDIA_SIGNING_SECRET || $env.INTERNAL_09B_KEY || '');\nif (!secret) throw new Error('Missing MEDIA_SIGNING_SECRET or INTERNAL_09B_KEY');\n\nconst expected = crypto.createHmac('sha256', secret).update(`${id}:${exp}`).digest('hex');\nconst bufA = Buffer.from(sig, 'utf8');\nconst bufB = Buffer.from(expected, 'utf8');\nconst valid = Boolean(id && exp > Math.floor(Date.now() / 1000) && bufA.length > 0 && bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB));\n\nreturn [{ json: { valid, Expert_ID: id } }];"
+      }
+    },
+    {
+      "id": "265d482a-8549-4b90-a87e-0f82203f0429",
+      "name": "B3_IF_Valid",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        1320
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fecbbd65-2773-4110-a9d1-dadf4979c503",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "a41db1a6-859c-436a-aa48-b956f5659c35",
+      "name": "B3_Resp_403",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        1440
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ error: 'forbidden_or_expired' }) }}",
+        "options": {
+          "responseCode": 403
+        }
+      }
+    },
+    {
+      "id": "8d512a28-8924-4936-a4f6-48044f8631f3",
+      "name": "B3_Get_Expert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        1280
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.NOCODB_BASE_URL }}/api/v2/tables/{{ $env.NOCODB_TABLE_EXPERTS }}/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "where",
+              "value": "=(Expert_ID,eq,{{ $json.Expert_ID }})"
+            },
+            {
+              "name": "limit",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "472913b3-47d4-43dc-a1d7-91bd02809e9a",
+      "name": "B3_R2_Download",
+      "type": "n8n-nodes-base.awsS3",
+      "typeVersion": 2,
+      "position": [
+        960,
+        1280
+      ],
+      "parameters": {
+        "operation": "download",
+        "bucketName": "={{ $env.R2_BUCKET }}",
+        "fileKey": "={{ $json.list[0].Lien_Reponse_R2 }}",
+        "binaryPropertyName": "data"
+      }
+    },
+    {
+      "id": "a9a6f7a1-46dc-4d05-af3f-d3c74c12ac63",
+      "name": "B3_Resp_Audio",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1200,
+        1280
+      ],
+      "parameters": {
+        "respondWith": "binary",
+        "inputDataFieldName": "data",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "04345f23-ef28-4674-a532-2c00434a4670",
+      "name": "Note_Branche_C",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        1620
+      ],
+      "parameters": {
+        "content": "## Branche C — Callback Telegram 3 Boutons (POST /cortex-09b-telegram-cb)\nHeader secret + owner/chat + anti double-clic. [ACCRÉDITER] -> NDA_En_Attente.",
+        "height": 100,
+        "width": 2600,
+        "color": 3
+      }
+    },
+    {
+      "id": "6a26e5a7-a655-4796-a5f3-3ca2a42f8223",
+      "name": "C1_WH_Telegram",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        1760
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cortex-09b-telegram-cb",
+        "responseMode": "onReceived",
+        "options": {}
+      },
+      "webhookId": "d96b5525-f9d3-4f16-ae6d-abd604ed57dc"
+    },
+    {
+      "id": "cf905323-4e55-44df-abd3-28834d1d85df",
+      "name": "C2_Verify_Callback",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        1760
+      ],
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst headers = $input.first().json.headers || {};\nconst body = $input.first().json.body || $input.first().json || {};\nconst expected = String($env.TELEGRAM_09B_SECRET || '');\nconst received = String(headers['x-telegram-bot-api-secret-token'] || headers['X-Telegram-Bot-Api-Secret-Token'] || '');\n\nconst bufA = Buffer.from(expected, 'utf8');\nconst bufB = Buffer.from(received, 'utf8');\nif (!expected || bufA.length !== bufB.length || !crypto.timingSafeEqual(bufA, bufB)) {\n  throw new Error('Unauthorized Telegram webhook');\n}\n\nconst cq = body.callback_query;\nif (!cq) return [];\n\nconst ownerEnv = String($env.TELEGRAM_OWNER_USER_ID || '');\nconst chatEnv = String($env.TELEGRAM_DESK_CHAT_ID || '');\nconst ownerOk = Boolean(ownerEnv && String(cq.from?.id) === ownerEnv);\nconst chatOk = Boolean(chatEnv && String(cq.message?.chat?.id) === chatEnv);\nif (!ownerOk || !chatOk) {\n  return [{ json: { authorized: false, callback_query_id: cq.id, toast: 'Acc\\u00e8s r\\u00e9serv\\u00e9 au Desk Ex\\u00e9cutif.' } }];\n}\n\nconst parts = String(cq.data || '').split(':');\nif (parts.length !== 3 || parts[0] !== 'e09b' || !['acc', 'res', 'cal'].includes(parts[1])) return [];\n\nreturn [{\n  json: {\n    authorized: true,\n    callback_query_id: cq.id,\n    chat_id: cq.message.chat.id,\n    message_id: cq.message.message_id,\n    original_text: cq.message.text || '',\n    action: parts[1],\n    Expert_ID: parts[2],\n    decided_at: new Date().toISOString()\n  }\n}];"
+      }
+    },
+    {
+      "id": "efd74224-828e-4fb4-a0c1-fbdcfd6b1e52",
+      "name": "C3_IF_Authorized",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        1760
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "68b16ac0-ac50-468b-ab3d-e8170d023b7a",
+              "leftValue": "={{ $json.authorized }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "0264503c-56cb-4456-ad3b-cd851786842e",
+      "name": "C3b_TG_Deny",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        1910
+      ],
+      "parameters": {
+        "resource": "callback",
+        "operation": "answerQuery",
+        "queryId": "={{ $json.callback_query_id }}",
+        "additionalFields": {
+          "text": "={{ $json.toast }}",
+          "show_alert": true
+        }
+      }
+    },
+    {
+      "id": "420e2ba1-5b84-4ea3-a1f4-53911223a711",
+      "name": "C4_TG_Answer",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        1720
+      ],
+      "parameters": {
+        "resource": "callback",
+        "operation": "answerQuery",
+        "queryId": "={{ $json.callback_query_id }}",
+        "additionalFields": {
+          "text": "Action enregistrée..."
+        }
+      }
+    },
+    {
+      "id": "60895244-b075-4b05-a250-304ee3b381a5",
+      "name": "C5_Get_Expert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        960,
+        1720
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.NOCODB_BASE_URL }}/api/v2/tables/{{ $env.NOCODB_TABLE_EXPERTS }}/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "where",
+              "value": "=(Expert_ID,eq,{{ $('C2_Verify_Callback').first().json.Expert_ID }})"
+            },
+            {
+              "name": "limit",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "4e454909-f38f-456b-a93a-08c6b92b78a0",
+      "name": "C6_IF_Pending_Desk",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1200,
+        1720
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c07c5996-d1b8-4925-a1df-fc9cf45d7059",
+              "leftValue": "={{ String($json.list?.[0]?.Statut_Accreditation || '') }}",
+              "rightValue": "En_Attente_Desk",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "75fc94fb-e6e9-40df-af37-9928d4022da0",
+      "name": "C6b_TG_Already_Handled",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1440,
+        1890
+      ],
+      "parameters": {
+        "operation": "editMessageText",
+        "chatId": "={{ $('C2_Verify_Callback').first().json.chat_id }}",
+        "messageId": "={{ $('C2_Verify_Callback').first().json.message_id }}",
+        "text": "={{ $('C2_Verify_Callback').first().json.original_text + '\\n\\n[Déjà traité : ' + ($json.list?.[0]?.Statut_Accreditation || 'inconnu') + ']' }}",
+        "additionalFields": {}
+      }
+    },
+    {
+      "id": "59956a17-6f38-4751-ac74-df631893967c",
+      "name": "C7_Prepare_Emails",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1440,
+        1720
+      ],
+      "parameters": {
+        "jsCode": "const cb = $('C2_Verify_Callback').first().json;\nconst ex = $('C5_Get_Expert').first().json.list[0];\nconst rawL = String(ex.Langue_Preferee || ex.Langues_Travail || 'fr').toLowerCase();\nconst lang = ['fr', 'en', 'es', 'ar'].find((l) => rawL.includes(l)) || 'fr';\nconst firstName = String(ex.Nom_Complet || '').trim().split(/\\s+/)[0] || '';\nconst ndaBase = String($env.NDA_SIGN_BASE_URL || 'https://e-metalabs.com/nda.html');\nconst calBase = String($env.CAL_BOOKING_URL || 'https://cal.com');\nconst ndaUrl = `${ndaBase}?id=${encodeURIComponent(ex.Expert_ID)}&lang=${lang}`;\nconst calUrl = `${calBase}?name=${encodeURIComponent(ex.Nom_Complet || '')}&email=${encodeURIComponent(ex.Email || '')}`;\n\nconst map = {\n  acc: {\n    status: 'NDA_En_Attente',\n    tgLabel: '\\u2705 ACCR\\u00c9DIT\\u00c9 (en attente de signature NDA)',\n    s: {\n      fr: 'e-META LABS \\u2014 Validation de votre profil & Charte NDA',\n      en: 'e-META LABS \\u2014 Profile Approved & NDA Charter',\n      es: 'e-META LABS \\u2014 Perfil aprobado y Carta NDA',\n      ar: 'e-META LABS \\u2014 \\u0627\\u0639\\u062a\\u0645\\u0627\\u062f \\u0645\\u0644\\u0641\\u0643\\u0645 \\u0648\\u0645\\u064a\\u062b\\u0627\\u0642 \\u0627\\u0644\\u0633\\u0631\\u064a\\u0629 NDA'\n    }[lang],\n    h: {\n      fr: `Bonjour ${firstName},<br><br>Votre cadrage est valid\\u00e9. Merci de signer la charte de confidentialit\\u00e9 (mod\\u00e8le 85/15 par jalon apr\\u00e8s recette) pour activer votre accr\\u00e9ditation : <a href=\"${ndaUrl}\">Signer la Charte &amp; NDA</a>.`,\n      en: `Hello ${firstName},<br><br>Your scoping session is approved. Please sign the NDA charter (85/15 milestone model released after sign-off) to activate your accreditation: <a href=\"${ndaUrl}\">Sign Charter &amp; NDA</a>.`,\n      es: `Hola ${firstName},<br><br>Su evaluaci\\u00f3n fue aprobada. Firme la carta NDA (modelo 85/15 por hito tras conformidad) para activar su acreditaci\\u00f3n: <a href=\"${ndaUrl}\">Firmar Carta y NDA</a>.`,\n      ar: `<div dir=\"rtl\" style=\"text-align:right;\">\\u0645\\u0631\\u062d\\u0628\\u0627\\u064b ${firstName}\\u060c<br><br>\\u062a\\u0645 \\u0642\\u0628\\u0648\\u0644 \\u0645\\u0644\\u0641\\u0643\\u0645. \\u064a\\u0631\\u062c\\u0649 \\u062a\\u0648\\u0642\\u064a\\u0639 \\u0645\\u064a\\u062b\\u0627\\u0642 \\u0627\\u0644\\u0633\\u0631\\u064a\\u0629 \\u0644\\u062a\\u0641\\u0639\\u064a\\u0644 \\u0627\\u0644\\u0627\\u0639\\u062a\\u0645\\u0627\\u062f: <a href=\"${ndaUrl}\">\\u062a\\u0648\\u0642\\u064a\\u0639 \\u0627\\u0644\\u0645\\u064a\\u062b\\u0627\\u0642</a>.</div>`\n    }[lang]\n  },\n  res: {\n    status: 'Reserve',\n    tgLabel: '\\u23f8 PLAC\\u00c9 EN R\\u00c9SERVE (vivier prioritaire)',\n    s: {\n      fr: 'e-META LABS \\u2014 Int\\u00e9gration au vivier prioritaire',\n      en: 'e-META LABS \\u2014 Added to Priority Talent Pool',\n      es: 'e-META LABS \\u2014 Incorporaci\\u00f3n al grupo prioritario',\n      ar: 'e-META LABS \\u2014 \\u0625\\u062f\\u0631\\u0627\\u062c\\u0643\\u0645 \\u0641\\u064a \\u0627\\u0644\\u0642\\u0627\\u0626\\u0645\\u0629 \\u0630\\u0627\\u062a \\u0627\\u0644\\u0623\\u0648\\u0644\\u0648\\u064a\\u0629'\n    }[lang],\n    h: {\n      fr: `Bonjour ${firstName}, nous conservons votre profil dans notre vivier prioritaire et vous solliciterons d\\u00e8s qu'un mandat correspondant \\u00e0 votre domaine s'ouvre.`,\n      en: `Hello ${firstName}, we have placed your profile in our priority pool and will reach out as soon as a matching mandate opens.`,\n      es: `Hola ${firstName}, su perfil queda en nuestro grupo prioritario para pr\\u00f3ximos mandatos de su especialidad.`,\n      ar: `<div dir=\"rtl\" style=\"text-align:right;\">\\u0645\\u0631\\u062d\\u0628\\u0627\\u064b ${firstName}\\u060c \\u062a\\u0645 \\u062d\\u0641\\u0638 \\u0645\\u0644\\u0641\\u0643\\u0645 \\u0641\\u064a \\u0642\\u0627\\u0626\\u0645\\u062a\\u0646\\u0627 \\u0630\\u0627\\u062a \\u0627\\u0644\\u0623\\u0648\\u0644\\u0648\\u064a\\u0629 \\u0648\\u0633\\u0646\\u062a\\u0648\\u0627\\u0635\\u0644 \\u0645\\u0639\\u0643\\u0645 \\u0639\\u0646\\u062f \\u062a\\u0648\\u0641\\u0631 \\u0645\\u0647\\u0645\\u0629 \\u0645\\u0646\\u0627\\u0633\\u0628\\u0629.</div>`\n    }[lang]\n  },\n  cal: {\n    status: 'Appel_Strategique_Demande',\n    tgLabel: '\\ud83d\\udcde APPEL 10 MIN DEMAND\\u00c9',\n    s: {\n      fr: 'e-META LABS \\u2014 Planifier votre \\u00e9change ex\\u00e9cutif (10 min)',\n      en: 'e-META LABS \\u2014 Schedule your 10-min Executive Call',\n      es: 'e-META LABS \\u2014 Programar su llamada ejecutiva (10 min)',\n      ar: 'e-META LABS \\u2014 \\u062c\\u062f\\u0648\\u0644\\u0629 \\u0645\\u0643\\u0627\\u0644\\u0645\\u0629 \\u062a\\u0646\\u0641\\u064a\\u0630\\u064a\\u0629 (10 \\u062f\\u0642\\u0627\\u0626\\u0642)'\n    }[lang],\n    h: {\n      fr: `Bonjour ${firstName}, nous souhaitons \\u00e9changer 10 minutes avec vous avant validation finale : <a href=\"${calUrl}\">Choisir un cr\\u00e9neau (converti \\u00e0 votre fuseau)</a>.`,\n      en: `Hello ${firstName}, we would like a brief 10-minute call prior to final approval: <a href=\"${calUrl}\">Pick a slot (auto time zone)</a>.`,\n      es: `Hola ${firstName}, deseamos una llamada breve de 10 minutos: <a href=\"${calUrl}\">Elegir horario</a>.`,\n      ar: `<div dir=\"rtl\" style=\"text-align:right;\">\\u0645\\u0631\\u062d\\u0628\\u0627\\u064b ${firstName}\\u060c \\u0646\\u0648\\u062f \\u0625\\u062c\\u0631\\u0627\\u0621 \\u0645\\u0643\\u0627\\u0644\\u0645\\u0629 \\u0642\\u0635\\u064a\\u0631\\u0629 \\u0644\\u0645\\u062f\\u0629 10 \\u062f\\u0642\\u0627\\u0626\\u0642: <a href=\"${calUrl}\">\\u0627\\u062e\\u062a\\u064a\\u0627\\u0631 \\u0645\\u0648\\u0639\\u062f \\u0645\\u0646\\u0627\\u0633\\u0628</a>.</div>`\n    }[lang]\n  }\n};\n\nconst chosen = map[cb.action];\nreturn [{\n  json: {\n    row_id: ex.Id,\n    Expert_ID: ex.Expert_ID,\n    Email: ex.Email,\n    next_status: chosen.status,\n    decided_at: cb.decided_at,\n    email_subject: chosen.s,\n    email_html: chosen.h,\n    chat_id: cb.chat_id,\n    message_id: cb.message_id,\n    edited_text: `${cb.original_text}\\n\\n\\u2501\\u2501\\u2501\\u2501\\u2501\\u2501\\u2501\\u2501\\u2501\\u2501\\u2501\\u2501\\u2501\\u2501\\n${chosen.tgLabel}\\nD\\u00e9cision le ${cb.decided_at.slice(0, 16).replace('T', ' ')} UTC`\n  }\n}];"
+      }
+    },
+    {
+      "id": "efb1f20d-8bbc-4a09-a61d-08919eb51513",
+      "name": "C8_Update_Expert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1680,
+        1720
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $env.NOCODB_BASE_URL }}/api/v2/tables/{{ $env.NOCODB_TABLE_EXPERTS }}/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ Id: $json.row_id, Statut_Accreditation: $json.next_status, Date_Decision_Desk: $json.decided_at }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "afe90862-b37b-4054-a582-08976ea56a4f",
+      "name": "C9_Email_Decision",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1920,
+        1720
+      ],
+      "parameters": {
+        "fromEmail": "desk@e-metalabs.com",
+        "toEmail": "={{ $('C7_Prepare_Emails').first().json.Email }}",
+        "subject": "={{ $('C7_Prepare_Emails').first().json.email_subject }}",
+        "emailFormat": "html",
+        "html": "={{ $('C7_Prepare_Emails').first().json.email_html }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "4a761499-3c56-4651-a17d-275278bf829f",
+      "name": "C10_TG_Edit",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        2160,
+        1720
+      ],
+      "parameters": {
+        "operation": "editMessageText",
+        "chatId": "={{ $('C7_Prepare_Emails').first().json.chat_id }}",
+        "messageId": "={{ $('C7_Prepare_Emails').first().json.message_id }}",
+        "text": "={{ $('C7_Prepare_Emails').first().json.edited_text }}",
+        "additionalFields": {}
+      }
+    },
+    {
+      "id": "b399861f-1636-4739-a521-d7eaa12d89fa",
+      "name": "Note_Branche_CB",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        2100
+      ],
+      "parameters": {
+        "content": "## Branche C-bis — Retour Signature NDA (POST /cortex-09b-nda-signed)\nBascule effective NDA_Signe=true -> Statut=Accredite.",
+        "height": 100,
+        "width": 2100,
+        "color": 3
+      }
+    },
+    {
+      "id": "eb5d4ef8-2d32-41ea-ab43-5bd8ff01a3bc",
+      "name": "CB_WH_NDA_Signed",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        2240
+      ],
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "cortex-09b-nda-signed",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "webhookId": "12db42a2-fc8a-4faf-a268-76ce8c30b3bc"
+    },
+    {
+      "id": "0c6060a9-4deb-4510-ab94-41af67026f65",
+      "name": "CB_Get_Expert",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        2240
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.NOCODB_BASE_URL }}/api/v2/tables/{{ $env.NOCODB_TABLE_EXPERTS }}/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "where",
+              "value": "=(Expert_ID,eq,{{ $('CB_WH_NDA_Signed').first().json.body.Expert_ID }})"
+            },
+            {
+              "name": "limit",
+              "value": "1"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "f5205e30-92ad-4a18-ac79-a063102fc94e",
+      "name": "CB_IF_Found",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        480,
+        2240
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d4f5fc08-5df8-4a12-a41f-7419de43101b",
+              "leftValue": "={{ Boolean($json.list?.[0]?.Id) }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "38610c7e-cdfe-4cfb-ab44-41c7cd19c5fb",
+      "name": "CB_Resp_404",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        2370
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: 'expert_not_found' }) }}",
+        "options": {
+          "responseCode": 404
+        }
+      }
+    },
+    {
+      "id": "e0450541-f04a-4f8e-a647-967b0b2c3276",
+      "name": "CB_Update_Accredite",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        720,
+        2200
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $env.NOCODB_BASE_URL }}/api/v2/tables/{{ $env.NOCODB_TABLE_EXPERTS }}/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ Id: $('CB_Get_Expert').first().json.list[0].Id, NDA_Signe: true, NDA_Signe_Le: new Date().toISOString(), Statut_Accreditation: 'Accredite' }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "4835af5f-58b4-4ab3-aa1e-4e4b5de8f714",
+      "name": "CB_Prep_Welcome",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        2200
+      ],
+      "parameters": {
+        "jsCode": "const ex = $('CB_Get_Expert').first().json.list[0];\nconst rawL = String(ex.Langue_Preferee || ex.Langues_Travail || 'fr').toLowerCase();\nconst lang = ['fr', 'en', 'es', 'ar'].find((l) => rawL.includes(l)) || 'fr';\nconst firstName = String(ex.Nom_Complet || '').trim().split(/\\s+/)[0] || '';\n\nconst tpl = {\n  fr: {\n    s: 'e-META LABS \\u2014 Accr\\u00e9ditation active (Coll\\u00e8ge des Experts)',\n    h: `Bonjour ${firstName},<br><br>Votre charte NDA est bien enregistr\\u00e9e. Votre profil (${ex.Expert_ID}) est d\\u00e9sormais <b>Accr\\u00e9dit\\u00e9</b> au sein d'e-META LABS. Vous serez sollicit\\u00e9 directement d\\u00e8s qu'un mandat cadr\\u00e9 et financ\\u00e9 correspondra \\u00e0 votre expertise.`\n  },\n  en: {\n    s: 'e-META LABS \\u2014 Accreditation Active (Experts College)',\n    h: `Hello ${firstName},<br><br>Your signed NDA charter has been recorded. Your profile (${ex.Expert_ID}) is now <b>Accredited</b> with e-META LABS. You will be contacted directly as soon as a scoped and funded mandate matches your expertise.`\n  },\n  es: {\n    s: 'e-META LABS \\u2014 Acreditaci\\u00f3n activa (Colegio de Expertos)',\n    h: `Hola ${firstName},<br><br>Su carta NDA firmada ha sido registrada. Su perfil (${ex.Expert_ID}) queda <b>Acreditado</b> en e-META LABS. Le contactaremos directamente cuando se abra un mandato financiado acorde con su especialidad.`\n  },\n  ar: {\n    s: 'e-META LABS \\u2014 \\u062a\\u0641\\u0639\\u064a\\u0644 \\u0627\\u0644\\u0627\\u0639\\u062a\\u0645\\u0627\\u062f (\\u0647\\u064a\\u0626\\u0629 \\u0627\\u0644\\u062e\\u0628\\u0631\\u0627\\u0621)',\n    h: `<div dir=\"rtl\" style=\"text-align:right;\">\\u0645\\u0631\\u062d\\u0628\\u0627\\u064b ${firstName}\\u060c<br><br>\\u062a\\u0645 \\u062a\\u0633\\u062c\\u064a\\u0644 \\u0645\\u064a\\u062b\\u0627\\u0642 \\u0627\\u0644\\u0633\\u0631\\u064a\\u0629 NDA \\u0648\\u0623\\u0635\\u0628\\u062d \\u0645\\u0644\\u0641\\u0643\\u0645 (${ex.Expert_ID}) <b>\\u0645\\u0639\\u062a\\u0645\\u062f\\u0627\\u064b</b> \\u0644\\u062f\\u0649 e-META LABS.</div>`\n  }\n};\n\nreturn [{\n  json: {\n    row_id: ex.Id,\n    Expert_ID: ex.Expert_ID,\n    Email: ex.Email,\n    WhatsApp: ex.WhatsApp || '',\n    lang,\n    email_subject: tpl[lang].s,\n    email_html: tpl[lang].h\n  }\n}];"
+      }
+    },
+    {
+      "id": "c113067d-b979-4e45-aa8f-7a4a076068e5",
+      "name": "CB_WA_Welcome",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1200,
+        2200
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "=https://graph.facebook.com/v21.0/{{ $env.WA_PHONE_NUMBER_ID || \"PHONE_NUMBER_ID\" }}/messages",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $('CB_Prep_Welcome').first().json.WhatsApp, type: 'template', template: { name: 'bienvenue_expert_emeta', language: { code: $('CB_Prep_Welcome').first().json.lang } } }) }}",
+        "options": {}
+      },
+      "disabled": true
+    },
+    {
+      "id": "8cd67a70-3188-403e-ac4b-5b395c17d12a",
+      "name": "CB_Email_Welcome",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1440,
+        2200
+      ],
+      "parameters": {
+        "fromEmail": "desk@e-metalabs.com",
+        "toEmail": "={{ $('CB_Prep_Welcome').first().json.Email }}",
+        "subject": "={{ $('CB_Prep_Welcome').first().json.email_subject }}",
+        "emailFormat": "html",
+        "html": "={{ $('CB_Prep_Welcome').first().json.email_html }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "8846b2ef-92b9-4dae-aa16-fbfecd25b75d",
+      "name": "CB_Resp_OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1680,
+        2200
+      ],
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, status: 'Accredite', Expert_ID: $('CB_Prep_Welcome').first().json.Expert_ID }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      }
+    },
+    {
+      "id": "0e527ae9-754c-4d75-a770-fe55708fe191",
+      "name": "Note_Branche_D",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        2600
+      ],
+      "parameters": {
+        "content": "## Branche D — Relances H+36, Expiration H+96 & Refus différés J+1\nSchedule 6h, expressions .item.json multi-items.",
+        "height": 100,
+        "width": 1400,
+        "color": 7
+      }
+    },
+    {
+      "id": "255ddae9-e9fc-495c-a6fe-50e3005cc925",
+      "name": "D1_Schedule_6h",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        2940
+      ],
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "4b9fb622-2c86-4a2d-af9f-ddcf0610c50c",
+      "name": "D2a_Get_Invited",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        280,
+        2780
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.NOCODB_BASE_URL }}/api/v2/tables/{{ $env.NOCODB_TABLE_EXPERTS }}/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "where",
+              "value": "(Statut_Accreditation,eq,Entretien_Invite)"
+            },
+            {
+              "name": "limit",
+              "value": "200"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "0caaa5ab-d3fd-430c-a708-77ed585673d6",
+      "name": "D2a_Filter_H36",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        540,
+        2780
+      ],
+      "parameters": {
+        "jsCode": "const parseDateMs = (v) => {\n  if (!v) return 0;\n  let s = String(v).trim().replace(' ', 'T');\n  if (!/[zZ]$|[+-]\\d{2}:?\\d{2}$/.test(s)) s += 'Z';\n  const ms = Date.parse(s);\n  return Number.isFinite(ms) ? ms : 0;\n};\n\nconst list = $input.first().json.list || [];\nconst cutoff = Date.now() - 36 * 3600 * 1000;\n\nreturn list\n  .filter((r) => !r.Relance_H36_Envoyee && r.Date_Invite_Async && parseDateMs(r.Date_Invite_Async) <= cutoff)\n  .map((r) => {\n    const rawL = String(r.Langue_Preferee || r.Langues_Travail || 'fr').toLowerCase();\n    const lang = ['fr', 'en', 'es', 'ar'].find((l) => rawL.includes(l)) || 'fr';\n    const s = {\n      fr: 'Rappel \\u2014 Votre session e-META LABS expire bient\\u00f4t',\n      en: 'Reminder \\u2014 Your e-META LABS session expires soon',\n      es: 'Recordatorio \\u2014 Su sesi\\u00f3n e-META LABS expira pronto',\n      ar: '\\u062a\\u0630\\u0643\\u064a\\u0631 \\u2014 \\u062a\\u0646\\u062a\\u0647\\u064a \\u0635\\u0644\\u0627\\u062d\\u064a\\u0629 \\u062c\\u0644\\u0633\\u062a\\u0643\\u0645 \\u0641\\u064a e-META LABS \\u0642\\u0631\\u064a\\u0628\\u0627\\u064b'\n    }[lang];\n    const h = {\n      fr: 'Bonjour, votre lien d\\'entretien asynchrone envoy\\u00e9 il y a 36h reste actif encore environ 36 heures (5 \\u00e0 7 min).',\n      en: 'Hello, your async session link sent 36h ago remains active for about 36 more hours (5\\u20137 min).',\n      es: 'Hola, su enlace enviado hace 36h sigue activo unas 36 horas m\\u00e1s (5\\u20137 min).',\n      ar: '<div dir=\"rtl\" style=\"text-align:right;\">\\u0645\\u0631\\u062d\\u0628\\u0627\\u064b\\u060c \\u0644\\u0627 \\u064a\\u0632\\u0627\\u0644 \\u0631\\u0627\\u0628\\u0637 \\u0627\\u0644\\u062c\\u0644\\u0633\\u0629 \\u0635\\u0627\\u0644\\u062d\\u0627\\u064b \\u0644\\u0645\\u062f\\u0629 36 \\u0633\\u0627\\u0639\\u0629 \\u062a\\u0642\\u0631\\u064a\\u0628\\u0627\\u064b.</div>'\n    }[lang];\n    return { json: { Id: r.Id, Email: r.Email, s, h } };\n  });"
+      }
+    },
+    {
+      "id": "4adbf1b1-db2f-4bcc-a328-ddf4d3666670",
+      "name": "D2a_Email_H36",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        800,
+        2780
+      ],
+      "parameters": {
+        "fromEmail": "desk@e-metalabs.com",
+        "toEmail": "={{ $json.Email }}",
+        "subject": "={{ $json.s }}",
+        "emailFormat": "html",
+        "html": "={{ $json.h }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "ffc6b40d-e9fc-43b2-a375-06fcbbefe835",
+      "name": "D2a_Update_H36",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1060,
+        2780
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $env.NOCODB_BASE_URL }}/api/v2/tables/{{ $env.NOCODB_TABLE_EXPERTS }}/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ Id: $('D2a_Filter_H36').item.json.Id, Relance_H36_Envoyee: true, Statut_Accreditation: 'Relance_H36' }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "8317b001-f987-4bbb-a374-163930819ff9",
+      "name": "D2b_Get_Open",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        280,
+        2940
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.NOCODB_BASE_URL }}/api/v2/tables/{{ $env.NOCODB_TABLE_EXPERTS }}/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "where",
+              "value": "(Statut_Accreditation,in,Entretien_Invite,Relance_H36)"
+            },
+            {
+              "name": "limit",
+              "value": "200"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "cc8397c4-3b9c-416b-a56f-7e5ecc7c238c",
+      "name": "D2b_Filter_H96",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        540,
+        2940
+      ],
+      "parameters": {
+        "jsCode": "const parseDateMs = (v) => {\n  if (!v) return 0;\n  let s = String(v).trim().replace(' ', 'T');\n  if (!/[zZ]$|[+-]\\d{2}:?\\d{2}$/.test(s)) s += 'Z';\n  const ms = Date.parse(s);\n  return Number.isFinite(ms) ? ms : 0;\n};\n\nconst list = $input.first().json.list || [];\nconst now = Date.now();\nreturn list\n  .filter((r) => r.Token_Exp && (parseDateMs(r.Token_Exp) + 24 * 3600 * 1000) < now)\n  .map((r) => ({ json: { Id: r.Id } }));"
+      }
+    },
+    {
+      "id": "43a17091-2b17-4239-a9ba-aacb6389688f",
+      "name": "D2b_Update_Expired",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        800,
+        2940
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $env.NOCODB_BASE_URL }}/api/v2/tables/{{ $env.NOCODB_TABLE_EXPERTS }}/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ Id: $json.Id, Statut_Accreditation: 'Non_Finalise', Token_Hash: '', Token_Exp: null }) }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "accd5ec1-f0cb-4338-ade7-0eac68a4c02d",
+      "name": "D2c_Get_Refused",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        280,
+        3100
+      ],
+      "parameters": {
+        "method": "GET",
+        "url": "={{ $env.NOCODB_BASE_URL }}/api/v2/tables/{{ $env.NOCODB_TABLE_EXPERTS }}/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "where",
+              "value": "(Statut_Accreditation,eq,Non_Retenu)"
+            },
+            {
+              "name": "limit",
+              "value": "200"
+            }
+          ]
+        },
+        "options": {}
+      }
+    },
+    {
+      "id": "ade8a992-2c7d-44f4-a382-d759a605d354",
+      "name": "D2c_Filter_24h",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        540,
+        3100
+      ],
+      "parameters": {
+        "jsCode": "const parseDateMs = (v) => {\n  if (!v) return 0;\n  let s = String(v).trim().replace(' ', 'T');\n  if (!/[zZ]$|[+-]\\d{2}:?\\d{2}$/.test(s)) s += 'Z';\n  const ms = Date.parse(s);\n  return Number.isFinite(ms) ? ms : 0;\n};\n\nconst list = $input.first().json.list || [];\nconst now = Date.now();\n\nreturn list\n  .filter((r) => !r.Email_Refus_Envoye && r.Date_Refus_Prevue && parseDateMs(r.Date_Refus_Prevue) <= now)\n  .map((r) => {\n    const rawL = String(r.Langue_Preferee || r.Langues_Travail || 'fr').toLowerCase();\n    const lang = ['fr', 'en', 'es', 'ar'].find((l) => rawL.includes(l)) || 'fr';\n    const s = {\n      fr: 'e-META LABS \\u2014 Suite donn\\u00e9e \\u00e0 votre candidature',\n      en: 'e-META LABS \\u2014 Update on your application',\n      es: 'e-META LABS \\u2014 Estado de su candidatura',\n      ar: 'e-META LABS \\u2014 \\u062a\\u062d\\u062f\\u064a\\u062b \\u0628\\u062e\\u0635\\u0648\\u0635 \\u0637\\u0644\\u0628\\u0643\\u0645'\n    }[lang];\n    const h = {\n      fr: 'Merci pour le temps accord\\u00e9 \\u00e0 notre session de cadrage. Nous ne donnons pas suite pour cette vague mais conservons la possibilit\\u00e9 de vous recontacter sur des besoins futurs.',\n      en: 'Thank you for completing our scoping session. We will not move forward in this cohort, though we may reach out for future mandates.',\n      es: 'Gracias por completar la sesi\\u00f3n. En esta etapa no continuamos el proceso, pero quedamos atentos a futuras convocatorias.',\n      ar: '<div dir=\"rtl\" style=\"text-align:right;\">\\u0634\\u0643\\u0631\\u0627\\u064b \\u0644\\u0625\\u062a\\u0645\\u0627\\u0645\\u0643\\u0645 \\u0627\\u0644\\u062c\\u0644\\u0633\\u0629. \\u0644\\u0627 \\u064a\\u0645\\u0643\\u0646\\u0646\\u0627 \\u0627\\u0644\\u0645\\u0636\\u064a \\u0642\\u062f\\u0645\\u0627\\u064b \\u0641\\u064a \\u0647\\u0630\\u0647 \\u0627\\u0644\\u0645\\u0631\\u062d\\u0644\\u0629 \\u0645\\u0639 \\u0625\\u0645\\u0643\\u0627\\u0646\\u064a\\u0629 \\u0627\\u0644\\u062a\\u0648\\u0627\\u0635\\u0644 \\u0645\\u0639\\u0643\\u0645 \\u0645\\u0633\\u062a\\u0642\\u0628\\u0644\\u0627\\u064b.</div>'\n    }[lang];\n    return { json: { Id: r.Id, Email: r.Email, s, h } };\n  });"
+      }
+    },
+    {
+      "id": "a9708113-2312-4f40-aa51-bcd1955c198f",
+      "name": "D2c_Email_Refus",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        800,
+        3100
+      ],
+      "parameters": {
+        "fromEmail": "desk@e-metalabs.com",
+        "toEmail": "={{ $json.Email }}",
+        "subject": "={{ $json.s }}",
+        "emailFormat": "html",
+        "html": "={{ $json.h }}",
+        "options": {}
+      }
+    },
+    {
+      "id": "d5e94e7b-ab9c-4b5d-ace7-50a33e6c4003",
+      "name": "D2c_Update_Refus",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1060,
+        3100
+      ],
+      "parameters": {
+        "method": "PATCH",
+        "url": "={{ $env.NOCODB_BASE_URL }}/api/v2/tables/{{ $env.NOCODB_TABLE_EXPERTS }}/records",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ Id: $('D2c_Filter_24h').item.json.Id, Email_Refus_Envoye: true }) }}",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "A1_WH_Invite": {
+      "main": [
+        [
+          {
+            "node": "A2_Get_Expert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A2_Get_Expert": {
+      "main": [
+        [
+          {
+            "node": "A3_IF_Eligible",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A3_IF_Eligible": {
+      "main": [
+        [
+          {
+            "node": "A4_Get_MicroCas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "A3b_Resp_Skip",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A4_Get_MicroCas": {
+      "main": [
+        [
+          {
+            "node": "A5_Select_Case_And_Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A5_Select_Case_And_Token": {
+      "main": [
+        [
+          {
+            "node": "A6_Update_Expert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A6_Update_Expert": {
+      "main": [
+        [
+          {
+            "node": "A7_Email_Invite",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A7_Email_Invite": {
+      "main": [
+        [
+          {
+            "node": "A7b_WA_Optional",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "A7b_WA_Optional": {
+      "main": [
+        [
+          {
+            "node": "A8_Resp_OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B1_WH_Session": {
+      "main": [
+        [
+          {
+            "node": "B1_Hash_Token",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B1_Hash_Token": {
+      "main": [
+        [
+          {
+            "node": "B1_Get_Expert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B1_Get_Expert": {
+      "main": [
+        [
+          {
+            "node": "B1_Get_Case",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B1_Get_Case": {
+      "main": [
+        [
+          {
+            "node": "B1_Check_Session",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B1_Check_Session": {
+      "main": [
+        [
+          {
+            "node": "B1_IF_Valid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B1_IF_Valid": {
+      "main": [
+        [
+          {
+            "node": "B1_Resp_200",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "B1_Resp_410",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B2_WH_Submit": {
+      "main": [
+        [
+          {
+            "node": "B2_Parse_And_Hash",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B2_Parse_And_Hash": {
+      "main": [
+        [
+          {
+            "node": "B2_Get_Expert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B2_Get_Expert": {
+      "main": [
+        [
+          {
+            "node": "B2_Get_MicroCas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B2_Get_MicroCas": {
+      "main": [
+        [
+          {
+            "node": "B2_Guard_And_Reattach",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B2_Guard_And_Reattach": {
+      "main": [
+        [
+          {
+            "node": "B2_IF_Valid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B2_IF_Valid": {
+      "main": [
+        [
+          {
+            "node": "B2_R2_Upload_Audio",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "B2_Resp_400",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B2_R2_Upload_Audio": {
+      "main": [
+        [
+          {
+            "node": "B2_Reattach_STT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B2_Reattach_STT": {
+      "main": [
+        [
+          {
+            "node": "B2_Whisper_STT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B2_Whisper_STT": {
+      "main": [
+        [
+          {
+            "node": "B2_Prep_Transcript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B2_Prep_Transcript": {
+      "main": [
+        [
+          {
+            "node": "B2_R2_Upload_Txt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B2_R2_Upload_Txt": {
+      "main": [
+        [
+          {
+            "node": "B2_LLM_Eval",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B2_LLM_Eval": {
+      "main": [
+        [
+          {
+            "node": "B2_Score_And_Card",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B2_Score_And_Card": {
+      "main": [
+        [
+          {
+            "node": "B2_Update_Expert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B2_Update_Expert": {
+      "main": [
+        [
+          {
+            "node": "B2_Resp_200",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B2_Resp_200": {
+      "main": [
+        [
+          {
+            "node": "B2_Switch_Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B2_Switch_Route": {
+      "main": [
+        [
+          {
+            "node": "B2_TG_Send_Card",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B3_WH_Media": {
+      "main": [
+        [
+          {
+            "node": "B3_Verify_HMAC",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B3_Verify_HMAC": {
+      "main": [
+        [
+          {
+            "node": "B3_IF_Valid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B3_IF_Valid": {
+      "main": [
+        [
+          {
+            "node": "B3_Get_Expert",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "B3_Resp_403",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B3_Get_Expert": {
+      "main": [
+        [
+          {
+            "node": "B3_R2_Download",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "B3_R2_Download": {
+      "main": [
+        [
+          {
+            "node": "B3_Resp_Audio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "C1_WH_Telegram": {
+      "main": [
+        [
+          {
+            "node": "C2_Verify_Callback",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "C2_Verify_Callback": {
+      "main": [
+        [
+          {
+            "node": "C3_IF_Authorized",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "C3_IF_Authorized": {
+      "main": [
+        [
+          {
+            "node": "C4_TG_Answer",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "C3b_TG_Deny",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "C4_TG_Answer": {
+      "main": [
+        [
+          {
+            "node": "C5_Get_Expert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "C5_Get_Expert": {
+      "main": [
+        [
+          {
+            "node": "C6_IF_Pending_Desk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "C6_IF_Pending_Desk": {
+      "main": [
+        [
+          {
+            "node": "C7_Prepare_Emails",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "C6b_TG_Already_Handled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "C7_Prepare_Emails": {
+      "main": [
+        [
+          {
+            "node": "C8_Update_Expert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "C8_Update_Expert": {
+      "main": [
+        [
+          {
+            "node": "C9_Email_Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "C9_Email_Decision": {
+      "main": [
+        [
+          {
+            "node": "C10_TG_Edit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CB_WH_NDA_Signed": {
+      "main": [
+        [
+          {
+            "node": "CB_Get_Expert",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CB_Get_Expert": {
+      "main": [
+        [
+          {
+            "node": "CB_IF_Found",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CB_IF_Found": {
+      "main": [
+        [
+          {
+            "node": "CB_Update_Accredite",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "CB_Resp_404",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CB_Update_Accredite": {
+      "main": [
+        [
+          {
+            "node": "CB_Prep_Welcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CB_Prep_Welcome": {
+      "main": [
+        [
+          {
+            "node": "CB_WA_Welcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CB_WA_Welcome": {
+      "main": [
+        [
+          {
+            "node": "CB_Email_Welcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CB_Email_Welcome": {
+      "main": [
+        [
+          {
+            "node": "CB_Resp_OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "D1_Schedule_6h": {
+      "main": [
+        [
+          {
+            "node": "D2a_Get_Invited",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "D2b_Get_Open",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "D2c_Get_Refused",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "D2a_Get_Invited": {
+      "main": [
+        [
+          {
+            "node": "D2a_Filter_H36",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "D2a_Filter_H36": {
+      "main": [
+        [
+          {
+            "node": "D2a_Email_H36",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "D2a_Email_H36": {
+      "main": [
+        [
+          {
+            "node": "D2a_Update_H36",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "D2b_Get_Open": {
+      "main": [
+        [
+          {
+            "node": "D2b_Filter_H96",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "D2b_Filter_H96": {
+      "main": [
+        [
+          {
+            "node": "D2b_Update_Expired",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "D2c_Get_Refused": {
+      "main": [
+        [
+          {
+            "node": "D2c_Filter_24h",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "D2c_Filter_24h": {
+      "main": [
+        [
+          {
+            "node": "D2c_Email_Refus",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "D2c_Email_Refus": {
+      "main": [
+        [
+          {
+            "node": "D2c_Update_Refus",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {},
+  "tags": []
+}
