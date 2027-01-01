@@ -33,13 +33,7 @@
         "responseMode": "responseNode",
         "options": {}
       },
-      "webhookId": "4e2baadb-1893-4a7b-a464-def22f494265",
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "eyOk7Br81jKexyHq",
-          "name": "Header Auth account 3"
-        }
-      }
+      "webhookId": "4e2baadb-1893-4a7b-a464-def22f494265"
     },
     {
       "id": "c0a07bf9-0f4a-4b78-a032-eef58c76408a",
@@ -72,8 +66,8 @@
       },
       "credentials": {
         "httpHeaderAuth": {
-          "id": "eyOk7Br81jKexyHq",
-          "name": "Header Auth account 3"
+          "id": "AYFV4CoauevzSq4r",
+          "name": "Header Auth account 2"
         }
       }
     },
@@ -167,8 +161,8 @@
       },
       "credentials": {
         "httpHeaderAuth": {
-          "id": "eyOk7Br81jKexyHq",
-          "name": "Header Auth account 3"
+          "id": "AYFV4CoauevzSq4r",
+          "name": "Header Auth account 2"
         }
       }
     },
@@ -206,8 +200,8 @@
       },
       "credentials": {
         "httpHeaderAuth": {
-          "id": "eyOk7Br81jKexyHq",
-          "name": "Header Auth account 3"
+          "id": "AYFV4CoauevzSq4r",
+          "name": "Header Auth account 2"
         }
       }
     },
@@ -247,12 +241,20 @@
       "parameters": {
         "method": "POST",
         "url": "=https://graph.facebook.com/v21.0/{{ $env.WA_PHONE_NUMBER_ID || \"PHONE_NUMBER_ID\" }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $('A5_Select_Case_And_Token').first().json.WhatsApp, type: 'template', template: { name: 'invite_expert_emeta', language: { code: $('A5_Select_Case_And_Token').first().json.lang } } }) }}",
         "options": {}
       },
-      "disabled": true
+      "disabled": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eyOk7Br81jKexyHq",
+          "name": "Header Auth account 3"
+        }
+      }
     },
     {
       "id": "f38becb8-d6ea-4af2-a88d-b8f268a6e3e3",
@@ -350,8 +352,8 @@
       },
       "credentials": {
         "httpHeaderAuth": {
-          "id": "eyOk7Br81jKexyHq",
-          "name": "Header Auth account 3"
+          "id": "AYFV4CoauevzSq4r",
+          "name": "Header Auth account 2"
         }
       }
     },
@@ -386,8 +388,8 @@
       },
       "credentials": {
         "httpHeaderAuth": {
-          "id": "eyOk7Br81jKexyHq",
-          "name": "Header Auth account 3"
+          "id": "AYFV4CoauevzSq4r",
+          "name": "Header Auth account 2"
         }
       }
     },
@@ -550,8 +552,8 @@
       },
       "credentials": {
         "httpHeaderAuth": {
-          "id": "eyOk7Br81jKexyHq",
-          "name": "Header Auth account 3"
+          "id": "AYFV4CoauevzSq4r",
+          "name": "Header Auth account 2"
         }
       }
     },
@@ -586,8 +588,8 @@
       },
       "credentials": {
         "httpHeaderAuth": {
-          "id": "eyOk7Br81jKexyHq",
-          "name": "Header Auth account 3"
+          "id": "AYFV4CoauevzSq4r",
+          "name": "Header Auth account 2"
         }
       }
     },
@@ -726,12 +728,6 @@
         "options": {
           "timeout": 60000
         }
-      },
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "eyOk7Br81jKexyHq",
-          "name": "Header Auth account 3"
-        }
       }
     },
     {
@@ -785,12 +781,6 @@
         "options": {
           "timeout": 60000
         }
-      },
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "eyOk7Br81jKexyHq",
-          "name": "Header Auth account 3"
-        }
       }
     },
     {
@@ -827,8 +817,8 @@
       },
       "credentials": {
         "httpHeaderAuth": {
-          "id": "eyOk7Br81jKexyHq",
-          "name": "Header Auth account 3"
+          "id": "AYFV4CoauevzSq4r",
+          "name": "Header Auth account 2"
         }
       }
     },
@@ -1129,8 +1119,8 @@
       },
       "credentials": {
         "httpHeaderAuth": {
-          "id": "eyOk7Br81jKexyHq",
-          "name": "Header Auth account 3"
+          "id": "AYFV4CoauevzSq4r",
+          "name": "Header Auth account 2"
         }
       }
     },
@@ -1315,8 +1305,8 @@
       },
       "credentials": {
         "httpHeaderAuth": {
-          "id": "eyOk7Br81jKexyHq",
-          "name": "Header Auth account 3"
+          "id": "AYFV4CoauevzSq4r",
+          "name": "Header Auth account 2"
         }
       }
     },
@@ -1404,8 +1394,8 @@
       },
       "credentials": {
         "httpHeaderAuth": {
-          "id": "eyOk7Br81jKexyHq",
-          "name": "Header Auth account 3"
+          "id": "AYFV4CoauevzSq4r",
+          "name": "Header Auth account 2"
         }
       }
     },
@@ -1482,13 +1472,7 @@
         "responseMode": "responseNode",
         "options": {}
       },
-      "webhookId": "12db42a2-fc8a-4faf-a268-76ce8c30b3bc",
-      "credentials": {
-        "httpHeaderAuth": {
-          "id": "eyOk7Br81jKexyHq",
-          "name": "Header Auth account 3"
-        }
-      }
+      "webhookId": "12db42a2-fc8a-4faf-a268-76ce8c30b3bc"
     },
     {
       "id": "0c6060a9-4deb-4510-ab94-41af67026f65",
@@ -1521,8 +1505,8 @@
       },
       "credentials": {
         "httpHeaderAuth": {
-          "id": "eyOk7Br81jKexyHq",
-          "name": "Header Auth account 3"
+          "id": "AYFV4CoauevzSq4r",
+          "name": "Header Auth account 2"
         }
       }
     },
@@ -1598,8 +1582,8 @@
       },
       "credentials": {
         "httpHeaderAuth": {
-          "id": "eyOk7Br81jKexyHq",
-          "name": "Header Auth account 3"
+          "id": "AYFV4CoauevzSq4r",
+          "name": "Header Auth account 2"
         }
       }
     },
@@ -1628,12 +1612,20 @@
       "parameters": {
         "method": "POST",
         "url": "=https://graph.facebook.com/v21.0/{{ $env.WA_PHONE_NUMBER_ID || \"PHONE_NUMBER_ID\" }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ JSON.stringify({ messaging_product: 'whatsapp', to: $('CB_Prep_Welcome').first().json.WhatsApp, type: 'template', template: { name: 'bienvenue_expert_emeta', language: { code: $('CB_Prep_Welcome').first().json.lang } } }) }}",
         "options": {}
       },
-      "disabled": true
+      "disabled": true,
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "eyOk7Br81jKexyHq",
+          "name": "Header Auth account 3"
+        }
+      }
     },
     {
       "id": "8cd67a70-3188-403e-ac4b-5b395c17d12a",
@@ -1743,8 +1735,8 @@
       },
       "credentials": {
         "httpHeaderAuth": {
-          "id": "eyOk7Br81jKexyHq",
-          "name": "Header Auth account 3"
+          "id": "AYFV4CoauevzSq4r",
+          "name": "Header Auth account 2"
         }
       }
     },
@@ -1806,8 +1798,8 @@
       },
       "credentials": {
         "httpHeaderAuth": {
-          "id": "eyOk7Br81jKexyHq",
-          "name": "Header Auth account 3"
+          "id": "AYFV4CoauevzSq4r",
+          "name": "Header Auth account 2"
         }
       }
     },
@@ -1842,8 +1834,8 @@
       },
       "credentials": {
         "httpHeaderAuth": {
-          "id": "eyOk7Br81jKexyHq",
-          "name": "Header Auth account 3"
+          "id": "AYFV4CoauevzSq4r",
+          "name": "Header Auth account 2"
         }
       }
     },
@@ -1881,8 +1873,8 @@
       },
       "credentials": {
         "httpHeaderAuth": {
-          "id": "eyOk7Br81jKexyHq",
-          "name": "Header Auth account 3"
+          "id": "AYFV4CoauevzSq4r",
+          "name": "Header Auth account 2"
         }
       }
     },
@@ -1917,8 +1909,8 @@
       },
       "credentials": {
         "httpHeaderAuth": {
-          "id": "eyOk7Br81jKexyHq",
-          "name": "Header Auth account 3"
+          "id": "AYFV4CoauevzSq4r",
+          "name": "Header Auth account 2"
         }
       }
     },
@@ -1980,8 +1972,8 @@
       },
       "credentials": {
         "httpHeaderAuth": {
-          "id": "eyOk7Br81jKexyHq",
-          "name": "Header Auth account 3"
+          "id": "AYFV4CoauevzSq4r",
+          "name": "Header Auth account 2"
         }
       }
     }

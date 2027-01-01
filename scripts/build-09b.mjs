@@ -20,34 +20,30 @@ const typeVersionMap = {};
 const credsByRole = {};
 let waTemplateNode = null;
 
-const scanWorkflow = (wf, priority) => {
+const scanWorkflow = (wf, { readCreds = false, priority = false } = {}) => {
   if (!wf || !Array.isArray(wf.nodes)) return;
   for (const n of wf.nodes) {
     if (n.type && n.typeVersion !== undefined && (priority || typeVersionMap[n.type] === undefined)) {
       typeVersionMap[n.type] = n.typeVersion;
     }
+    if (!readCreds) continue;
     const creds = n.credentials || {};
-    if (creds.smtp && (priority || !credsByRole.smtp)) credsByRole.smtp = creds.smtp;
-    if (creds.aws && (priority || !credsByRole.aws)) credsByRole.aws = creds.aws;
-    if (creds.telegramApi && (priority || !credsByRole.telegramApi)) credsByRole.telegramApi = creds.telegramApi;
+    const target = (String(n.name || '') + ' ' + String(n.parameters?.url || '')).toLowerCase();
+    if (creds.smtp && !credsByRole.smtp) credsByRole.smtp = creds.smtp;
+    if (creds.aws && !credsByRole.aws) credsByRole.aws = creds.aws;
+    if (creds.telegramApi && !credsByRole.telegramApi) credsByRole.telegramApi = creds.telegramApi;
     if (creds.httpHeaderAuth) {
-      const cname = String(creds.httpHeaderAuth.name || '').toLowerCase();
-      const nname = String(n.name || '').toLowerCase();
-      if ((cname.includes('noco') || nname.includes('get_') || nname.includes('update_')) && (priority || !credsByRole.nocodb)) {
-        credsByRole.nocodb = creds.httpHeaderAuth;
-      } else if ((cname.includes('openai') || nname.includes('whisper') || nname.includes('llm')) && (priority || !credsByRole.openai)) {
-        credsByRole.openai = creds.httpHeaderAuth;
-      } else if ((cname.includes('internal') || nname.includes('wh_invite') || nname.includes('wh_nda')) && (priority || !credsByRole.internal)) {
-        credsByRole.internal = creds.httpHeaderAuth;
+      if (/whatsapp|graph\.facebook/i.test(target)) {
+        if (!credsByRole.whatsapp) credsByRole.whatsapp = creds.httpHeaderAuth;
+      } else if (n.type === 'n8n-nodes-base.httpRequest' && /nocodb|patch noco|logs_communications|rechercher mission/i.test(target)) {
+        if (!credsByRole.nocodb) credsByRole.nocodb = creds.httpHeaderAuth;
       }
-    }
-    if (!waTemplateNode && n.type === 'n8n-nodes-base.httpRequest' && /graph\.facebook\.com/i.test(String(n.parameters?.url || ''))) {
-      waTemplateNode = n;
     }
   }
 };
-scanWorkflow(ref04, false);
-scanWorkflow(draft09b, true);
+// Credentials lus uniquement depuis 04-ref.json (09b-draft.json melangeait Header Auth account 3 partout)
+scanWorkflow(ref04, { readCreds: true, priority: false });
+scanWorkflow(draft09b, { readCreds: false, priority: true });
 
 const tv = (type, fallback) => typeVersionMap[type] ?? fallback;
 const inheritedRoles = Object.keys(credsByRole);
@@ -145,31 +141,20 @@ const respJson = (name, pos, code, bodyExpr) =>
   });
 
 const waPost = (name, pos, toExpr, tplName, langExpr) => {
-  const baseParams = waTemplateNode
-    ? {
-        method: 'POST',
-        url: waTemplateNode.parameters.url,
-        authentication: waTemplateNode.parameters.authentication || 'none',
-        ...(waTemplateNode.parameters.genericAuthType ? { genericAuthType: waTemplateNode.parameters.genericAuthType } : {}),
-        ...(waTemplateNode.parameters.sendHeaders ? { sendHeaders: true, headerParameters: waTemplateNode.parameters.headerParameters } : {}),
-        sendBody: true,
-        specifyBody: 'json',
-        jsonBody: `={{ JSON.stringify({ messaging_product: 'whatsapp', to: ${toExpr}, type: 'template', template: { name: '${tplName}', language: { code: ${langExpr} } } }) }}`,
-        options: {}
-      }
-    : {
-        method: 'POST',
-        url: '=https://graph.facebook.com/v21.0/{{ $env.WA_PHONE_NUMBER_ID || "PHONE_NUMBER_ID" }}/messages',
-        sendBody: true,
-        specifyBody: 'json',
-        jsonBody: `={{ JSON.stringify({ messaging_product: 'whatsapp', to: ${toExpr}, type: 'template', template: { name: '${tplName}', language: { code: ${langExpr} } } }) }}`,
-        options: {}
-      };
-  const extra = {
-    disabled: true,
-    ...(waTemplateNode?.credentials ? { credentials: waTemplateNode.credentials } : {})
+  const hasWaCred = Boolean(credsByRole.whatsapp);
+  const baseParams = {
+    method: 'POST',
+    url: '=https://graph.facebook.com/v21.0/{{ $env.WA_PHONE_NUMBER_ID || "PHONE_NUMBER_ID" }}/messages',
+    ...(hasWaCred ? { authentication: 'genericCredentialType', genericAuthType: 'httpHeaderAuth' } : {}),
+    sendBody: true,
+    specifyBody: 'json',
+    jsonBody: `={{ JSON.stringify({ messaging_product: 'whatsapp', to: ${toExpr}, type: 'template', template: { name: '${tplName}', language: { code: ${langExpr} } } }) }}`,
+    options: {}
   };
-  return addNode(name, 'n8n-nodes-base.httpRequest', 4.2, pos, baseParams, extra);
+  return addNode(name, 'n8n-nodes-base.httpRequest', 4.2, pos, baseParams, {
+    disabled: true,
+    ...withCred('httpHeaderAuth', 'whatsapp')
+  });
 };
 
 // Couloir A — Invitation
